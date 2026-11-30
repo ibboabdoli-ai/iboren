@@ -11,7 +11,6 @@ import PwaManifestSwitcher from "./PwaManifestSwitcher";
 import PublicBookingRequestEnhancer from "./PublicBookingRequestEnhancer";
 import PublicBookingRequestLink from "./PublicBookingRequestLink";
 import AdminBookingNotesFormatter from "./AdminBookingNotesFormatter";
-import AdminOperationsQuickLink from "./AdminOperationsQuickLink";
 import ProfileAccessLinks from "./ProfileAccessLinks";
 import BookingNumberUiEnhancer from "./BookingNumberUiEnhancer";
 import DocumentLanguage from "./DocumentLanguage";
@@ -116,7 +115,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PublicBookingRequestEnhancer />
           <PublicBookingRequestLink />
           <AdminBookingNotesFormatter />
-          <AdminOperationsQuickLink />
           <ProfileAccessLinks />
           <BookingNumberUiEnhancer />
           {children}

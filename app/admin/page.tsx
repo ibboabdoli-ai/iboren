@@ -9,6 +9,7 @@ import AdminNoteBox from "./AdminNoteBox";
 import AdminRecurringGroupView from "./AdminRecurringGroupView";
 import AdminRoleManager from "./AdminRoleManager";
 import AvailableCleanersBox from "./AvailableCleanersBox";
+import styles from "./admin.module.css";
 
 type AdminBooking = {
   id: string;
@@ -37,6 +38,17 @@ const workflowFilters = [
   { id: "next_30", label: "Next 30 days", hint: "Upcoming" },
   { id: "recurring", label: "Recurring", hint: "Repeated visits" },
   { id: "all", label: "All", hint: "Everything" }
+] as const;
+
+const dashboardTools = [
+  { href: "/admin/time-reports", label: "Time reports", description: "Granska, godkänn eller avvisa tidrapporter.", icon: Clock3 },
+  { href: "/admin/payroll-basis", label: "Payroll basis", description: "Exportera CSV innan du markerar som betald.", icon: CreditCard },
+  { href: "/supervisor", label: "Supervisor", description: "Dagens jobb och tilldelad personal.", icon: ShieldCheck },
+  { href: "/cleaner", label: "Cleaner SV", description: "Svensk personalvy.", icon: LayoutDashboard },
+  { href: "/en/cleaner", label: "Cleaner EN", description: "Engelsk personalvy.", icon: LayoutDashboard },
+  { href: "/profile", label: "Profile", description: "Kundprofil och bokningar.", icon: ArrowLeft },
+  { href: "/admin/reviews", label: "Kundomdömen", description: "Godkänn eller avvisa inskickade omdömen.", icon: CheckCircle2 },
+  { href: "/admin/analytics", label: "Besöksstatistik", description: "Anonyma sidvisningar och klick.", icon: BarChart3 }
 ] as const;
 
 type SortMode = "newest" | "oldest" | "booking_date" | "customer";
@@ -214,7 +226,7 @@ export default function AdminPage() {
     try {
       const token = await getToken();
       if (!token) throw new Error("Du behöver logga in igen.");
-      const response = await fetch("/api/admin/bookings", { headers: { Authorization: `Bearer ${token}` } });
+      const response = await fetch("/api/admin/bookings", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message || "Kunde inte hämta bokningar.");
       const nextBookings = result.bookings || [];
@@ -316,146 +328,83 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-cream py-12 text-ink md:py-16">
+    <main className={`min-h-screen bg-cream text-ink ${styles.workspacePage}`}>
       <section className="luxe-container">
-        <Link href="/profile" className="mb-8 inline-flex items-center gap-2 text-sm font-bold text-burgundy"><ArrowLeft size={17} /> Tillbaka till profil</Link>
-        <div className="rounded-[2.5rem] bg-burgundy p-7 text-porcelain shadow-luxe md:p-9">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <div className="mb-5 grid h-14 w-14 place-items-center rounded-full bg-gold text-ink"><LayoutDashboard size={25} /></div>
-              <p className="text-xs font-bold uppercase tracking-[.32em] text-gold">Iboren Admin</p>
-              <h1 className="display mt-3 text-5xl font-bold leading-[.9] md:text-7xl">Booking dashboard</h1>
-              <p className="mt-5 max-w-2xl leading-8 text-porcelain/70">Hantera inkommande bokningar, följ status och uppdatera orderflödet.</p>
-              {rawCount !== null && (
-                <div className="mt-5 grid gap-2 text-sm font-bold text-porcelain/75 sm:grid-cols-3">
-                  <p className="rounded-2xl border border-gold/15 bg-night/20 px-4 py-3">Visade: {filteredBookings.length}</p>
-                  <p className="rounded-2xl border border-gold/15 bg-night/20 px-4 py-3">Databas: {rawCount}</p>
-                  <p className="rounded-2xl border border-gold/15 bg-night/20 px-4 py-3">Dolda dubletter: {duplicateCount}</p>
-                </div>
-              )}
-              {duplicateCount > 0 && <p className="mt-3 max-w-2xl text-sm leading-6 text-gold/85">Dubletter döljs automatiskt i adminlistan och exporten. Databasen är inte raderad.</p>}
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <AdminCsvExport bookings={filteredBookings} />
-              <button onClick={loadBookings} className="inline-flex items-center justify-center gap-2 rounded-full bg-porcelain px-5 py-3 text-sm font-bold text-burgundy">
-                {bookingsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Uppdatera
-              </button>
-            </div>
+        <header className={`bg-burgundy text-porcelain ${styles.workspaceHeading}`}>
+          <div className="min-w-0">
+            <h1>Booking dashboard</h1>
+            {rawCount !== null && (
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-porcelain/85">
+                <span>Visade: {filteredBookings.length}</span>
+                <span>Databas: {rawCount}</span>
+                <span>Dolda dubletter: {duplicateCount}</span>
+              </p>
+            )}
+            {duplicateCount > 0 && <p className="mt-2 text-sm text-porcelain/85">Dubletter döljs i listan och exporten.</p>}
           </div>
-        </div>
-
-        <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-6">
-          <Link href="/admin/time-reports" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <Clock3 className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Time reports</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Review, approve or reject cleaner submitted hours.</p>
-          </Link>
-          <Link href="/admin/payroll-basis" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <CreditCard className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Payroll basis</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Export CSV before using Mark as paid.</p>
-          </Link>
-          <Link href="/supervisor" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <ShieldCheck className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Supervisor</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Read-only overview of today, upcoming jobs and assigned cleaners.</p>
-          </Link>
-          <Link href="/cleaner" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <LayoutDashboard className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Cleaner SV</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Open Swedish cleaner panel for offers, availability and time reports.</p>
-          </Link>
-          <Link href="/en/cleaner" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <LayoutDashboard className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Cleaner EN</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Open English cleaner panel for staff checks and language testing.</p>
-          </Link>
-          <Link href="/profile" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <ArrowLeft className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Profile</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Open customer profile view and booking overview.</p>
-          </Link>
-          <Link href="/admin/reviews" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <CheckCircle2 className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Kundomdömen</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Godkänn eller avvisa inskickade kundomdömen.</p>
-          </Link>
-          <Link href="/admin/analytics" className="rounded-[1.5rem] bg-porcelain p-5 text-burgundy shadow-soft ring-1 ring-burgundy/10 transition hover:-translate-y-0.5">
-            <BarChart3 className="mb-4 h-6 w-6" />
-            <h2 className="display text-3xl font-bold">Besöksstatistik</h2>
-            <p className="mt-2 text-sm font-bold text-ink/55">Anonyma sidvisningar och klick på pris eller boka.</p>
-          </Link>
-        </div>
-
-        <AdminRoleManager getToken={getToken} />
-
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {workflowStats.map(({ id, label, hint, count }) => (
-            <button key={id} onClick={() => setWorkflowFilter(id)} className={`rounded-[1.4rem] border p-4 text-left transition hover:-translate-y-0.5 ${workflowFilter === id ? "border-burgundy bg-burgundy text-porcelain shadow-soft" : "border-burgundy/10 bg-porcelain text-ink shadow-sm"}`}>
-              <p className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[.18em] ${workflowFilter === id ? "bg-gold text-ink" : "bg-cream text-ink/65 ring-1 ring-burgundy/10"}`}>{label}</p>
-              <p className="display mt-5 text-4xl font-bold">{count}</p>
-              <p className={`mt-1 text-xs font-bold uppercase tracking-[.18em] ${workflowFilter === id ? "text-porcelain/65" : "text-ink/45"}`}>{hint}</p>
+          <div className={styles.workspaceActions}>
+            <AdminCsvExport bookings={filteredBookings} />
+            <button type="button" onClick={loadBookings} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-porcelain px-3 py-2 text-sm font-bold text-burgundy">
+              {bookingsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              Uppdatera
             </button>
-          ))}
-        </div>
+          </div>
+        </header>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {quickStats.map(({ status, count }) => (
-            <button key={status} onClick={() => setFilter(status)} className={`rounded-[1.4rem] border p-4 text-left transition hover:-translate-y-0.5 ${filter === status ? "border-burgundy bg-burgundy text-porcelain shadow-soft" : "border-burgundy/10 bg-porcelain text-ink shadow-sm"}`}>
-              <p className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[.18em] ${filter === status ? "bg-gold text-ink" : statusPillClass(status)}`}>{status === "all" ? "Alla" : statusLabel(status)}</p>
-              <p className="display mt-5 text-4xl font-bold">{count}</p>
-              <p className={`mt-1 text-xs font-bold uppercase tracking-[.18em] ${filter === status ? "text-porcelain/65" : "text-ink/45"}`}>status</p>
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-6 rounded-[2rem] bg-porcelain p-5 shadow-soft md:p-7">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex flex-wrap gap-2">
-                {workflowStats.map(({ id, label }) => (
-                  <button key={id} onClick={() => setWorkflowFilter(id)} className={`rounded-full px-4 py-2 text-sm font-bold ${workflowFilter === id ? "bg-burgundy text-porcelain" : "bg-cream text-ink/65"}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-sm font-bold text-ink/55">{filteredBookings.length} av {bookings.length} bokningar</p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {statuses.map((status) => (
-                <button key={status} onClick={() => setFilter(status)} className={`rounded-full px-4 py-2 text-sm font-bold ${filter === status ? "bg-ink text-porcelain" : "bg-cream text-ink/65"}`}>
-                  {status === "all" ? "Alla statusar" : statusLabel(status)}
-                </button>
+        <div className="mt-3 grid items-start gap-2 sm:grid-cols-2">
+          <details className={styles.workspaceDisclosure}>
+            <summary>Fler verktyg</summary>
+            <div className="grid gap-1 px-3 pb-3 sm:grid-cols-2">
+              {dashboardTools.map(({ href, label, description, icon: Icon }) => (
+                <Link key={href} href={href} className="flex min-h-11 items-start gap-2 rounded-lg px-2 py-2 text-sm font-bold text-burgundy hover:bg-cream">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{label}<span className="block text-xs font-normal text-ink/75">{description}</span></span>
+                </Link>
               ))}
             </div>
+          </details>
+          <AdminRoleManager getToken={getToken} />
+        </div>
 
-            <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
-              <label className="relative block">
-                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/55" />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  className="w-full rounded-2xl border border-burgundy/10 bg-cream py-3 pl-11 pr-4 text-sm font-semibold text-ink outline-none focus:border-burgundy/40"
-                  placeholder="Sök namn, email, telefon, adress, stad, tjänst..."
-                />
-              </label>
-              <label className="relative block">
-                <ArrowDownUp className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/55" />
-                <select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} className="w-full rounded-2xl border border-burgundy/10 bg-cream py-3 pl-11 pr-4 text-sm font-bold text-ink outline-none focus:border-burgundy/40">
-                  <option value="booking_date">Sortera: bokningsdatum</option>
-                  <option value="newest">Sortera: nyast först</option>
-                  <option value="oldest">Sortera: äldst först</option>
-                  <option value="customer">Sortera: kundnamn</option>
-                </select>
-              </label>
-            </div>
+        <div className={`mt-3 ${styles.filterPanel}`}>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_240px]">
+            <label className="relative block">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/70" aria-hidden="true" />
+              <input aria-label="Sök bokningar" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök namn, email, telefon, adress, stad, tjänst..." />
+            </label>
+            <label className="relative block">
+              <ArrowDownUp className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/70" aria-hidden="true" />
+              <select aria-label="Sortera bokningar" value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-bold text-ink">
+                <option value="booking_date">Sortera: bokningsdatum</option>
+                <option value="newest">Sortera: nyast först</option>
+                <option value="oldest">Sortera: äldst först</option>
+                <option value="customer">Sortera: kundnamn</option>
+              </select>
+            </label>
           </div>
+          <div className={styles.filterGroup} role="group" aria-labelledby="booking-workflow-label">
+            <span className={styles.filterLabel} id="booking-workflow-label">Arbetsflöde</span>
+            {workflowStats.map(({ id, label, hint, count }) => (
+              <button type="button" key={id} onClick={() => setWorkflowFilter(id)} aria-pressed={workflowFilter === id} title={hint} className={styles.filterChoice}>
+                <span>{label}</span><span className={styles.filterCount}>{count}</span>
+              </button>
+            ))}
+          </div>
+          <div className={styles.filterGroup} role="group" aria-labelledby="booking-status-label">
+            <span id="booking-status-label" className={styles.filterLabel}>Status</span>
+            {quickStats.map(({ status, count }) => (
+              <button type="button" key={status} onClick={() => setFilter(status)} aria-pressed={filter === status} className={styles.filterChoice}>
+                <span>{status === "all" ? "Alla statusar" : statusLabel(status)}</span><span className={styles.filterCount}>{count}</span>
+              </button>
+            ))}
+          </div>
+          <p role="status" className="text-sm font-semibold text-ink/70">{filteredBookings.length} av {bookings.length} bokningar</p>
+        </div>
 
-          {message && <p className="mt-5 rounded-2xl bg-burgundy/10 p-4 text-sm text-burgundy">{message}</p>}
+        <div className="mt-3">
+          {message && <p role="status" className="mb-3 rounded-xl bg-burgundy/10 p-3 text-sm text-burgundy">{message}</p>}
 
-          <div className="mt-6 grid gap-4">
+          <div className="grid gap-3" aria-busy={bookingsLoading}>
             {bookingsLoading ? (
               <div className="grid min-h-40 place-items-center text-burgundy"><Loader2 className="h-7 w-7 animate-spin" /></div>
             ) : filteredBookings.length === 0 ? (
@@ -470,7 +419,7 @@ export default function AdminPage() {
                 const reference = bookingReference(booking);
 
                 return (
-                  <article key={booking.id} className={`relative overflow-hidden rounded-[2rem] border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-soft ${statusCardClass(currentStatus)}`}>
+                  <article key={booking.id} className={`relative overflow-hidden rounded-2xl border p-4 shadow-sm ${statusCardClass(currentStatus)}`}>
                     <span className={`absolute inset-y-0 left-0 w-1.5 ${statusAccentClass(currentStatus)}`} />
                     <div className="flex flex-col gap-4 pl-1 xl:flex-row xl:items-start xl:justify-between">
                       <div className="min-w-0">
@@ -483,10 +432,10 @@ export default function AdminPage() {
                             </p>
                           )}
                         </div>
-                        <h2 className="display mt-3 break-words text-3xl font-bold text-burgundy">{booking.service}</h2>
+                        <h2 className="mt-2 break-words text-xl font-bold text-burgundy">{booking.service}</h2>
                         <p className="mt-2 break-words leading-7 text-ink/70">{booking.area}{booking.address ? ` · ${booking.address}` : ""}</p>
                       </div>
-                      <select value={currentStatus} onChange={(event) => updateStatus(booking.id, event.target.value)} disabled={isUpdating} className="w-full rounded-2xl border border-burgundy/10 bg-porcelain px-4 py-3 text-sm font-bold text-ink outline-none disabled:opacity-50 sm:w-auto">
+                      <select aria-label={`Status för ${reference.value}`} value={currentStatus} onChange={(event) => updateStatus(booking.id, event.target.value)} disabled={isUpdating} className="w-full rounded-2xl border border-burgundy/10 bg-porcelain px-4 py-3 text-sm font-bold text-ink outline-none disabled:opacity-50 sm:w-auto">
                         <option value="new">Ny</option>
                         <option value="confirmed">Bekräftad</option>
                         <option value="completed">Klar</option>

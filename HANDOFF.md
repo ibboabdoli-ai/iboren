@@ -1,6 +1,6 @@
 # Iboren project handoff
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 Project: Iboren cleaning/booking website
 Production: https://iboren.se
 Vercel preview/main: https://iboren.vercel.app
@@ -96,6 +96,10 @@ Pending tax/accounting verification:
 - Later check Vercel environment variable: `BOOKING_TO_EMAIL=hej@iboren.se`.
 
 ## Current project status
+
+### Admin layout
+
+- The admin navigation highlights the current page. The booking dashboard and public requests prioritize search, status and workflow filters, and results in a more compact layout. Secondary tools and role management remain available from the dashboard.
 
 ### Booking request delivery and dates
 
