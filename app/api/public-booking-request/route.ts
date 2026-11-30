@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
+import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
 import { checkPersistentRateLimit, getClientIp } from "../../lib/rateLimit";
 import { buildPublicRequestAdminEmail, buildPublicRequestCustomerEmail, buildPublicRequestCustomerEmailHtml } from "../../lib/publicRequestEmailText";
 
@@ -161,11 +162,6 @@ function detailNumber(notes: string, labels: string[]) {
   return null;
 }
 
-function parseDate(dateValue: string) {
-  const date = new Date(`${dateValue}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function validatePublicBooking(payload: NormalizedPublicBooking, language: Language) {
   const size = numberFromText(payload.size);
   if (!size || size < 10 || size > 500) throw new PublicBookingValidationError(message(language, "Storlek måste vara mellan 10 och 500 kvm.", "Size must be between 10 and 500 sqm."));
@@ -184,13 +180,10 @@ function validatePublicBooking(payload: NormalizedPublicBooking, language: Langu
 
   if (payload.address.length < 5 || !/[0-9]/.test(payload.address)) throw new PublicBookingValidationError(message(language, "Adress måste innehålla gata och nummer.", "Address must include street and number."));
 
-  const bookingDate = parseDate(payload.date);
+  const bookingDate = parseBookingDate(payload.date);
   if (!bookingDate) throw new PublicBookingValidationError(message(language, "Datum är inte giltigt.", "Date is not valid."));
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  bookingDate.setHours(0, 0, 0, 0);
-  if (bookingDate.getTime() < today.getTime()) throw new PublicBookingValidationError(message(language, "Datum kan inte vara bakåt i tiden.", "Date cannot be in the past."));
+  if (isPastBookingDate(bookingDate)) throw new PublicBookingValidationError(message(language, "Datum kan inte vara bakåt i tiden.", "Date cannot be in the past."));
 }
 
 function hasHoneypotValue(json: PublicBookingPayload) {
@@ -269,7 +262,7 @@ function buildCustomerSubject(language: Language) {
   return language === "en" ? "Iboren has received your cleaning request" : "Iboren har tagit emot din städförfrågan";
 }
 
-async function sendEmail(params: { apiKey: string; from: string; to: string; replyTo?: string; subject: string; text: string; html?: string }) {
+async function sendEmail(params: { apiKey: string; from: string; to: string; replyTo?: string; subject: string; text: string; html?: string }, signal: AbortSignal) {
   const emailBody = {
     from: params.from,
     to: [params.to],
@@ -279,11 +272,7 @@ async function sendEmail(params: { apiKey: string; from: string; to: string; rep
     ...(params.html ? { html: params.html } : {})
   };
 
-  return fetch(EMAIL_ENDPOINT, { method: "POST", headers: { [AUTH_HEADER]: `${TOKEN_PREFIX} ${params.apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify(emailBody) });
-}
-
-function wait(ms: number) {
-  return new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), ms));
+  return fetch(EMAIL_ENDPOINT, { method: "POST", headers: { [AUTH_HEADER]: `${TOKEN_PREFIX} ${params.apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify(emailBody), signal });
 }
 
 function normalizePayload(json: PublicBookingPayload) {
@@ -325,18 +314,36 @@ async function sendBookingEmails(params: { payload: NormalizedPublicBooking; id:
     return { adminSent: false, customerSent: false, configured: false };
   }
 
-  const adminEmail = sendEmail({ apiKey: emailConfig.apiKey, from: emailConfig.fromEmail, to: emailConfig.toEmail, replyTo: params.payload.email, subject: buildAdminSubject(params.payload, params.language), text: adminText });
-  const customerEmail = sendEmail({ apiKey: emailConfig.apiKey, from: emailConfig.fromEmail, to: params.payload.email, replyTo: emailConfig.toEmail, subject: buildCustomerSubject(params.language), text: customerText, html: customerHtml });
-  const emailResult = await Promise.race([Promise.allSettled([adminEmail, customerEmail]), wait(EMAIL_WAIT_LIMIT_MS)]);
+  const signal = AbortSignal.timeout(EMAIL_WAIT_LIMIT_MS);
+  const adminEmail = sendEmail({
+    apiKey: emailConfig.apiKey,
+    from: emailConfig.fromEmail,
+    to: emailConfig.toEmail,
+    replyTo: params.payload.email,
+    subject: buildAdminSubject(params.payload, params.language),
+    text: adminText
+  }, signal);
+  const sendCustomerEmail = () => sendEmail({
+    apiKey: emailConfig.apiKey,
+    from: emailConfig.fromEmail,
+    to: params.payload.email,
+    replyTo: emailConfig.toEmail,
+    subject: buildCustomerSubject(params.language),
+    text: customerText,
+    html: customerHtml
+  }, signal);
+  const customerEmail = params.saved
+    ? sendCustomerEmail()
+    : adminEmail.then((response) => response.ok ? sendCustomerEmail() : null, () => null);
 
-  if (emailResult === "timeout") {
-    console.warn("IBOREN_PUBLIC_REQUEST_EMAIL_WAIT_TIMEOUT", { requestId: params.id, bookingNumber: params.bookingNumber });
-    return { adminSent: false, customerSent: false, configured: true, timeout: true };
+  const [adminResult, customerResult] = await Promise.allSettled([adminEmail, customerEmail]);
+  const adminSent = adminResult.status === "fulfilled" && adminResult.value.ok;
+  const customerSent = customerResult.status === "fulfilled" && customerResult.value?.ok === true;
+  if (signal.aborted) {
+    console.warn("IBOREN_PUBLIC_REQUEST_EMAIL_WAIT_TIMEOUT", { requestId: params.id, bookingNumber: params.bookingNumber, adminSent, customerSent });
+    return { adminSent, customerSent, configured: true, timeout: true };
   }
 
-  const [adminResult, customerResult] = emailResult;
-  const adminSent = adminResult.status === "fulfilled" && adminResult.value.ok;
-  const customerSent = customerResult.status === "fulfilled" && customerResult.value.ok;
   if (!adminSent || !customerSent) console.warn("IBOREN_PUBLIC_REQUEST_EMAIL_FAILED", { requestId: params.id, bookingNumber: params.bookingNumber, adminSent, customerSent });
   return { adminSent, customerSent, configured: true };
 }
@@ -394,6 +401,17 @@ export async function POST(request: Request) {
     const bookingNumber = await getPublicRequestBookingNumber(payload);
     const saved = await savePublicRequest(payload, id, language, bookingNumber);
     const emailStatus = await sendBookingEmails({ payload, id, language, saved, bookingNumber });
+
+    if (!saved && !emailStatus.adminSent) {
+      return NextResponse.json({
+        ok: false,
+        message: message(
+          language,
+          "Kunde inte ta emot din förfrågan just nu. Försök igen senare eller kontakta oss på hej@iboren.se.",
+          "We could not receive your request right now. Try again later or contact us at hej@iboren.se."
+        )
+      }, { status: 503 });
+    }
 
     return NextResponse.json({
       ok: true,
