@@ -1,6 +1,6 @@
 # Iboren project handoff
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 Project: Iboren cleaning/booking website
 Production: https://iboren.se
 Vercel preview/main: https://iboren.vercel.app
@@ -278,3 +278,11 @@ Tax/accounting caution:
 - Information in this handoff is based on the user's Skatteverket letters and project decisions.
 - Confirm exact moms reporting period in Skatteverket before deadlines.
 - For invoice handling, verify with accounting/bookkeeping if unsure.
+
+## Admin booking SMS (candidate, disabled by default)
+
+- Proposed server-only Brevo alert for saved public and authenticated booking requests; no form, pricing, customer email or customer SMS changes.
+- Requires an approved Iboren Brevo key and sender, confirmed admin destination in E.164 format, available SMS credits and deployment approval. Never copy secrets from another project into source.
+- Apply `supabase/admin_sms_alerts.sql` before enablement. Reservation deduplicates by reference and caps attempts at 20 per rolling 24 hours; requests and email continue if SMS fails or is capped. No blind retries after timeout. Status accepted means provider acceptance, not delivery.
+- Set production-only `IBOREN_BREVO_API_KEY`, `IBOREN_ADMIN_SMS_SENDER`, `IBOREN_ADMIN_SMS_TO` and finally `IBOREN_ADMIN_SMS_ENABLED=true`. No sending in preview or without explicit flag.
+- Before production activation: run typecheck/build, run helper tests (`node --experimental-strip-types --test tests/adminBookingSms.test.mjs`, Node 22+), test migration/permissions and concurrent reservation in an isolated database, verify authorized real test SMS and monitor provider status. Do not mark live until verified.

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyAdminBookingSms } from "../../lib/adminBookingSms";
 import { createClient } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
 import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
@@ -400,7 +401,10 @@ export async function POST(request: Request) {
     const id = requestId();
     const bookingNumber = await getPublicRequestBookingNumber(payload);
     const saved = await savePublicRequest(payload, id, language, bookingNumber);
-    const emailStatus = await sendBookingEmails({ payload, id, language, saved, bookingNumber });
+    const [emailStatus] = await Promise.all([
+      sendBookingEmails({ payload, id, language, saved, bookingNumber }),
+      saved ? notifyAdminBookingSms({ supabase: getAdminClient(), kind: "public", id, bookingNumber }) : Promise.resolve()
+    ]);
 
     if (!saved && !emailStatus.adminSent) {
       return NextResponse.json({
