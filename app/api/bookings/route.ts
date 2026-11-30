@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient, User } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
+import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
 import { publicRequestSnapshotLines } from "../../lib/publicRequestEmailSnapshot";
 import { brandedTextEmail } from "../../lib/email/html";
 
@@ -160,20 +161,15 @@ function isUniqueDuplicateError(error: unknown) {
   return candidate?.code === "23505" || text.includes("bookings_unique_active_request_idx") || text.includes("duplicate key value violates unique constraint");
 }
 
-function parseDate(dateValue: string) {
-  const date = new Date(`${dateValue}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function formatDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
 function addMonths(date: Date, months: number) {
   const next = new Date(date);
-  const day = next.getDate();
-  next.setMonth(next.getMonth() + months);
-  if (next.getDate() < day) next.setDate(0);
+  const day = next.getUTCDate();
+  next.setUTCMonth(next.getUTCMonth() + months);
+  if (next.getUTCDate() < day) next.setUTCDate(0);
   return next;
 }
 
@@ -214,13 +210,10 @@ function validateBookingPayload(payload: NormalizedBookingPayload, language: Lan
 
   if (payload.address.length < 5 || !addressHasStreetNumber(payload.address)) throw new BookingValidationError(message(language, "Kontrollera att adressen är komplett och att gatunummer finns med.", "Please check that the address is complete and includes the street number."));
 
-  const bookingDate = parseDate(payload.date);
+  const bookingDate = parseBookingDate(payload.date);
   if (!bookingDate) throw new BookingValidationError(message(language, "Datum är inte giltigt.", "Date is not valid."));
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  bookingDate.setHours(0, 0, 0, 0);
-  if (bookingDate.getTime() < today.getTime()) throw new BookingValidationError(message(language, "Datum kan inte vara bakåt i tiden.", "Date cannot be in the past."));
+  if (isPastBookingDate(bookingDate)) throw new BookingValidationError(message(language, "Datum kan inte vara bakåt i tiden.", "Date cannot be in the past."));
 }
 
 function getRecurringPlan(frequency: string): RecurringPlan {
@@ -232,7 +225,7 @@ function getRecurringPlan(frequency: string): RecurringPlan {
 }
 
 function buildVisitDates(startDate: string, frequency: string) {
-  const start = parseDate(startDate);
+  const start = parseBookingDate(startDate);
   if (!start) return [startDate];
   const plan = getRecurringPlan(frequency);
   const dates: string[] = [];

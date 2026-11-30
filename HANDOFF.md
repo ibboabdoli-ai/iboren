@@ -1,6 +1,6 @@
 # Iboren project handoff
 
-Last updated: 2026-05-29
+Last updated: 2026-11-30
 Project: Iboren cleaning/booking website
 Production: https://iboren.se
 Vercel preview/main: https://iboren.vercel.app
@@ -96,6 +96,11 @@ Pending tax/accounting verification:
 - Later check Vercel environment variable: `BOOKING_TO_EMAIL=hej@iboren.se`.
 
 ## Current project status
+
+### Booking request delivery and dates
+
+- Public requests are confirmed after storage succeeds or Resend accepts the admin email. If both fail, the form shows an error and keeps the entered details. The customer confirmation is sent only after one of those delivery paths succeeds.
+- Both booking APIs reject invalid calendar dates and use Stockholm time to determine whether a date is in the past.
 
 ### Chat widget integration
 
