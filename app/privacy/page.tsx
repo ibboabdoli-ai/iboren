@@ -34,7 +34,7 @@ const sections = [
   },
   {
     title: "7. Webbchatt och webbstatistik",
-    body: "På vissa publika sidor laddas en chattwidget från Proffera. Om du skriver i chatten kan leverantören behandla ditt meddelande och tekniska anslutningsuppgifter. Webbplatsen registrerar också sidvisningar och vissa klick på pris- och bokningslänkar som händelser med sidväg och språk. Händelserna innehåller inte namn, e-post eller bokningens fritext."
+    body: "När du väljer att öppna chatten laddas en chattwidget från Proffera. Om du skriver i chatten kan leverantören behandla ditt meddelande och tekniska anslutningsuppgifter. Webbplatsen registrerar också sidvisningar och vissa klick på pris- och bokningslänkar som händelser med sidväg och språk. Händelserna innehåller inte namn, e-post eller bokningens fritext."
   },
   {
     title: "8. Lagringstid",
