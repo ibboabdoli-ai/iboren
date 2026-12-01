@@ -1,12 +1,12 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Building2, CircleHelp, Home, Sparkles, Truck } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/en/services", {
   title: "Cleaning services in Södertälje and Stockholm | Iboren",
   description: "Explore Iboren cleaning services: home cleaning, move-out cleaning, office cleaning and window cleaning.",
-  alternates: { canonical: "https://iboren.se/en/services", languages: { sv: "https://iboren.se/tjanster", en: "https://iboren.se/en/services" } },
-};
+});
 
 const services = [
   { icon: Home, title: "Home cleaning", href: "/en/home-cleaning", text: "For recurring or one-time cleaning at home." },

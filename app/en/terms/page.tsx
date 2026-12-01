@@ -1,10 +1,11 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/en/terms", {
   title: "Terms | Iboren",
   description: "Terms for using the Iboren website and sending booking requests."
-};
+});
 
 const sections = [
   ["1. About Iboren", "Iboren has its public contact location in Södertälje, Sweden. The website helps customers create and send cleaning-service booking requests."],

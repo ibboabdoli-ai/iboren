@@ -132,8 +132,8 @@ function polishMenu() {
         { label: "Boka städning", href: "#booking" },
         { label: "Priser", href: "/priser" },
         { label: "Tjänster", href: "#services" },
-        { label: "Om oss", href: "/om-iboren" },
-        { label: "Jobba hos oss", href: "/jobb" },
+        { label: "Om oss", href: "/om-oss" },
+        { label: "Jobba hos oss", href: "/jobba-hos-oss" },
         { label: profile?.textContent?.trim() || "Min profil", href: profile?.getAttribute("href") || "/login" },
         { label: "English", href: switchTarget }
       ];

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, Building2, Calculator, CheckCircle2, Home, LocateFixed, Mail, MapPin, Menu, ShieldCheck, Truck, UserRound, X } from "lucide-react";
 import { createClient, type User } from "@supabase/supabase-js";
@@ -409,7 +410,7 @@ export default function EnglishBookingPage() {
       </header>
 
       <section id="top" className="relative grid min-h-screen place-items-center overflow-hidden px-5 pt-28 text-center">
-        <img src="/cinematic/03-home-after.webp" alt="Clean home" className="absolute inset-0 h-full w-full object-cover" />
+        <Image src="/cinematic/03-home-after.webp" alt="Clean home" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,5,4,.58),rgba(2,5,4,.16)_48%,rgba(2,5,4,.62)),radial-gradient(circle_at_center,transparent_0_38%,rgba(0,0,0,.34)_100%)]" />
         <div className="relative z-10 mx-auto max-w-6xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.36em] text-gold/90 md:tracking-[0.44em]">Södertälje · Stockholm · RUT deduction</p>

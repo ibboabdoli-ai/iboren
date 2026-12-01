@@ -1,32 +1,19 @@
 const organizationSchema = {
   "@context": "https://schema.org",
-  "@type": "CleaningService",
+  "@type": "Organization",
   "@id": "https://iboren.se/#organization",
   name: "Iboren",
-  url: "https://iboren.se",
+  url: "https://iboren.se/",
   email: "hej@iboren.se",
+  telephone: "+46760354141",
   logo: "https://iboren.se/logo.svg",
-  image: "https://iboren.se/og.svg",
-  description: "Iboren hjälper kunder skapa tydliga bokningsförfrågningar för hemstädning, flyttstädning, kontorsstädning och fönsterputs i Södertälje och Stockholm.",
+  image: "https://iboren.se/og-image.png",
+  description: "Städfirma för hem och företag i Södertälje och Stockholm.",
   areaServed: [
     { "@type": "City", name: "Södertälje" },
     { "@type": "City", name: "Stockholm" }
   ],
-  serviceType: [
-    "Hemstädning",
-    "Flyttstädning",
-    "Kontorsstädning",
-    "Fönsterputs"
-  ],
-  knowsAbout: [
-    "städning Södertälje",
-    "hemstädning Södertälje",
-    "flyttstädning Södertälje",
-    "kontorsstädning Stockholm",
-    "fönsterputs",
-    "städbokning"
-  ],
-  sameAs: []
+  hasOfferCatalog: { "@id": "https://iboren.se/#services" }
 };
 
 const websiteSchema = {
@@ -34,14 +21,9 @@ const websiteSchema = {
   "@type": "WebSite",
   "@id": "https://iboren.se/#website",
   name: "Iboren",
-  url: "https://iboren.se",
-  inLanguage: "sv-SE",
-  publisher: { "@id": "https://iboren.se/#organization" },
-  potentialAction: {
-    "@type": "SearchAction",
-    target: "https://iboren.se/?q={search_term_string}",
-    "query-input": "required name=search_term_string"
-  }
+  url: "https://iboren.se/",
+  inLanguage: ["sv", "en"],
+  publisher: { "@id": "https://iboren.se/#organization" }
 };
 
 const serviceCatalogSchema = {

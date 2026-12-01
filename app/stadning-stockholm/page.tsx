@@ -1,25 +1,19 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Building2, CheckCircle2, Home, MapPin, Sparkles, Truck } from "lucide-react";
 import FaqStructuredData from "../FaqStructuredData";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/stadning-stockholm", {
   title: "Städning i Stockholm – Hemstädning, flyttstädning & kontor | Iboren",
   description: "Städning i Stockholm med tydlig prisindikation. Skicka en förfrågan för hemstädning, flyttstädning, kontorsstädning eller fönsterputs med information om RUT-avdrag.",
   keywords: ["städning Stockholm", "hemstädning Stockholm", "flyttstädning Stockholm", "städfirma Stockholm", "kontorsstädning Stockholm", "fönsterputs Stockholm"],
-  alternates: {
-    canonical: "https://iboren.se/stadning-stockholm",
-    languages: {
-      sv: "https://iboren.se/stadning-stockholm",
-      en: "https://iboren.se/en/cleaning-stockholm",
-    },
-  },
   openGraph: {
     title: "Städning i Stockholm – Hemstädning, flyttstädning & kontor | Iboren",
     description: "Städning i Stockholm med tydlig prisindikation för hemstädning, flyttstädning, kontorsstädning och fönsterputs.",
     url: "https://iboren.se/stadning-stockholm",
   },
-};
+});
 
 const services = [
   { icon: <Home />, title: "Hemstädning i Stockholm", text: "För hem, lägenheter och återkommande bokningsförfrågningar med tydligt underlag." },

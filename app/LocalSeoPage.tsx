@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MapPin } from "lucide-react";
+import { quoteRequestHref } from "./lib/quoteRequest";
 
 export type LocalSeoPageData = {
   service: string;
@@ -22,7 +23,7 @@ export default function LocalSeoPage({ data }: { data: LocalSeoPageData }) {
             <p className="mt-7 max-w-2xl text-lg leading-8 text-ink/75 md:text-xl">{data.intro}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/priser" className="btn-primary">Beräkna pris <ArrowRight size={18} /></Link>
-              <Link href="/#booking" className="btn-secondary">Boka städning</Link>
+              <Link href={quoteRequestHref("sv", { service: data.service, area: data.city })} className="btn-secondary">Skicka förfrågan</Link>
             </div>
           </div>
           <aside className="rounded-[2.5rem] border border-burgundy/10 bg-porcelain/80 p-8 shadow-luxe">

@@ -1,3 +1,4 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import LocalServicePage from "../LocalServicePage";
 
@@ -8,12 +9,11 @@ const faq = [
   { q: "Kan städningen ske utanför kontorstid?", a: "Det kan ofta diskuteras beroende på lokal, nyckelhantering och schema. Ange önskat tidsfönster i förfrågan." }
 ];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/kontorsstadning-stockholm", {
   title: "Kontorsstädning Stockholm | Företagsstädning | Iboren",
   description: "Skicka förfrågan för kontorsstädning i Stockholm. Tydligt underlag för företagsstädning, återkommande service och offert.",
   keywords: ["kontorsstädning Stockholm", "företagsstädning Stockholm", "städfirma företag Stockholm", "kontorsstäd Stockholm"],
-  alternates: { canonical: "https://iboren.se/kontorsstadning-stockholm" }
-};
+});
 
 export default function Page() {
   return <LocalServicePage city="Stockholm" service="Kontorsstädning" slug="kontorsstadning-stockholm" eyebrow="Kontorsstädning Stockholm" title="Kontorsstädning i Stockholm" description="Kontorsstädning i Stockholm med tydlig förfrågan, företagspris och återkommande service." intro="Behöver företaget kontorsstädning i Stockholm? Iboren samlar lokalens storlek, frekvens, område, önskat tidsfönster och kontaktuppgifter för en tydlig offertförfrågan." priceText="Kontorsstädning visas som företagspris/offert och påverkas av kvm, frekvens, lokaltyp och önskade tider." rutText="RUT gäller inte för kontorsstädning åt företag. Priset hanteras som företagspris eller offert." bullets={["För kontor och företagslokaler", "Återkommande service", "Företagspris/offert", "Tydlig förfrågan online"]} included={["Kontorsytor, entré, mötesrum och gemensamma ytor enligt överenskommelse", "Frekvens och tidsfönster anpassas efter verksamhetens behov", "Företagspris utan RUT", "Offert bekräftas innan uppdraget startar"]} faq={faq} />;

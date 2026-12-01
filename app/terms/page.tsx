@@ -1,10 +1,11 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/terms", {
   title: "Villkor – Iboren",
   description: "Villkor för användning av Iborens webbplats och bokningsförfrågningar."
-};
+});
 
 const sections = [
   {

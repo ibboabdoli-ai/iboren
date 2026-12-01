@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import StructuredData from "./StructuredData";
 import BookingMobilePolish from "./BookingMobilePolish";
 import GoogleAddressEnhancer from "./GoogleAddressEnhancer";
 import BookingFormValidationEnhancer from "./BookingFormValidationEnhancer";
@@ -55,7 +54,6 @@ export const metadata: Metadata = {
     description,
     images: [previewImage]
   },
-  alternates: { canonical: "https://iboren.se" },
   manifest: "/api/pwa-manifest?start=/",
   icons: {
     icon: [
@@ -94,7 +92,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var t=localStorage.getItem("iboren-theme");var m=t==="light"||t==="dark"||t==="system"?t:"system";var d=m==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m;document.documentElement.dataset.theme=d;}catch(e){document.documentElement.dataset.theme="dark";}})();`
           }}
         />
-        <link rel="preload" as="image" href="/cinematic/03-home-after.webp" fetchPriority="high" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -103,7 +100,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeProvider>
           <DocumentLanguage />
-          <StructuredData />
           <SiteAnalyticsTracker />
           <GoogleAddressEnhancer />
           <BookingFormValidationEnhancer />

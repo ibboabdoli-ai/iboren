@@ -1,11 +1,11 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/blogg/rut-avdrag-stadning", {
   title: "RUT-avdrag för städning – Iboren",
   description: "Kort guide om RUT-avdrag för städning och hur det påverkar priset.",
-  alternates: { canonical: "https://iboren.se/blogg/rut-avdrag-stadning", languages: { sv: "https://iboren.se/blogg/rut-avdrag-stadning", en: "https://iboren.se/en/blog/rut-deduction-cleaning" } }
-};
+});
 
 export default function Page() {
   return (

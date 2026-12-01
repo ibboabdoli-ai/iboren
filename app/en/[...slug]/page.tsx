@@ -1,3 +1,4 @@
+import { getLanguagePaths, publicPageMetadata } from "../../lib/siteMetadata";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import EnglishInfoPage from "../../EnglishInfoPage";
@@ -250,6 +251,10 @@ function getContent(slug: string): PageContent | undefined {
   return allContent[slug];
 }
 
+export function generateStaticParams() {
+  return Object.keys(allContent).map((slug) => ({ slug: slug.split("/") }));
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }): Promise<Metadata> {
   const slug = slugFromParams(await params);
   const content = getContent(slug);
@@ -259,76 +264,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       robots: { index: false, follow: false },
     };
   }
-  const canonical = `https://iboren.se/en/${slug}`;
-  const swedishCounterparts: Record<string, string> = {
-    "deep-cleaning": "https://iboren.se/tjanster/storstadning",
-    "construction-cleaning": "https://iboren.se/tjanster/byggstadning",
-    "viewing-cleaning": "https://iboren.se/tjanster/visningsstadning",
-    "blog": "https://iboren.se/blogg",
-    "blog/home-cleaning-prices": "https://iboren.se/blogg/vad-kostar-hemstadning",
-    "blog/rut-deduction-cleaning": "https://iboren.se/blogg/rut-avdrag-stadning",
-    "blog/move-out-checklist": "https://iboren.se/blogg/checklista-infor-flytt",
-    "cleaning-sodertalje": "https://iboren.se/stadning-sodertalje",
-    "cleaning-stockholm": "https://iboren.se/stadning-stockholm",
-    "home-cleaning-sodertalje": "https://iboren.se/hemstadning-sodertalje",
-    "home-cleaning-stockholm": "https://iboren.se/hemstadning-stockholm",
-    "move-out-cleaning-sodertalje": "https://iboren.se/flyttstadning-sodertalje",
-    "move-out-cleaning-stockholm": "https://iboren.se/flyttstadning-stockholm",
-    "window-cleaning-sodertalje": "https://iboren.se/fonsterputs-sodertalje",
-    "window-cleaning-stockholm": "https://iboren.se/fonsterputs-stockholm",
-    "office-cleaning-sodertalje": "https://iboren.se/kontorsstadning-sodertalje",
-    "office-cleaning-stockholm": "https://iboren.se/kontorsstadning-stockholm",
-  };
-  const swedishCounterpart = swedishCounterparts[slug];
-
-  return {
+  return publicPageMetadata(`/en/${slug}`, {
     title: `${content.title} | Iboren`,
-    description: content.description,
-    alternates: {
-      canonical,
-      ...(swedishCounterpart
-        ? {
-            languages: {
-              en: canonical,
-              sv: swedishCounterpart,
-            },
-          }
-        : {}),
-    },
-    ...(swedishCounterpart
-      ? {
-          openGraph: {
-            title: `${content.title} | Iboren`,
-            description: content.description,
-            url: canonical,
-          },
-        }
-      : {}),
-  };
+    description: content.description
+  });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string[] }> }) {
   const slug = slugFromParams(await params);
   const content = getContent(slug);
   if (!content) notFound();
-  const swedishHref = ({
-    "deep-cleaning": "/tjanster/storstadning",
-    "construction-cleaning": "/tjanster/byggstadning",
-    "viewing-cleaning": "/tjanster/visningsstadning",
-    "blog": "/blogg",
-    "blog/home-cleaning-prices": "/blogg/vad-kostar-hemstadning",
-    "blog/rut-deduction-cleaning": "/blogg/rut-avdrag-stadning",
-    "blog/move-out-checklist": "/blogg/checklista-infor-flytt",
-    "cleaning-sodertalje": "/stadning-sodertalje",
-    "cleaning-stockholm": "/stadning-stockholm",
-    "home-cleaning-sodertalje": "/hemstadning-sodertalje",
-    "home-cleaning-stockholm": "/hemstadning-stockholm",
-    "move-out-cleaning-sodertalje": "/flyttstadning-sodertalje",
-    "move-out-cleaning-stockholm": "/flyttstadning-stockholm",
-    "window-cleaning-sodertalje": "/fonsterputs-sodertalje",
-    "window-cleaning-stockholm": "/fonsterputs-stockholm",
-    "office-cleaning-sodertalje": "/kontorsstadning-sodertalje",
-    "office-cleaning-stockholm": "/kontorsstadning-stockholm",
-  } as Record<string, string>)[slug] || "/";
+  const swedishHref = getLanguagePaths(`/en/${slug}`)?.sv ?? "/";
   return <EnglishInfoPage {...content} swedishHref={swedishHref} />;
 }

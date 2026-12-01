@@ -6,9 +6,11 @@ import { LocateFixed } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import { formatSek } from "./lib/pricingCalculator";
 import { trackSiteEvent } from "./lib/analytics";
+import { readQuoteContext } from "./lib/quoteRequest";
 import {
   applyBookingServiceSideEffects,
   bookingFormVisibility,
+  bookingFormSummaryLabels,
   buildBookingSummary,
   createBookingFormDraft,
   formatBookingHours,
@@ -88,6 +90,7 @@ const copy = {
     moms: "Alla priser visas inklusive moms för privatpersoner.",
     companyMoms: "Priser för företag visas inklusive moms. RUT gäller inte företag.",
     priceNote: "Samma prislogik som huvudkalkylatorn används. Slutligt pris bekräftas efter förfrågan.",
+    estimateRequiresSize: "Ange en storlek på 10–500 kvm för att se en prisindikation.",
     searchAddress: "Sök adress",
     searchAddressHint: "Skriv eller välj adress i adressfältet.",
     importedEstimate: "Din prisindikation har fyllts i. Komplettera adress, datum och kontaktuppgifter innan du skickar.",
@@ -156,6 +159,7 @@ const copy = {
     moms: "Prices are shown including VAT for private customers.",
     companyMoms: "Prices for companies are shown including VAT. RUT does not apply to companies.",
     priceNote: "The same price logic as the main calculator is used. Final price is confirmed after the request.",
+    estimateRequiresSize: "Enter a size from 10 to 500 m² to see a price indication.",
     searchAddress: "Search address",
     searchAddressHint: "Type or choose the address in the address field.",
     importedEstimate: "Your estimate details have been added. Complete the address, date and contact details before sending.",
@@ -176,6 +180,7 @@ const options = {
     customerTypes: ["Privatperson", "Företag"],
     conditions: ["Normal", "Smutsigt", "Mycket smutsigt"],
     access: ["Normal", "Svår åtkomst"],
+    furnishings: ["Tom bostad", "Möblerad"],
     windowSides: ["Båda sidor", "Endast insida", "Endast utsida"],
     balconyGlass: ["Nej", "Liten", "Stor"]
   },
@@ -188,6 +193,7 @@ const options = {
     customerTypes: ["Private customer", "Company"],
     conditions: ["Normal", "Dirty", "Very dirty"],
     access: ["Normal", "Difficult access"],
+    furnishings: ["Empty home", "Furnished"],
     windowSides: ["Both sides", "Inside only", "Outside only"],
     balconyGlass: ["No", "Small", "Large"]
   }
@@ -250,6 +256,8 @@ function translateEstimateValue(value: string, language: Lang) {
     "Endast utsida": "Outside only",
     Liten: "Small",
     Stor: "Large",
+    "Tom bostad": "Empty home",
+    "Möblerad": "Furnished",
     Ugn: "Oven",
     "Kyl/frys": "Fridge/freezer",
     Balkong: "Balcony",
@@ -282,6 +290,10 @@ function applyEstimateQueryToDraft(current: Draft, language: Lang): Draft {
   if (value("size")) next.size = value("size").replace(/[^0-9]/g, "");
   if (value("rooms")) next.rooms = value("rooms").replace(/[^0-9]/g, "");
   if (value("bathrooms")) next.bathrooms = value("bathrooms").replace(/[^0-9]/g, "");
+  if (value("officeVisits")) next.officeVisits = value("officeVisits").replace(/[^0-9]/g, "");
+  if (value("officeToilets")) next.officeToilets = value("officeToilets").replace(/[^0-9]/g, "");
+  if (value("kitchen")) next.kitchen = translateEstimateValue(value("kitchen"), language);
+  if (value("furnished")) next.furnished = translateEstimateValue(value("furnished"), language);
   if (value("windows")) next.windows = value("windows").replace(/[^0-9]/g, "");
   if (value("floor")) next.floor = value("floor").replace(/[^0-9]/g, "");
   if (value("condition")) next.condition = translateEstimateValue(value("condition"), language);
@@ -323,6 +335,7 @@ function Select({ label, value, options: selectOptions, onChange }: { label: str
 export default function UnifiedBookingFormCore({ language, variant = "page" }: UnifiedBookingFormCoreProps) {
   const t = copy[language];
   const o = options[language];
+  const labels = bookingFormSummaryLabels[language];
   const [checking, setChecking] = useState(true);
   const [estimateApplied, setEstimateApplied] = useState(false);
   const [authToken, setAuthToken] = useState("");
@@ -337,6 +350,8 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
   const estimate = summaryResult.estimate;
   const summary = summaryResult.text;
   const timeEstimate = formatBookingHours(estimate.hours, language, estimate.monthly);
+  const size = Number(draft.size);
+  const hasSize = Number.isInteger(size) && size >= 10 && size <= 500;
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -364,6 +379,13 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
     if (checking || estimateApplied || typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("estimate") !== "1") {
+      const { service, area } = readQuoteContext(params, language);
+      if (service || area) {
+        setDraft((current) => {
+          const next = { ...current, service: service ?? current.service, area: area ?? current.area };
+          return service ? applyBookingServiceSideEffects(next, language) : next;
+        });
+      }
       setEstimateApplied(true);
       return;
     }
@@ -485,8 +507,14 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               <div className={`grid gap-4 ${visibility.rutEligible ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}><Select label={t.customerType} value={draft.customerType} options={o.customerTypes} onChange={(value) => setField("customerType", value)}/>{visibility.rutEligible && <Select label={t.rut} value={draft.rutRequested ? t.yes : t.no} options={[t.yes, t.no]} onChange={(value) => setField("rutRequested", value === t.yes)} />}</div>
               <div className="grid gap-4 sm:grid-cols-3"><Field required label={t.area} value={draft.area} onChange={(value) => setField("area", value)} placeholder={t.placeholders.area} /><Field label={t.postalCode} value={draft.postalCode} onChange={(value) => setField("postalCode", value.slice(0, 12))} placeholder={t.placeholders.postalCode} /><Field required label={t.size} value={draft.size} onChange={(value) => setField("size", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.size} /></div>
               <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-end gap-3"><Field id="booking-address" required label={t.address} value={draft.address} onChange={(value) => setField("address", value)} placeholder={t.placeholders.address} /><button type="button" onClick={useCurrentLocationAddress} aria-label={t.searchAddress} title={t.searchAddress} className="grid h-[58px] place-items-center rounded-2xl border border-gold/35 bg-transparent text-gold transition hover:bg-gold hover:text-ink"><LocateFixed className="h-5 w-5" /></button></div>
-              <div className="rounded-[1.75rem] border border-gold/15 bg-[#181917] p-5"><p className="mb-5 text-xs font-black uppercase tracking-[.32em] text-gold">{t.objectDetails}</p><div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Select label={t.propertyType} value={draft.propertyType} options={o.types} onChange={(value) => setField("propertyType", value)} /><Field label={t.rooms} value={draft.rooms} onChange={(value) => setField("rooms", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.rooms} /></div>
-              <div className="grid gap-4 sm:grid-cols-2"><Field label={t.bathrooms} value={draft.bathrooms} onChange={(value) => setField("bathrooms", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.bathrooms} /><Select label={t.pets} value={draft.pets} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("pets", value)} /></div>
+              <div className="rounded-[1.75rem] border border-gold/15 bg-[#181917] p-5"><p className="mb-5 text-xs font-black uppercase tracking-[.32em] text-gold">{t.objectDetails}</p><div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Select label={t.propertyType} value={draft.propertyType} options={o.types} onChange={(value) => setField("propertyType", value)} />{!visibility.isOffice && <Field label={t.rooms} value={draft.rooms} onChange={(value) => setField("rooms", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.rooms} />}</div>
+              {!visibility.isOffice && <div className="grid gap-4 sm:grid-cols-2"><Field label={t.bathrooms} value={draft.bathrooms} onChange={(value) => setField("bathrooms", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.bathrooms} /><Select label={t.pets} value={draft.pets} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("pets", value)} /></div>}
+              {visibility.isOffice && <div className="grid gap-4 sm:grid-cols-3">
+                <Field label={labels.officeVisits} value={draft.officeVisits} onChange={(value) => setField("officeVisits", value.replace(/[^0-9]/g, ""))} placeholder="1" />
+                <Field label={labels.officeToilets} value={draft.officeToilets} onChange={(value) => setField("officeToilets", value.replace(/[^0-9]/g, ""))} placeholder="1" />
+                <Select label={labels.kitchen} value={draft.kitchen} options={[t.yes, t.no]} onChange={(value) => setField("kitchen", value)} />
+              </div>}
+              {visibility.showMoveFields && <Select label={labels.furnished} value={draft.furnished} options={o.furnishings} onChange={(value) => setField("furnished", value)} />}
               <div className="grid gap-4 sm:grid-cols-3"><Field label={t.floor} value={draft.floor} onChange={(value) => setField("floor", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.floor} /><Select label={t.elevator} value={draft.elevator} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("elevator", value)} /><Select label={t.parking} value={draft.parking} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("parking", value)} /></div>
               <div className="grid gap-4 sm:grid-cols-2"><Select label={t.condition} value={draft.condition} options={o.conditions} onChange={(value) => setField("condition", value)} /><Select label={t.access} value={draft.access} options={o.access} onChange={(value) => setField("access", value)} /></div>
               <div className="grid gap-4 sm:grid-cols-2"><Select label={t.shortNotice} value={draft.shortNotice} options={[t.yes, t.no]} onChange={(value) => setField("shortNotice", value)} /><Select label={t.weekend} value={draft.weekend} options={[t.yes, t.no]} onChange={(value) => setField("weekend", value)} /></div></div></div>
@@ -505,8 +533,18 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
           <aside className={variant === "embedded" ? "w-full min-w-0 rounded-[2rem] border border-white/10 bg-[#252420] p-5 shadow-luxe md:p-7" : "w-full min-w-0 rounded-[2rem] border border-white/10 bg-[#252420] p-5 shadow-luxe md:p-7 xl:sticky xl:top-6 xl:self-start"}>
             <p className="text-xs font-black uppercase tracking-[.32em] text-gold">{t.summary}</p>
             <h2 className="display mt-2 text-3xl font-normal uppercase text-gold">{t.estimate}</h2>
-            <div className="mt-5 grid gap-3 rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm text-porcelain/80"><p><b>{t.beforeRut}:</b> {formatSek(estimate.beforeRut)}</p><p><b>{t.afterRut}:</b> {formatSek(estimate.afterRut)}</p><p><b>{t.timeEstimate}:</b> {timeEstimate}</p><p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p><p className="text-porcelain/55">{t.priceNote}</p></div>
-            <pre className="mt-5 max-h-[520px] overflow-auto whitespace-pre-wrap rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm leading-7 text-porcelain/70">{summary}</pre>
+            <div className="mt-5 grid gap-3 rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm text-porcelain/80">
+              {hasSize ? (
+                <>
+                  <p><b>{t.beforeRut}:</b> {formatSek(estimate.beforeRut)}</p>
+                  <p><b>{t.afterRut}:</b> {formatSek(estimate.afterRut)}</p>
+                  <p><b>{t.timeEstimate}:</b> {timeEstimate}</p>
+                  <p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p>
+                  <p className="text-porcelain/55">{t.priceNote}</p>
+                </>
+              ) : <p>{t.estimateRequiresSize}</p>}
+            </div>
+            {hasSize && <pre className="mt-5 max-h-[520px] overflow-auto whitespace-pre-wrap rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm leading-7 text-porcelain/70">{summary}</pre>}
           </aside>
         </section>
   );

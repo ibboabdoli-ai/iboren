@@ -35,8 +35,13 @@ import {
 } from "./lib/bookingPricingConfig";
 
 function parseNumber(value: string, fallback: number) {
-  const parsed = Number(value.replace(/[^0-9]/g, ""));
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+  const parsed = Number(value);
+  return value !== "" && Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+function isInRange(value: string, min: number, max = Number.MAX_SAFE_INTEGER) {
+  const parsed = Number(value);
+  return value !== "" && Number.isSafeInteger(parsed) && parsed >= min && parsed <= max;
 }
 
 function serviceAllowsRut(service: Service) {
@@ -119,6 +124,10 @@ function buildRequestHref(values: {
   sqm: string;
   rooms: string;
   bathrooms: string;
+  officeVisits: string;
+  officeToilets: string;
+  kitchen: YesNo;
+  furnished: Furnished;
   windows: string;
   postalCode: string;
   frequency: Frequency;
@@ -142,6 +151,12 @@ function buildRequestHref(values: {
   params.set("size", values.sqm);
   params.set("rooms", values.rooms);
   params.set("bathrooms", values.bathrooms);
+  if (values.service === "Kontorsstädning") {
+    params.set("officeVisits", values.officeVisits);
+    params.set("officeToilets", values.officeToilets);
+    params.set("kitchen", values.kitchen);
+  }
+  if (values.service === "Flyttstädning") params.set("furnished", values.furnished);
   params.set("windows", values.windows);
   params.set("postalCode", values.postalCode);
   params.set("frequency", values.frequency);
@@ -204,7 +219,7 @@ const ui = {
     addOnsBeforeRut: "Tillval före RUT",
     postalLine: "Postnummer",
     estimateNote: "Detta är en prisindikation, inte fast pris.",
-    cta: "Starta bokning med denna prisindikation",
+    cta: "Använd priset i din förfrågan",
     bullets: [
       "RUT-avdrag visas bara för privatpersoner och tjänster där RUT normalt kan användas.",
       "Slutpris bekräftas innan bokningen blir bindande.",
@@ -267,18 +282,18 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
   const t = ui[locale];
   const [service, setService] = useState<Service>("Hemstädning");
   const [customerType, setCustomerType] = useState<CustomerType>("Privatperson");
-  const [sqm, setSqm] = useState("75");
-  const [rooms, setRooms] = useState("3");
-  const [bathrooms, setBathrooms] = useState("1");
-  const [windows, setWindows] = useState("8");
-  const [officeVisits, setOfficeVisits] = useState("1");
-  const [officeToilets, setOfficeToilets] = useState("1");
-  const [postalCode, setPostalCode] = useState("151 46");
+  const [sqm, setSqm] = useState("");
+  const [rooms, setRooms] = useState("");
+  const [bathrooms, setBathrooms] = useState("");
+  const [windows, setWindows] = useState("");
+  const [officeVisits, setOfficeVisits] = useState("");
+  const [officeToilets, setOfficeToilets] = useState("");
+  const [postalCode, setPostalCode] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("Engång");
   const [condition, setCondition] = useState<Condition>("Normal");
   const [furnished, setFurnished] = useState<Furnished>("Tom bostad");
   const [pets, setPets] = useState<YesNo>("Nej");
-  const [floor, setFloor] = useState("0");
+  const [floor, setFloor] = useState("");
   const [elevator, setElevator] = useState<YesNo>("Ja");
   const [parking, setParking] = useState<YesNo>("Ja");
   const [access, setAccess] = useState<Access>("Normal");
@@ -294,10 +309,19 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
   const useRut = rutEligible && rutRequested;
   const showOfficeFields = service === "Kontorsstädning";
   const showMoveFields = service === "Flyttstädning";
-  const showWindowFields = service === "Fönsterputs" || selectedAddOns.includes("Fönsterputs");
+  const applicableAddOns = useMemo(() => {
+    if (service === "Kontorsstädning") return [];
+    return service === "Fönsterputs" ? selectedAddOns.filter((item) => item !== "Fönsterputs") : selectedAddOns;
+  }, [service, selectedAddOns]);
+  const showWindowFields = service === "Fönsterputs" || applicableAddOns.includes("Fönsterputs");
   const showAddOns = !showOfficeFields;
   const visibleAddOns = service === "Fönsterputs" ? addOnOptions.filter((item) => item.value !== "Fönsterputs") : addOnOptions;
-  const result = useMemo(() => estimatePrice({ service, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, selectedAddOns, useRut }), [service, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, selectedAddOns, useRut]);
+  const sizeValid = isInRange(sqm, 10, 500);
+  const detailsReady = sizeValid
+    && (showOfficeFields ? isInRange(officeVisits, 1) && isInRange(officeToilets, 0) : isInRange(rooms, 1, 20) && isInRange(bathrooms, 1, 10))
+    && (!showWindowFields || isInRange(windows, 1))
+    && (showOfficeFields || !floor || isInRange(floor, 0, 60));
+  const result = useMemo(() => estimatePrice({ service, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
 
   function setSelectedService(nextService: Service) {
     setService(nextService);
@@ -322,7 +346,10 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
   const factors = locale === "en" ? result.factors.map(englishFactor) : result.factors;
   const customerTypeLabel = optionLabel(customerTypeOptions.find((item) => item.value === customerType) || customerTypeOptions[0], locale);
   const hoursValue = result.hours ? locale === "en" ? result.hours.toFixed(1) : result.hours.toFixed(1).replace(".", ",") : "";
-  const requestHref = buildRequestHref({ locale, service, customerType, sqm, rooms, bathrooms, windows, postalCode, frequency, condition, pets, floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns });
+  const requestHref = buildRequestHref({ locale, service, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
+  const missingDetails = locale === "en"
+    ? "Enter a size from 10 to 500 m² and fill in the other details for your service to see an estimate."
+    : "Ange en storlek på 10–500 kvm och fyll i övriga uppgifter för tjänsten för att se en prisindikation.";
 
   return (
     <section className="rounded-[2rem] border border-gold/20 bg-[#151815] p-6 text-porcelain shadow-[0_28px_90px_rgba(0,0,0,.28)] md:p-8" id={t.id}>
@@ -341,7 +368,11 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
         {showAddOns && <div><p className="mb-2 text-sm font-bold">{t.addOns}</p><div className="grid gap-2 sm:grid-cols-2">{visibleAddOns.map((item) => <button type="button" key={item.value} onClick={() => toggleAddOn(item.value)} className={`rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedAddOns.includes(item.value) ? "border-gold bg-gold text-night" : "border-porcelain/15 bg-porcelain/[.06] text-porcelain"}`}>{optionLabel(item, locale)}</button>)}</div></div>}
         {rutEligible ? <label className="flex items-start gap-3 rounded-2xl border border-gold/15 bg-gold/[.08] p-4 text-sm font-bold"><input type="checkbox" checked={rutRequested} onChange={(event) => setRutRequested(event.target.checked)} className="mt-1 h-5 w-5" /><span>{t.showRut}<br /><span className="font-normal text-porcelain/65">{t.rutHelp}</span></span></label> : <p className="rounded-2xl border border-porcelain/12 bg-porcelain/[.06] p-4 text-sm font-bold text-porcelain/72">{t.noRut}</p>}
       </div>
-      <div className="mt-7 rounded-[2rem] bg-burgundy p-6 text-porcelain"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><p className="text-xs font-black uppercase tracking-[.28em] text-gold">{title}</p><span className={riskBadgeClass(result.riskLevel)}>{riskText(result.riskLevel, locale)}</span></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><p className="text-sm text-porcelain/75">{t.beforeRut}</p><p className="display mt-1 text-4xl font-bold">{formatSek(result.beforeRut)}</p></div><div><p className="text-sm text-porcelain/75">{result.monthly ? t.monthly : useRut ? t.afterRut : t.noRutPrice}</p><p className="display mt-1 text-4xl font-bold text-gold">{formatSek(result.afterRut)}{result.monthly ? locale === "en" ? "/month" : "/mån" : ""}</p></div></div>{result.hours && <p className="mt-4 inline-flex rounded-full bg-porcelain/10 px-4 py-2 text-sm font-bold text-gold">{t.time} {hoursValue} {t.timeSuffix}{result.monthly ? ` ${t.perVisit}` : ""}</p>}<div className="mt-5 flex flex-wrap gap-2">{factors.map((factor) => <span key={factor} className="rounded-full bg-porcelain/10 px-3 py-1 text-xs font-bold text-porcelain/80">{factor}</span>)}</div><p className="mt-5 text-sm leading-7 text-porcelain/75">{note}</p><p className="mt-3 text-xs leading-6 text-porcelain/60">{t.customerLine}: {customerTypeLabel}. {t.rut}: {useRut ? locale === "en" ? "Yes" : "Ja" : locale === "en" ? "No" : "Nej"}. {t.addOnsBeforeRut}: {formatSek(result.addOnsBeforeRut)}. {t.postalLine}: {postalCode || (locale === "en" ? "not entered" : "ej angivet")}. {t.estimateNote}</p><div className="mt-6"><Link href={requestHref} className="inline-flex w-full items-center justify-center rounded-full bg-gold px-5 py-3 text-center text-sm font-black uppercase tracking-[.12em] text-ink sm:w-auto">{t.cta} <ArrowRight className="ml-2 h-4 w-4" /></Link></div></div>
+      {detailsReady ? (
+        <div className="mt-7 rounded-[2rem] bg-burgundy p-6 text-porcelain"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><p className="text-xs font-black uppercase tracking-[.28em] text-gold">{title}</p><span className={riskBadgeClass(result.riskLevel)}>{riskText(result.riskLevel, locale)}</span></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><p className="text-sm text-porcelain/75">{t.beforeRut}</p><p className="display mt-1 text-4xl font-bold">{formatSek(result.beforeRut)}</p></div><div><p className="text-sm text-porcelain/75">{result.monthly ? t.monthly : useRut ? t.afterRut : t.noRutPrice}</p><p className="display mt-1 text-4xl font-bold text-gold">{formatSek(result.afterRut)}{result.monthly ? locale === "en" ? "/month" : "/mån" : ""}</p></div></div>{result.hours && <p className="mt-4 inline-flex rounded-full bg-porcelain/10 px-4 py-2 text-sm font-bold text-gold">{t.time} {hoursValue} {t.timeSuffix}{result.monthly ? ` ${t.perVisit}` : ""}</p>}<div className="mt-5 flex flex-wrap gap-2">{factors.map((factor) => <span key={factor} className="rounded-full bg-porcelain/10 px-3 py-1 text-xs font-bold text-porcelain/80">{factor}</span>)}</div><p className="mt-5 text-sm leading-7 text-porcelain/75">{note}</p><p className="mt-3 text-xs leading-6 text-porcelain/60">{t.customerLine}: {customerTypeLabel}. {t.rut}: {useRut ? locale === "en" ? "Yes" : "Ja" : locale === "en" ? "No" : "Nej"}. {t.addOnsBeforeRut}: {formatSek(result.addOnsBeforeRut)}. {t.postalLine}: {postalCode || (locale === "en" ? "not entered" : "ej angivet")}. {t.estimateNote}</p><div className="mt-6"><Link href={requestHref} data-site-analytics-event="booking_cta_click" className="inline-flex w-full items-center justify-center rounded-full bg-gold px-5 py-3 text-center text-sm font-black uppercase tracking-[.12em] text-ink sm:w-auto">{t.cta} <ArrowRight className="ml-2 h-4 w-4" /></Link></div></div>
+      ) : (
+        <p role="status" className="mt-7 rounded-2xl border border-gold/25 bg-gold/10 p-4 text-sm text-porcelain/85">{missingDetails}</p>
+      )}
       <div className="mt-5 grid gap-3 text-sm text-porcelain/72 md:grid-cols-3">{t.bullets.map((item) => <p key={item} className="flex gap-2 rounded-2xl border border-porcelain/12 bg-porcelain/[.06] p-4"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-gold" /> {item}</p>)}</div>
     </section>
   );

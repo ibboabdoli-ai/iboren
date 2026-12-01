@@ -1,5 +1,7 @@
 "use client";
 
+import { publicAnalyticsPath } from "./siteMetadata";
+
 export type SiteEventName =
   | "page_view"
   | "quote_cta_click"
@@ -10,7 +12,8 @@ export type SiteEventName =
 export function trackSiteEvent(event: SiteEventName) {
   if (typeof window === "undefined" || navigator.doNotTrack === "1") return;
 
-  const path = window.location.pathname;
+  const path = publicAnalyticsPath(window.location.pathname);
+  if (!path) return;
   const language = path.startsWith("/en") ? "en" : "sv";
   void fetch("/api/analytics", {
     method: "POST",

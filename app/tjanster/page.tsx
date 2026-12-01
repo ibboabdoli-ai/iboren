@@ -1,12 +1,12 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Building2, CircleHelp, Home, Sparkles, Truck, Waves } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/tjanster", {
   title: "Tjänster – Städning i Södertälje och Stockholm | Iboren",
   description: "Se Iborens städtjänster: hemstädning, flyttstädning, kontorsstädning, fönsterputs, storstädning, byggstädning och visningsstädning.",
-  alternates: { canonical: "https://iboren.se/tjanster", languages: { sv: "https://iboren.se/tjanster", en: "https://iboren.se/en/services" } }
-};
+});
 
 const services = [
   { icon: Home, title: "Hemstädning", href: "/tjanster/hemstadning", text: "För återkommande eller enstaka städning hemma." },

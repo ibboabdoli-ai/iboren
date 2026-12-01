@@ -1,12 +1,12 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import EnglishPriceCalculator from "../../EnglishPriceCalculator";
 import EnglishRutInfo from "../../EnglishRutInfo";
 
-export const metadata = {
+export const metadata = publicPageMetadata("/en/prices", {
   title: "Cleaning prices in Södertälje & Stockholm | Iboren",
   description: "Calculate an estimated price for home cleaning, move-out cleaning, deep cleaning, office cleaning and window cleaning in Södertälje and Stockholm with RUT deduction information.",
-  alternates: { canonical: "https://iboren.se/en/prices", languages: { sv: "https://iboren.se/priser", en: "https://iboren.se/en/prices" } },
   openGraph: {
     title: "Cleaning prices in Södertälje & Stockholm | Iboren",
     description: "Get a clear price indication for cleaning with RUT information and send a booking request online.",
@@ -15,7 +15,7 @@ export const metadata = {
     locale: "en_SE",
     type: "website"
   }
-};
+});
 
 const priceNotes = [
   "RUT deduction is normally applied directly on the invoice for private customers.",

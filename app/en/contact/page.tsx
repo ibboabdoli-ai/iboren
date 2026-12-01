@@ -1,23 +1,17 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Clock, Mail, MapPin, Phone } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/en/contact", {
   title: "Contact Iboren | Cleaning in Södertälje and Stockholm",
   description: "Contact Iboren about home cleaning, move-out cleaning, office cleaning or window cleaning in Södertälje and Stockholm.",
-  alternates: {
-    canonical: "https://iboren.se/en/contact",
-    languages: {
-      sv: "https://iboren.se/kontakt",
-      en: "https://iboren.se/en/contact",
-    },
-  },
   openGraph: {
     title: "Contact Iboren | Cleaning in Södertälje and Stockholm",
     description: "Contact Iboren about home cleaning, move-out cleaning, office cleaning or window cleaning in Södertälje and Stockholm.",
     url: "https://iboren.se/en/contact",
   },
-};
+});
 
 const topics: Array<[string, string]> = [
   ["Price questions", "Use the calculator for an estimate, or email Iboren if you need help with the details."],

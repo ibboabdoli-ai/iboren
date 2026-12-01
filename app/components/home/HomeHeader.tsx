@@ -26,8 +26,8 @@ export default function HomeHeader({ user }: Props) {
           <a href="#services" className={desktopLinkClass}>Tjänster</a>
           <Link href="/priser" className={desktopLinkClass}>Priser</Link>
           <Link href="/boka-utan-konto" data-site-analytics-event="booking_cta_click" className={desktopLinkClass}>Förfrågan</Link>
-          <Link href="/jobb" className={desktopLinkClass}>Jobba hos oss</Link>
-          <Link href="/om-iboren" className={desktopLinkClass}>Om oss</Link>
+          <Link href="/jobba-hos-oss" className={desktopLinkClass}>Jobba hos oss</Link>
+          <Link href="/om-oss" className={desktopLinkClass}>Om oss</Link>
           <Link href="/en" className={desktopLinkClass}>EN</Link>
           <Link href={user ? "/profile" : "/login"} className={`inline-flex items-center gap-2 ${desktopLinkClass}`}>
             <UserRound size={17} /> {user ? "Min profil" : "Logga in"}
@@ -55,8 +55,8 @@ export default function HomeHeader({ user }: Props) {
             <a href="#services" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>Tjänster</a>
             <Link href="/priser" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>Priser</Link>
             <Link href="/boka-utan-konto" data-site-analytics-event="booking_cta_click" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>Förfrågan</Link>
-            <Link href="/jobb" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>Jobba hos oss</Link>
-            <Link href="/om-iboren" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>Om oss</Link>
+            <Link href="/jobba-hos-oss" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>Jobba hos oss</Link>
+            <Link href="/om-oss" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>Om oss</Link>
             <Link href="/en" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>English</Link>
             <Link href={user ? "/profile" : "/login"} onClick={() => setMenuOpen(false)} className={mobileLinkClass}>
               {user ? "Min profil" : "Logga in"}

@@ -96,8 +96,8 @@ function getNavItems(isEnglish: boolean) {
         ["Tjänster", "/#services"],
         ["Priser", "/priser"],
         ["Boka", "/#booking"],
-        ["Jobba hos oss", "/jobb"],
-        ["Om oss", "/om-iboren"],
+        ["Jobba hos oss", "/jobba-hos-oss"],
+        ["Om oss", "/om-oss"],
         ["Kontakt", "mailto:hej@iboren.se"]
       ];
 }

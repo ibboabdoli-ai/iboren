@@ -1,11 +1,11 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import ServicePage from "../ServicePage";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/tjanster/hemstadning", {
   title: "Hemstädning – Iboren Städning i Södertälje och Stockholm",
   description: "Hemstädning i Södertälje och Stockholm med tydlig prisbild, RUT-avdrag och enkel bokning online.",
-  alternates: { canonical: "https://iboren.se/tjanster/hemstadning" }
-};
+});
 
 export default function Page() {
   return (

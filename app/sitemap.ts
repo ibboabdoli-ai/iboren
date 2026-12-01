@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const baseUrl = "https://iboren.se";
+import { getPageAlternates } from "./lib/siteMetadata";
 
 const routes = [
   { path: "", priority: 1, changeFrequency: "weekly" as const },
@@ -65,66 +65,10 @@ const routes = [
   { path: "/en/office-cleaning-stockholm", priority: 0.64, changeFrequency: "monthly" as const }
 ];
 
-const languagePairs = [
-  ["", "/en"],
-  ["/priser", "/en/prices"],
-  ["/tjanster", "/en/services"],
-  ["/tjanster/hemstadning", "/en/home-cleaning"],
-  ["/tjanster/flyttstadning", "/en/move-out-cleaning"],
-  ["/tjanster/kontorsstadning", "/en/office-cleaning"],
-  ["/tjanster/fonsterputs", "/en/window-cleaning"],
-  ["/tjanster/storstadning", "/en/deep-cleaning"],
-  ["/tjanster/byggstadning", "/en/construction-cleaning"],
-  ["/tjanster/visningsstadning", "/en/viewing-cleaning"],
-  ["/stadning-sodertalje", "/en/cleaning-sodertalje"],
-  ["/stadning-stockholm", "/en/cleaning-stockholm"],
-  ["/hemstadning-sodertalje", "/en/home-cleaning-sodertalje"],
-  ["/flyttstadning-sodertalje", "/en/move-out-cleaning-sodertalje"],
-  ["/fonsterputs-sodertalje", "/en/window-cleaning-sodertalje"],
-  ["/kontorsstadning-sodertalje", "/en/office-cleaning-sodertalje"],
-  ["/hemstadning-stockholm", "/en/home-cleaning-stockholm"],
-  ["/flyttstadning-stockholm", "/en/move-out-cleaning-stockholm"],
-  ["/fonsterputs-stockholm", "/en/window-cleaning-stockholm"],
-  ["/kontorsstadning-stockholm", "/en/office-cleaning-stockholm"],
-  ["/om-oss", "/en/about"],
-  ["/jobba-hos-oss", "/en/jobs"],
-  ["/boka-utan-konto", "/en/boka-utan-konto"],
-  ["/kontakt", "/en/contact"],
-  ["/blogg", "/en/blog"],
-  ["/blogg/vad-kostar-hemstadning", "/en/blog/home-cleaning-prices"],
-  ["/blogg/rut-avdrag-stadning", "/en/blog/rut-deduction-cleaning"],
-  ["/blogg/checklista-infor-flytt", "/en/blog/move-out-checklist"],
-  ["/privacy", "/en/privacy"],
-  ["/terms", "/en/terms"],
-] as const;
-
-function alternatePathFor(path: string) {
-  const pair = languagePairs.find(([swedish, english]) => path === swedish || path === english);
-  if (!pair) return undefined;
-  return path === pair[0] ? pair[1] : pair[0];
-}
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return routes.map((route) => {
-    const url = `${baseUrl}${route.path}`;
-    const alternatePath = alternatePathFor(route.path);
-    const isEnglish = route.path === "/en" || route.path.startsWith("/en/");
-
-    return {
-      url,
-      changeFrequency: route.changeFrequency,
-      priority: route.priority,
-      ...(alternatePath !== undefined
-        ? {
-            alternates: {
-              languages: {
-                [isEnglish ? "en" : "sv"]: url,
-                [isEnglish ? "sv" : "en"]: `${baseUrl}${alternatePath}`,
-                "x-default": isEnglish ? `${baseUrl}${alternatePath}` : url,
-              },
-            },
-          }
-        : {}),
-    };
+  return routes.map(({ path, changeFrequency, priority }) => {
+    const { canonical, languages } = getPageAlternates(path || "/");
+    return { url: canonical, changeFrequency, priority, ...(languages && { alternates: { languages } }) };
   });
 }

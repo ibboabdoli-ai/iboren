@@ -1,10 +1,11 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/en/privacy", {
   title: "Privacy policy | Iboren",
   description: "Information about how Iboren handles personal data in connection with booking requests and contact."
-};
+});
 
 const sections = [
   ["1. Who is responsible?", "Iboren is responsible for personal data submitted through the website, price calculator, booking forms, profile and email contact. The public contact location is Södertälje, Sweden. Contact: hej@iboren.se."],

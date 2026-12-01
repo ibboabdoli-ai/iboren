@@ -1,18 +1,12 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, MapPin, Clock, ArrowRight, CheckCircle2, Phone } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/kontakt", {
   title: "Kontakt – Iboren Städning i Södertälje och Stockholm",
   description: "Kontakta Iboren för hemstädning, flyttstädning, kontorsstädning och fönsterputs i Södertälje och Stockholm.",
-  alternates: {
-    canonical: "https://iboren.se/kontakt",
-    languages: {
-      sv: "https://iboren.se/kontakt",
-      en: "https://iboren.se/en/contact",
-    },
-  }
-};
+});
 
 export default function KontaktPage() {
   return (

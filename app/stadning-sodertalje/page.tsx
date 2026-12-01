@@ -1,25 +1,19 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Home, MapPin, Truck, Building2 } from "lucide-react";
 import FaqStructuredData from "../FaqStructuredData";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/stadning-sodertalje", {
   title: "Städning i Södertälje – Hemstädning, flyttstädning & kontor | Iboren",
   description: "Städning i Södertälje med tydlig prisindikation. Skicka en förfrågan för hemstädning, flyttstädning, kontorsstädning eller fönsterputs med information om RUT-avdrag.",
   keywords: ["städning Södertälje", "hemstädning Södertälje", "flyttstädning Södertälje", "städfirma Södertälje", "kontorsstädning Södertälje", "fönsterputs Södertälje"],
-  alternates: {
-    canonical: "https://iboren.se/stadning-sodertalje",
-    languages: {
-      sv: "https://iboren.se/stadning-sodertalje",
-      en: "https://iboren.se/en/cleaning-sodertalje",
-    },
-  },
   openGraph: {
     title: "Städning i Södertälje – Hemstädning, flyttstädning & kontor | Iboren",
     description: "Städning i Södertälje med tydlig prisindikation för hemstädning, flyttstädning, kontorsstädning och fönsterputs.",
     url: "https://iboren.se/stadning-sodertalje",
   },
-};
+});
 
 const services = [
   { icon: <Home />, title: "Hemstädning i Södertälje", text: "För enstaka eller återkommande städning hemma med tydlig bokningsförfrågan." },

@@ -80,13 +80,14 @@ export default function HomeHero({ user, image }: Props) {
           </div>
         )}
         <motion.div
-          className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-10 lg:items-start lg:justify-start"
+          className="home-hero-actions mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-10 lg:items-start lg:justify-start"
           whileHover={reduceMotion ? undefined : { y: -2 }}
           transition={{ duration: 0.2 }}
         >
-          <Link href="/priser#pris-kalkylator" data-site-analytics-event="quote_cta_click" className="btn-primary">Få pris direkt <ArrowUpRight size={17} /></Link>
+          <Link href="/priser#pris-kalkylator" data-site-analytics-event="quote_cta_click" className="btn-primary">Beräkna pris <ArrowUpRight size={17} aria-hidden="true" /></Link>
+          <Link href="/boka-utan-konto" data-site-analytics-event="booking_cta_click" className="btn-secondary">Skicka förfrågan</Link>
         </motion.div>
-        <p className="mx-auto mt-5 max-w-xl text-sm font-bold leading-6 text-porcelain/75 lg:mx-0">Beräkna pris först. Du kan gå vidare till en ej bindande förfrågan när allt ser rätt ut.</p>
+        <p className="mx-auto mt-4 max-w-xl text-sm font-semibold leading-6 text-porcelain/85 lg:mx-0">Du behöver inget konto. Vi bekräftar slutpris och tid innan du bokar.</p>
         <div className="mt-8 inline-flex items-center gap-4 text-[11px] font-bold uppercase tracking-[0.32em] text-gold/75 before:h-px before:w-10 before:bg-gold/40 after:h-px after:w-10 after:bg-gold/40 md:mt-10">Se före och efter</div>
       </motion.div>
     </section>

@@ -1,3 +1,4 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import LocalServicePage from "../LocalServicePage";
 
@@ -8,12 +9,11 @@ const faq = [
   { q: "Kan städningen ske utanför kontorstid?", a: "Det kan ofta diskuteras beroende på lokal, nyckelhantering och schema. Ange önskat tidsfönster i förfrågan." }
 ];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/kontorsstadning-sodertalje", {
   title: "Kontorsstädning Södertälje | Företagsstädning | Iboren",
   description: "Skicka förfrågan för kontorsstädning i Södertälje. Tydligt underlag för företagsstädning, återkommande service och offert.",
   keywords: ["kontorsstädning Södertälje", "företagsstädning Södertälje", "städfirma företag Södertälje", "kontorsstäd Södertälje"],
-  alternates: { canonical: "https://iboren.se/kontorsstadning-sodertalje" }
-};
+});
 
 export default function Page() {
   return <LocalServicePage city="Södertälje" service="Kontorsstädning" slug="kontorsstadning-sodertalje" eyebrow="Kontorsstädning Södertälje" title="Kontorsstädning i Södertälje" description="Kontorsstädning i Södertälje med tydlig förfrågan, företagspris och återkommande service." intro="Behöver företaget kontorsstädning i Södertälje? Iboren samlar lokalens storlek, frekvens, område, önskat tidsfönster och kontaktuppgifter för en tydlig offertförfrågan." priceText="Kontorsstädning visas som företagspris/offert och påverkas av kvm, frekvens, lokaltyp och önskade tider." rutText="RUT gäller inte för kontorsstädning åt företag. Priset hanteras som företagspris eller offert." bullets={["För kontor och företagslokaler", "Återkommande service", "Företagspris/offert", "Tydlig förfrågan online"]} included={["Kontorsytor, entré, mötesrum och gemensamma ytor enligt överenskommelse", "Frekvens och tidsfönster anpassas efter verksamhetens behov", "Företagspris utan RUT", "Offert bekräftas innan uppdraget startar"]} faq={faq} />;
