@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { isAdminPath } from "./lib/adminPath";
 
 const svToEn: Record<string, string> = {
   "/": "/en",
@@ -338,9 +340,6 @@ function bindGlobalMenu() {
     link.addEventListener("click", closeGlobalMenu);
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeGlobalMenu();
-  });
 }
 
 function createFallbackHeader() {
@@ -387,6 +386,7 @@ function createFallbackHeader() {
 }
 
 function applyGlobalNavigationFixes() {
+  if (isAdminPath(window.location.pathname)) return;
   ensureSafeNavStyles();
   createFallbackHeader();
   stabilizeExistingHeader();
@@ -395,12 +395,25 @@ function applyGlobalNavigationFixes() {
 }
 
 export default function HeaderLogo() {
+  const pathname = usePathname();
+
   useEffect(() => {
+    if (!pathname || isAdminPath(pathname)) return;
+
+    function closeMenuOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") closeGlobalMenu();
+    }
+
     applyGlobalNavigationFixes();
     const observer = new MutationObserver(applyGlobalNavigationFixes);
     observer.observe(document.documentElement, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, []);
+    document.addEventListener("keydown", closeMenuOnEscape);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("keydown", closeMenuOnEscape);
+      document.getElementById("iboren-global-nav")?.remove();
+    };
+  }, [pathname]);
 
   return null;
 }

@@ -5,6 +5,308 @@
 
 .adminShell :global(main) {
   min-height: 100svh;
+  padding-top: clamp(0.875rem, 2vw, 1.75rem);
+  padding-bottom: 2rem;
+}
+
+.adminNav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid rgb(107 39 55 / 16%);
+  background: var(--cream);
+}
+
+.adminNavInner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(1180px, 100%);
+  min-width: 0;
+  margin-inline: auto;
+  padding: 0.35rem 0.75rem;
+}
+
+.adminBrand {
+  flex: none;
+  color: var(--burgundy);
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.adminNavLinks {
+  display: flex;
+  gap: 0.2rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.adminNavLinks a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 0.7rem;
+  border-radius: 0.55rem;
+  color: var(--burgundy);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adminNavLinks a:hover {
+  background: var(--porcelain);
+}
+
+.adminNavLinks a[aria-current="page"] {
+  background: var(--burgundy);
+  color: var(--porcelain);
+}
+
+.adminTools {
+  position: relative;
+  flex: none;
+}
+
+.adminTools > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 42px;
+  padding: 0 0.7rem;
+  border: 1px solid rgb(107 39 55 / 16%);
+  border-radius: 0.55rem;
+  color: var(--burgundy);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+
+.adminTools > summary::-webkit-details-marker {
+  display: none;
+}
+
+.adminTools[open] > summary,
+.adminTools > summary:hover {
+  background: var(--porcelain);
+}
+
+.adminToolLinks {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  display: grid;
+  gap: 0.15rem;
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70svh, 32rem);
+  overflow-y: auto;
+  padding: 0.4rem;
+  border: 1px solid rgb(107 39 55 / 16%);
+  border-radius: 0.75rem;
+  background: var(--cream);
+  box-shadow: 0 14px 36px rgb(34 24 22 / 18%);
+}
+
+.adminToolLinks a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.45rem;
+  color: var(--burgundy);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.adminToolLinks a:hover,
+.adminToolLinks a[aria-current="page"] {
+  background: var(--porcelain);
+}
+
+.adminShell .workspacePage {
+  padding-block: clamp(0.875rem, 2vw, 1.75rem) 2rem;
+}
+
+.adminShell :global(main .luxe-container > div.bg-burgundy) {
+  border-radius: 1rem;
+  padding: clamp(0.875rem, 2.3vw, 1.4rem);
+}
+
+.adminShell :global(main .luxe-container > div.bg-burgundy h1.display) {
+  font-size: clamp(1.65rem, 3.5vw, 2.45rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.adminShell :global(main .luxe-container > div.bg-burgundy p) {
+  margin-top: 0.5rem;
+  line-height: 1.5;
+}
+
+.adminShell :global(main article) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspaceHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  padding: clamp(0.875rem, 2.3vw, 1.4rem);
+}
+
+.workspaceHeading h1 {
+  font-size: clamp(1.65rem, 3.5vw, 2.45rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.workspaceActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workspaceDisclosure {
+  min-width: 0;
+  border: 1px solid rgb(107 39 55 / 16%);
+  border-radius: 0.75rem;
+  background: var(--porcelain);
+}
+
+.workspaceDisclosure[open] {
+  grid-column: 1 / -1;
+}
+
+.workspaceDisclosure > summary {
+  min-height: 44px;
+  padding: 0.7rem 0.85rem;
+  cursor: pointer;
+  color: var(--burgundy);
+  font-weight: 700;
+}
+
+.workspaceDisclosure > summary:focus-visible {
+  outline: 3px solid #a97636;
+  outline-offset: -3px;
+}
+
+.filterPanel {
+  display: grid;
+  gap: 0.65rem;
+  padding: clamp(0.75rem, 2vw, 1rem);
+  border: 1px solid rgb(107 39 55 / 16%);
+  border-radius: 1rem;
+  background: var(--porcelain);
+}
+
+.filterGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.filterLabel {
+  flex: 0 0 5.25rem;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  color: var(--burgundy);
+}
+
+.filterChoice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  border: 1px solid rgb(107 39 55 / 18%);
+  border-radius: 0.55rem;
+  padding: 0.25rem 0.55rem;
+  background: var(--cream);
+  color: var(--burgundy);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.filterChoice:hover {
+  border-color: var(--burgundy);
+}
+
+.filterChoice[aria-pressed="true"] {
+  border-color: var(--burgundy);
+  background: var(--burgundy);
+  color: var(--porcelain);
+}
+
+.filterCount {
+  min-width: 1.45rem;
+  border-radius: 0.35rem;
+  background: rgb(107 39 55 / 9%);
+  padding-inline: 0.25rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.filterChoice[aria-pressed="true"] .filterCount {
+  background: rgb(255 253 248 / 17%);
+}
+
+.requestCard :global([data-iboren-public-request-notes-polish="1"]) {
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .requestCard :global([data-iboren-public-request-notes-polish="1"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .requestCard :global([data-iboren-public-request-notes-polish="1"] > p) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .adminNavInner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.2rem 0.5rem;
+  }
+
+  .adminNavLinks {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .adminTools {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .adminNavLinks a,
+  .adminTools > summary,
+  .filterChoice {
+    min-height: 44px;
+  }
+
+  .filterLabel {
+    flex-basis: 100%;
+  }
 }
 
 .adminShell :global(button),
@@ -47,13 +349,13 @@
   }
 
   .adminShell :global(h1.display) {
-    font-size: clamp(2.35rem, 13vw, 3.7rem) !important;
-    line-height: 0.94 !important;
+    font-size: clamp(1.75rem, 8vw, 2.25rem) !important;
+    line-height: 1.1 !important;
   }
 
   .adminShell :global(h2.display) {
-    font-size: clamp(1.65rem, 9vw, 2.25rem) !important;
-    line-height: 1 !important;
+    font-size: clamp(1.5rem, 7vw, 1.875rem) !important;
+    line-height: 1.1 !important;
   }
 
   .adminShell :global(article) {
