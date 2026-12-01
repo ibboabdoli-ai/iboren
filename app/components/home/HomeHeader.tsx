@@ -17,10 +17,10 @@ export default function HomeHeader({ user }: Props) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
       <nav className="luxe-container flex h-20 items-center justify-between">
-        <a href="/" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren startsida">
+        <Link href="/" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren startsida">
           <span className="sr-only">Iboren</span>
           <img src="/ibbologo.svg" alt="Iboren" width={180} height={60} className="iboren-header-logo" decoding="async" />
-        </a>
+        </Link>
 
         <div className="hidden items-center gap-2 text-sm font-semibold text-porcelain/68 xl:flex">
           <a href="#services" className={desktopLinkClass}>Tjänster</a>

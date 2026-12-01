@@ -250,8 +250,8 @@ function getContent(slug: string): PageContent | undefined {
   return allContent[slug];
 }
 
-export function generateMetadata({ params }: { params: { slug: string[] } }): Metadata {
-  const slug = slugFromParams(params);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }): Promise<Metadata> {
+  const slug = slugFromParams(await params);
   const content = getContent(slug);
   if (!content) {
     return {
@@ -307,8 +307,8 @@ export function generateMetadata({ params }: { params: { slug: string[] } }): Me
   };
 }
 
-export default function Page({ params }: { params: { slug: string[] } }) {
-  const slug = slugFromParams(params);
+export default async function Page({ params }: { params: Promise<{ slug: string[] }> }) {
+  const slug = slugFromParams(await params);
   const content = getContent(slug);
   if (!content) notFound();
   const swedishHref = ({

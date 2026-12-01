@@ -152,14 +152,14 @@ function buildIcs(params: { assignment: AssignmentRow; booking: BookingRow; empl
   ].join("\r\n");
 }
 
-export async function GET(request: Request, { params }: { params: { assignmentId: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ assignmentId: string }> }) {
   const staff = await verifyStaff(request);
   if (!staff.ok) return NextResponse.json({ ok: false, message: staff.message }, { status: staff.status });
 
   const { data: assignment, error: assignmentError } = await staff.supabase
     .from("booking_assignments")
     .select("id, booking_id, employee_id, status, note, created_at, updated_at")
-    .eq("id", params.assignmentId)
+    .eq("id", (await params).assignmentId)
     .maybeSingle<AssignmentRow>();
 
   if (assignmentError) return NextResponse.json({ ok: false, message: assignmentError.message }, { status: 500 });

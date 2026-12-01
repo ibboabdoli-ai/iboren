@@ -101,18 +101,18 @@ async function notifyNotSelected(params: { booking: BookingRow; employee: Employ
   return { to, sent: emailResult.ok, skipped: false, reason: emailResult.ok ? null : "resend_error" };
 }
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
   try {
-    const booking = await loadBooking(admin.supabase, params.id);
+    const booking = await loadBooking(admin.supabase, (await params).id);
     if (!booking?.id) return NextResponse.json({ ok: false, message: "Booking not found." }, { status: 404 });
 
     const { data: rows, error: fetchError } = await admin.supabase
       .from("booking_assignments")
       .select("id, booking_id, employee_id, status, note, created_at, updated_at")
-      .eq("booking_id", params.id)
+      .eq("booking_id", (await params).id)
       .in("status", ["assigned", "accepted"])
       .returns<AssignmentRow[]>();
     if (fetchError) return NextResponse.json({ ok: false, message: fetchError.message }, { status: 500 });

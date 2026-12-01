@@ -178,7 +178,7 @@ async function verifyAdmin(request: Request) {
   return { ok: true as const, supabase, user: data.user };
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
@@ -189,9 +189,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (typeof body?.status === "string") {
     if (!allowedStatuses.includes(body.status)) return NextResponse.json({ ok: false, message: "Ogiltig status." }, { status: 400 });
 
-    const { data: previous, error: previousError } = await admin.supabase.from("bookings").select("status").eq("id", params.id).single<{ status: string | null }>();
+    const { data: previous, error: previousError } = await admin.supabase.from("bookings").select("status").eq("id", (await params).id).single<{ status: string | null }>();
     if (previousError) {
-      console.warn("IBOREN_ADMIN_BOOKING_PREVIOUS_STATUS_FAILED", { bookingId: params.id, code: previousError.code });
+      console.warn("IBOREN_ADMIN_BOOKING_PREVIOUS_STATUS_FAILED", { bookingId: (await params).id, code: previousError.code });
       return NextResponse.json({ ok: false, message: "Kunde inte läsa bokningen just nu." }, { status: 500 });
     }
 
@@ -206,12 +206,12 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const { data, error } = await admin.supabase
     .from("bookings")
     .update(update)
-    .eq("id", params.id)
+    .eq("id", (await params).id)
     .select("id, booking_number, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, notes, admin_notes, status, created_at")
     .single<BookingRow>();
 
   if (error) {
-    console.warn("IBOREN_ADMIN_BOOKING_UPDATE_FAILED", { bookingId: params.id, code: error.code });
+    console.warn("IBOREN_ADMIN_BOOKING_UPDATE_FAILED", { bookingId: (await params).id, code: error.code });
     return NextResponse.json({ ok: false, message: "Kunde inte uppdatera bokningen just nu." }, { status: 500 });
   }
 

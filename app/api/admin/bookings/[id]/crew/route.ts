@@ -40,11 +40,11 @@ async function verifyAdmin(request: Request) {
 
 function missingColumnMessage() { return "Database column cleaners_needed is missing. Run the Step 18F SQL in Supabase."; }
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
-  const { data, error } = await admin.supabase.from("bookings").select("id, cleaners_needed, size_sqm, service, frequency, notes").eq("id", params.id).maybeSingle<BookingCrewRow>();
+  const { data, error } = await admin.supabase.from("bookings").select("id, cleaners_needed, size_sqm, service, frequency, notes").eq("id", (await params).id).maybeSingle<BookingCrewRow>();
 
   if (error) {
     const missingColumn = error.message?.toLowerCase().includes("cleaners_needed") || error.code === "42703";
@@ -55,7 +55,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
   return NextResponse.json({ ok: true, cleaners_needed: data.cleaners_needed || 1, needsMigration: false, ...estimateCrew(data) });
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
@@ -63,7 +63,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const cleanersNeeded = parseNeeded(body?.cleaners_needed);
   if (!cleanersNeeded) return NextResponse.json({ ok: false, message: "cleaners_needed must be a whole number between 1 and 20." }, { status: 400 });
 
-  const { data, error } = await admin.supabase.from("bookings").update({ cleaners_needed: cleanersNeeded }).eq("id", params.id).select("id, cleaners_needed, size_sqm, service, frequency, notes").maybeSingle<BookingCrewRow>();
+  const { data, error } = await admin.supabase.from("bookings").update({ cleaners_needed: cleanersNeeded }).eq("id", (await params).id).select("id, cleaners_needed, size_sqm, service, frequency, notes").maybeSingle<BookingCrewRow>();
 
   if (error) {
     const missingColumn = error.message?.toLowerCase().includes("cleaners_needed") || error.code === "42703";

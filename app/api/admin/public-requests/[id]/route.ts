@@ -7,9 +7,7 @@ export const runtime = "nodejs";
 const allowedStatuses = ["new", "reviewed", "rejected"];
 
 type RouteContext = {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 };
 
 type PublicRequestRow = {
@@ -109,7 +107,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
-  const id = sanitize(context.params.id);
+  const id = sanitize((await context.params).id);
   if (!id) return NextResponse.json({ ok: false, message: "Missing request id." }, { status: 400 });
 
   const json = await request.json().catch(() => ({})) as { status?: string; admin_notes?: string; adminNotes?: string };
@@ -140,7 +138,7 @@ export async function POST(request: Request, context: RouteContext) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
-  const id = sanitize(context.params.id);
+  const id = sanitize((await context.params).id);
   if (!id) return NextResponse.json({ ok: false, message: "Missing request id." }, { status: 400 });
 
   const { data: row, error: readError } = await admin.supabase

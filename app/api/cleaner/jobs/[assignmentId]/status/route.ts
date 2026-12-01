@@ -78,7 +78,7 @@ async function syncBookingCompleted(supabase: AdminClient, bookingId: string) {
   return true;
 }
 
-export async function PATCH(request: Request, { params }: { params: { assignmentId: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ assignmentId: string }> }) {
   const staff = await verifyStaff(request);
   if (!staff.ok) return NextResponse.json({ ok: false, message: staff.message }, { status: staff.status });
   const body = await request.json().catch(() => null) as { status?: string; note?: string } | null;
@@ -86,7 +86,7 @@ export async function PATCH(request: Request, { params }: { params: { assignment
   const note = cleanText(body?.note, 500) || null;
   if (!status) return NextResponse.json({ ok: false, message: "Status must be accepted, declined or completed." }, { status: 400 });
 
-  const { data: assignment, error: assignmentError } = await staff.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("id", params.assignmentId).maybeSingle<AssignmentRow>();
+  const { data: assignment, error: assignmentError } = await staff.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("id", (await params).assignmentId).maybeSingle<AssignmentRow>();
   if (assignmentError) return NextResponse.json({ ok: false, message: assignmentError.message }, { status: 500 });
   if (!assignment?.id) return NextResponse.json({ ok: false, message: "Assignment not found." }, { status: 404 });
 

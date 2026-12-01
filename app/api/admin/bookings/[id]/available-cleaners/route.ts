@@ -154,14 +154,14 @@ async function verifyAdmin(request: Request) {
   return { ok: true as const, supabase };
 }
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
   const { data: booking, error: bookingError } = await admin.supabase
     .from("bookings")
     .select("id, service, area, preferred_date, time_window")
-    .eq("id", params.id)
+    .eq("id", (await params).id)
     .single<BookingRow>();
 
   if (bookingError || !booking) return NextResponse.json({ ok: false, message: bookingError?.message || "Booking not found." }, { status: 404 });
