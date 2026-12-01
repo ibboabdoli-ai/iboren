@@ -17,7 +17,7 @@ export const metadata: Metadata = publicPageMetadata("/stadning-sodertalje", {
 
 const services = [
   { icon: <Home />, title: "Hemstädning i Södertälje", text: "För enstaka eller återkommande städning hemma med tydlig bokningsförfrågan." },
-  { icon: <Truck />, title: "Flyttstädning i Södertälje", text: "För flytt, överlämning och offertunderlag med yta, adress och datum." },
+  { icon: <Truck />, title: "Flyttstädning i Södertälje", href: "/flyttstadning-sodertalje", text: "Se prisexempel med RUT och en checklista inför överlämningen." },
   { icon: <Building2 />, title: "Kontorsstädning i Södertälje", text: "För företag och lokaler där frekvens, tider och kontaktperson behöver vara tydliga." }
 ];
 
@@ -60,7 +60,15 @@ export default function StadningSodertaljePage() {
           <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">Tjänster i Södertälje</p>
           <h2 className="display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Välj rätt städning för behovet.</h2>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {services.map((service) => <article key={service.title} className="iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6"><div className="iboren-gold-accent mb-6 grid h-12 w-12 place-items-center rounded-full border border-gold/30 bg-gold/10">{service.icon}</div><h3 className="display text-3xl font-bold text-porcelain">{service.title}</h3><p className="iboren-text-muted-dark mt-3 leading-7">{service.text}</p></article>)}
+            {services.map((service) => (
+              <article key={service.title} className="iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6">
+                <div className="iboren-gold-accent mb-6 grid h-12 w-12 place-items-center rounded-full border border-gold/30 bg-gold/10">{service.icon}</div>
+                <h3 className="display text-3xl font-bold text-porcelain">
+                  {service.href ? <Link href={service.href} className="underline decoration-gold/50 underline-offset-4 hover:text-gold">{service.title}</Link> : service.title}
+                </h3>
+                <p className="iboren-text-muted-dark mt-3 leading-7">{service.text}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
