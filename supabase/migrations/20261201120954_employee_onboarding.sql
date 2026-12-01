@@ -99,7 +99,7 @@ as $$
     select u.role, u.active
     from public.user_roles u
     where u.user_id = p_user
-      or (u.user_id is null and lower(u.email) = lower(p_verified_email))
+      or (u.user_id is null and u.role = 'cleaner' and lower(u.email) = lower(p_verified_email))
     order by (u.user_id is not null) desc
     limit 1
   ) r on true

@@ -13,6 +13,7 @@ export const owner = user("00000000-0000-4000-8000-000000000101", "cleaner@examp
 export const other = user("00000000-0000-4000-8000-000000000102", "other@example.invalid", "Annan teststädare");
 export const admin = user("00000000-0000-4000-8000-000000000103", "admin@example.invalid", "Testadmin");
 export const reviewer = user("00000000-0000-4000-8000-000000000104", "supervisor@example.invalid", "Arbetsledare");
+export const unboundAdmin = user("00000000-0000-4000-8000-000000000105", "unbound-admin@example.invalid", "Obunden admin");
 export const ownerEmployee = "00000000-0000-4000-8000-000000000201";
 export const otherEmployee = "00000000-0000-4000-8000-000000000202";
 export const fixtureServiceKey = "onboarding-fixture-service-key";
@@ -37,7 +38,8 @@ export async function startFixture(port = 3761) {
   for (const [account, role] of [[owner, "cleaner"], [other, "cleaner"], [admin, "admin"], [reviewer, "supervisor"]]) {
     await db.query("insert into public.user_roles values ($1,$2,$3,true)", [account.id, account.email, role]);
   }
-  const authentication = new Map([owner, other, admin, reviewer].map((account) => [fixtureToken(account), account]));
+  await db.query("insert into public.user_roles values (null,$1,'admin',true)", [unboundAdmin.email]);
+  const authentication = new Map([owner, other, admin, reviewer, unboundAdmin].map((account) => [fixtureToken(account), account]));
   const files = new Map();
   const signed = new Map();
 

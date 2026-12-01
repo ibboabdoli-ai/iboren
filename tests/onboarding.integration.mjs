@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { owner, other, admin, reviewer, ownerEmployee, otherEmployee, fixtureToken, fixtureServiceKey, startFixture } from "./onboarding-local.mjs";
+import { owner, other, admin, reviewer, unboundAdmin, ownerEmployee, otherEmployee, fixtureToken, fixtureServiceKey, startFixture } from "./onboarding-local.mjs";
 
 const origin = "http://127.0.0.1:3760";
 const storageOrigin = "http://127.0.0.1:3761";
@@ -77,6 +77,7 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     await call(employee, null, undefined, 401);
     await call(employee, "invalid", undefined, 401);
     await call(employees, reviewer, undefined, 403);
+    await call(employees, unboundAdmin, undefined, 403);
     await call(employees, owner, undefined, 403);
     await call(retention, "invalid-secret", {}, 401);
     await self("saveProfile", { profile: { ...details, personalNumber: "invalid" } }, 400);

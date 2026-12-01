@@ -79,18 +79,19 @@ test("migration enforces isolation, atomic document changes, signed versions and
   try {
     await db.exec(await readFile(new URL("./onboarding-fixture.sql", import.meta.url), "utf8"));
     await db.exec(await readFile(new URL("../supabase/migrations/20261201120954_employee_onboarding.sql", import.meta.url), "utf8"));
-    const employee = randomUUID(), owner = randomUUID(), stranger = randomUUID(), admin = randomUUID(), supervisor = randomUUID();
+    const employee = randomUUID(), owner = randomUUID(), stranger = randomUUID(), admin = randomUUID(), unboundAdmin = randomUUID(), supervisor = randomUUID();
     const contractOne = randomUUID(), contractTwo = randomUUID(), contractThree = randomUUID();
     const front = randomUUID(), replacement = randomUUID(), back = randomUUID(), expired = randomUUID();
     const digest = "a".repeat(64), alternate = "b".repeat(64);
     const rows = async (sql, args) => (await db.query(sql, args)).rows;
     await db.query("insert into public.employees values ($1, null, 'owner@example.invalid', 'cleaner', true, 'Exempel')", [employee]);
-    await db.query("insert into public.user_roles values ($1, 'admin@example.invalid','admin',true), ($2, 'super@example.invalid','supervisor',true), (null, 'owner@example.invalid','cleaner',true)", [admin, supervisor]);
+    await db.query("insert into public.user_roles values ($1, 'admin@example.invalid','admin',true), ($2, 'super@example.invalid','supervisor',true), (null, 'owner@example.invalid','cleaner',true), (null, 'unbound-admin@example.invalid','admin',true)", [admin, supervisor]);
     await db.exec("set role service_role");
     assert.deepEqual(await rows("select * from public.employee_onboarding_actor($1, $2)", [owner, "OWNER@example.invalid"]), [{ role: "cleaner", employee_id: employee }]);
     assert.deepEqual(await rows("select * from public.employee_onboarding_actor($1, null)", [stranger]), [{ role: null, employee_id: null }]);
     assert.equal((await rows("select * from public.employee_onboarding_actor($1, null)", [supervisor]))[0].role, "supervisor");
     assert.equal((await rows("select * from public.employee_onboarding_actor($1, null)", [admin]))[0].role, "admin");
+    assert.deepEqual(await rows("select * from public.employee_onboarding_actor($1, $2)", [unboundAdmin, "unbound-admin@example.invalid"]), [{ role: null, employee_id: null }]);
     await db.query("select public.employee_onboarding_save_profile($1,$2,'ciphertext',$3)", [employee, owner, digest]);
     await assert.rejects(db.query("select public.employee_onboarding_save_profile($1,$2,'other',$3)", [employee, stranger, alternate]), /profile unavailable/);
 
