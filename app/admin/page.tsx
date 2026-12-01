@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
 import { ArrowDownUp, ArrowLeft, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react";
 import AdminCsvExport from "./AdminCsvExport";
@@ -10,6 +10,8 @@ import AdminRecurringGroupView from "./AdminRecurringGroupView";
 import AdminRoleManager from "./AdminRoleManager";
 import AvailableCleanersBox from "./AvailableCleanersBox";
 import styles from "./admin.module.css";
+
+type StaffStatus = { required: number; confirmed: number; accepted: number; offered: number };
 
 type AdminBooking = {
   id: string;
@@ -27,6 +29,8 @@ type AdminBooking = {
   customer_phone: string | null;
   notes: string | null;
   admin_notes: string | null;
+  cleaners_needed: number;
+  staff_status: StaffStatus | null;
   status: string | null;
   created_at: string;
 };
@@ -61,6 +65,22 @@ function statusLabel(status: string | null) {
   if (status === "confirmed") return "Bekräftad";
   if (status === "completed") return "Klar";
   return "Ny";
+}
+
+function staffLabel(booking: AdminBooking) {
+  const staff = booking.staff_status;
+  if (!staff) return "Personal: status okänd";
+  if (staff.confirmed > 0) return `Personal: ${staff.confirmed}/${staff.required} ${staff.confirmed === 1 ? "bekräftad" : "bekräftade"}`;
+  if (staff.accepted > 0) return `Personal: ${staff.accepted} har svarat ja`;
+  if (staff.offered > 0) return `Personal: ${staff.offered} erbjudande väntar`;
+  return "Personal: ingen bekräftad";
+}
+
+function staffPillClass(booking: AdminBooking) {
+  const staff = booking.staff_status;
+  if (staff && staff.confirmed >= staff.required) return "bg-green-100 text-green-800 ring-green-200";
+  if (staff && (staff.confirmed || staff.accepted || staff.offered)) return "bg-gold/20 text-ink ring-gold/40";
+  return "bg-porcelain text-ink/70 ring-burgundy/10";
 }
 
 function statusPillClass(status: string | null) {
@@ -227,6 +247,15 @@ export default function AdminPage() {
     }
     setBookingsLoading(false);
   }
+
+  const updateStaffStatus = useCallback((bookingId: string, staffStatus: StaffStatus) => {
+    setBookings((current) => {
+      const booking = current.find((item) => item.id === bookingId);
+      const previous = booking?.staff_status;
+      if (!booking || (previous && previous.required === staffStatus.required && previous.confirmed === staffStatus.confirmed && previous.accepted === staffStatus.accepted && previous.offered === staffStatus.offered)) return current;
+      return current.map((item) => item.id === bookingId ? { ...item, staff_status: staffStatus } : item);
+    });
+  }, []);
 
   async function updateStatus(bookingId: string, status: string) {
     setUpdatingId(bookingId);
@@ -401,7 +430,8 @@ export default function AdminPage() {
                     <span className={`absolute inset-y-0 left-0 w-1.5 ${statusAccentClass(currentStatus)}`} />
                     <details className="group">
                       <summary className="flex min-h-16 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-3 pl-5 pr-4 text-left marker:text-burgundy">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${statusPillClass(currentStatus)}`}><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> {statusLabel(currentStatus)}</span>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${statusPillClass(currentStatus)}`}><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Bokning: {currentStatus === "new" ? "Ny (ej bekräftad)" : statusLabel(currentStatus)}</span>
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${staffPillClass(booking)}`}>{staffLabel(booking)}</span>
                         <span className="min-w-0 break-all text-xs font-bold text-burgundy">{reference.label}: {reference.value}</span>
                         {recurring && <span className="rounded-full bg-gold px-2.5 py-1 text-xs font-bold text-ink">Återkommande {recurring.current && recurring.total ? `${recurring.current}/${recurring.total}` : "besök"}</span>}
                         <span className="min-w-0 flex-1 basis-full break-words text-base font-bold text-burgundy sm:basis-auto">{booking.service} · {booking.area}</span>
@@ -426,6 +456,10 @@ export default function AdminPage() {
                           {isUpdating && <span className="inline-flex items-center gap-2 rounded-full bg-porcelain px-4 py-2 text-sm font-bold text-burgundy"><Loader2 className="h-4 w-4 animate-spin" /> Uppdaterar</span>}
                         </div>
 
+                        {currentStatus === "new" && Boolean(booking.staff_status?.confirmed) && (
+                          <p className="mt-3 rounded-xl bg-gold/15 p-3 text-sm text-ink/80">Personal är bekräftad, men bokningen har fortfarande status Ny. Bekräfta bokningen separat när den ska bekräftas för kunden.</p>
+                        )}
+
                         <div className="mt-3 grid gap-2 rounded-xl bg-porcelain/70 p-3 text-sm text-ink/68 md:grid-cols-2 xl:grid-cols-4">
                           <p><strong className="text-ink">Kund:</strong> {booking.customer_name}</p>
                           <p className="break-words"><strong className="text-ink">E-post:</strong> {booking.customer_email}</p>
@@ -439,7 +473,7 @@ export default function AdminPage() {
 
                         <details className="mt-3 rounded-xl border border-burgundy/10 bg-porcelain p-3">
                           <summary className="cursor-pointer text-sm font-bold text-burgundy">Personal och erbjudanden</summary>
-                          <AvailableCleanersBox bookingId={booking.id} getToken={getToken} />
+                          <AvailableCleanersBox bookingId={booking.id} getToken={getToken} onStaffChange={updateStaffStatus} />
                         </details>
                         {booking.notes && (
                           <details className="mt-3 rounded-xl border border-burgundy/10 bg-porcelain p-3">

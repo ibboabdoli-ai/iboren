@@ -24,7 +24,7 @@ function confirmMessage(employee: Suggestion["employee"] | null | undefined, ema
 function closeMessage(result: CloseResponse | null) { const count = result?.count || 0; const sent = (result?.emails || []).filter((email) => email.sent).length; if (!count) return result?.message || "No remaining offers to close."; return `Closed ${count} remaining offers. Emails sent: ${sent}.`; }
 function offerOrder(status: string | null) { if (status === "confirmed") return 0; if (status === "completed") return 1; if (status === "accepted") return 2; if (status === "assigned") return 3; if (status === "declined") return 5; if (status === "not_selected") return 6; return 4; }
 
-export default function AvailableCleanersBox({ bookingId, getToken }: { bookingId: string; getToken: () => Promise<string | null> }) {
+export default function AvailableCleanersBox({ bookingId, getToken, onStaffChange }: { bookingId: string; getToken: () => Promise<string | null>; onStaffChange?: (bookingId: string, status: { required: number; confirmed: number; accepted: number; offered: number }) => void }) {
   const [loading, setLoading] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -36,13 +36,14 @@ export default function AvailableCleanersBox({ bookingId, getToken }: { bookingI
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [cleanersNeeded, setCleanersNeeded] = useState(1);
+  const [savedCleanersNeeded, setSavedCleanersNeeded] = useState(1);
   const [crewMigrationNeeded, setCrewMigrationNeeded] = useState(false);
   const [estimatedHours, setEstimatedHours] = useState(0);
   const [suggestedCleaners, setSuggestedCleaners] = useState(1);
   const [hoursPerCleaner, setHoursPerCleaner] = useState(0);
 
   async function authHeaders(contentType = false) { const token = await getToken(); if (!token) throw new Error("Du behöver logga in igen."); const headers: Record<string, string> = {}; headers[headerName] = `${tokenWord} ${token}`; if (contentType) headers["Content-Type"] = "application/json"; return headers; }
-  function applyCrew(result: CrewResponse | null) { setCleanersNeeded(result?.cleaners_needed || 1); setCrewMigrationNeeded(Boolean(result?.needsMigration)); setEstimatedHours(result?.estimated_hours || 0); setSuggestedCleaners(result?.suggested_cleaners || 1); setHoursPerCleaner(result?.hours_per_cleaner || 0); if (result?.needsMigration && result.message) setMessage(result.message); }
+  function applyCrew(result: CrewResponse | null) { const required = result?.cleaners_needed || 1; setCleanersNeeded(required); setSavedCleanersNeeded(required); setCrewMigrationNeeded(Boolean(result?.needsMigration)); setEstimatedHours(result?.estimated_hours || 0); setSuggestedCleaners(result?.suggested_cleaners || 1); setHoursPerCleaner(result?.hours_per_cleaner || 0); if (result?.needsMigration && result.message) setMessage(result.message); }
   async function loadCrew() { const headers = await authHeaders(false); const response = await fetch(`/api/admin/bookings/${bookingId}/crew`, { headers }); const result = await response.json().catch(() => null) as CrewResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not load cleaners needed."); applyCrew(result); }
   async function loadOffers() { const headers = await authHeaders(false); const response = await fetch(`/api/admin/bookings/${bookingId}/offers`, { headers }); const result = await response.json().catch(() => null) as OffersResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not load offers."); setOffers(result.offers || []); }
   async function loadSuggestions() { setLoading(true); setMessage(""); try { const headers = await authHeaders(false); const response = await fetch(`/api/admin/bookings/${bookingId}/available-cleaners`, { headers }); const result = await response.json().catch(() => null) as SuggestionsResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not load available cleaners."); setWeekday(typeof result.weekday === "number" ? result.weekday : null); setSuggestions(result.suggestions || []); await loadOffers(); await loadCrew(); setLoaded(true); if (result.message) setMessage(result.message); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load available cleaners."); } setLoading(false); }
@@ -57,6 +58,7 @@ export default function AvailableCleanersBox({ bookingId, getToken }: { bookingI
   const confirmedCount = confirmedOffers.length;
   const completedCount = offers.filter((offer) => offer.assignment.status === "completed").length;
   const availableCount = offers.filter((offer) => offer.assignment.status === "accepted").length;
+  const offeredCount = offers.filter((offer) => offer.assignment.status === "assigned").length;
   const sentCount = offers.filter((offer) => ["assigned", "accepted", "confirmed", "completed"].includes(offer.assignment.status)).length;
   const remainingNeeded = Math.max(cleanersNeeded - confirmedCount, 0);
   const hasConfirmed = confirmedCount > 0;
@@ -70,6 +72,10 @@ export default function AvailableCleanersBox({ bookingId, getToken }: { bookingI
     if (orderA !== orderB) return orderA - orderB;
     return b.score - a.score;
   }), [suggestions, offers]);
+
+  useEffect(() => {
+    if (loaded) onStaffChange?.(bookingId, { required: savedCleanersNeeded, confirmed: confirmedCount, accepted: availableCount, offered: offeredCount });
+  }, [bookingId, loaded, savedCleanersNeeded, confirmedCount, availableCount, offeredCount, onStaffChange]);
 
   return <div className="mt-4 rounded-[2rem] bg-porcelain p-4 text-sm shadow-sm ring-1 ring-burgundy/10 md:p-5">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
