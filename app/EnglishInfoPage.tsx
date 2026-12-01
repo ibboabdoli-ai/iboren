@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Info, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { quotePriceHref, quoteRequestHref } from "./lib/quoteRequest";
 
 type FaqItem = { q: string; a: string };
 
@@ -26,6 +27,9 @@ export default function EnglishInfoPage({ title, eyebrow, description, city, ser
   const absoluteUrl = urlPath ? `https://iboren.se${urlPath}` : "https://iboren.se/en";
   const hasServiceSchema = Boolean(service || city);
   const isOfficeCleaning = service === "Office cleaning";
+  const context = { service, area: city };
+  const priceHref = quotePriceHref("en", context);
+  const requestHref = quoteRequestHref("en", context);
 
   const serviceSchema = hasServiceSchema ? {
     "@context": "https://schema.org",
@@ -55,18 +59,18 @@ export default function EnglishInfoPage({ title, eyebrow, description, city, ser
           <div>
             <Link href="/en" className="iboren-gold-accent mb-10 inline-flex text-sm font-bold">← Back</Link>
             <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">{eyebrow}</p>
-            <h1 className="display mt-4 text-6xl font-bold leading-[.88] text-porcelain md:text-8xl">{title}</h1>
+            <h1 className="display mt-4 [overflow-wrap:anywhere] text-[clamp(2.35rem,10vw,3.75rem)] font-bold leading-[.9] text-porcelain md:text-8xl">{title}</h1>
             <p className="iboren-text-muted-dark mt-7 max-w-2xl text-lg leading-8 md:text-xl">{description}</p>
             <p className="iboren-card-glass iboren-card-glass-hover iboren-text-muted-dark mt-5 max-w-2xl rounded-2xl p-4 text-sm leading-7">Choose your preferred date and time. Iboren checks availability and gets back to you with confirmation.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               {hasServiceSchema ? (
                 <>
-                  <Link href="/en/prices#price-calculator" className="btn-primary">Get price directly <ArrowRight size={18} /></Link>
-                  <Link href="/en/boka-utan-konto" className="btn-secondary">Send request</Link>
+                  <Link href={priceHref} className="btn-primary">Get price directly <ArrowRight size={18} /></Link>
+                  <Link href={requestHref} className="btn-secondary">Send request</Link>
                 </>
               ) : (
                 <>
-                  <Link href="/en#booking" className="btn-primary">Send request <ArrowRight size={18} /></Link>
+                  <Link href={requestHref} className="btn-primary">Send request <ArrowRight size={18} /></Link>
                   <Link href="/en/prices" className="btn-secondary">Prices</Link>
                 </>
               )}
@@ -91,7 +95,7 @@ export default function EnglishInfoPage({ title, eyebrow, description, city, ser
 
       {faq.length > 0 && <section className="iboren-section-dark py-16"><div className="luxe-container max-w-4xl"><p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">FAQ</p><h2 className="display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Common questions.</h2><div className="mt-10 grid gap-4">{faq.map((item) => <article key={item.q} className="iboren-card-glass iboren-card-glass-hover rounded-[1.5rem] p-6"><h3 className="iboren-gold-accent font-bold">{item.q}</h3><p className="iboren-text-muted-dark mt-2 leading-7">{item.a}</p></article>)}</div></div></section>}
 
-      <section className="iboren-section-dark py-16 text-porcelain"><div className="luxe-container"><h2 className="display max-w-3xl text-4xl font-bold md:text-6xl">Ready to send a booking request?</h2><p className="mt-5 max-w-2xl leading-8 text-porcelain/75">Choose your preferred date and time. Iboren checks availability and gets back to you with confirmation.</p><div className="mt-8 flex flex-col gap-3 sm:flex-row">{hasServiceSchema ? <><Link href="/en/prices#price-calculator" className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Get price directly</Link><Link href="/en/boka-utan-konto" className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">Send request</Link></> : <Link href="/en#booking" className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Send request</Link>}<Link href={swedishHref} className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">Svenska</Link></div></div></section>
+      <section className="iboren-section-dark py-16 text-porcelain"><div className="luxe-container"><h2 className="display max-w-3xl text-4xl font-bold md:text-6xl">Ready to send a booking request?</h2><p className="mt-5 max-w-2xl leading-8 text-porcelain/75">Choose your preferred date and time. Iboren checks availability and gets back to you with confirmation.</p><div className="mt-8 flex flex-col gap-3 sm:flex-row">{hasServiceSchema ? <><Link href={priceHref} className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Get price directly</Link><Link href={requestHref} className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">Send request</Link></> : <Link href={requestHref} className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Send request</Link>}<Link href={swedishHref} className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">Svenska</Link></div></div></section>
     </main>
   );
 }

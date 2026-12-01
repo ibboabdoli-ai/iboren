@@ -1,8 +1,9 @@
 import { publicPageMetadata } from "../../lib/siteMetadata";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
-import EnglishPriceCalculator from "../../EnglishPriceCalculator";
+import PriceCalculator from "../../PriceCalculator";
 import EnglishRutInfo from "../../EnglishRutInfo";
+import { readPricingContext } from "../../lib/quoteRequest";
 
 export const metadata = publicPageMetadata("/en/prices", {
   title: "Cleaning prices in Södertälje & Stockholm | Iboren",
@@ -31,7 +32,8 @@ const serviceLinks = [
   { label: "Work with us", href: "/en/jobs" }
 ];
 
-export default function EnglishPricesPage() {
+export default async function EnglishPricesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const context = readPricingContext(await searchParams);
   return (
     <main className="price-page-dark min-h-screen">
       <section className="price-page-hero relative overflow-hidden py-20 md:py-28">
@@ -49,7 +51,7 @@ export default function EnglishPricesPage() {
             </div>
           </div>
 
-          <EnglishPriceCalculator />
+          <PriceCalculator key={JSON.stringify(context)} locale="en" {...context} />
         </div>
       </section>
 

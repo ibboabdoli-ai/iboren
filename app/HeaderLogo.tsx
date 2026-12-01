@@ -89,7 +89,7 @@ function getNavItems(isEnglish: boolean) {
     ? [
         ["Services", "/en#services"],
         ["Prices", "/en/prices"],
-        ["Request", "/en#booking"],
+        ["Request", "/en/boka-utan-konto"],
         ["Work with us", "/en/jobs"],
         ["About", "/en/about"],
         ["Contact", "mailto:hej@iboren.se"]
@@ -97,7 +97,7 @@ function getNavItems(isEnglish: boolean) {
     : [
         ["Tjänster", "/#services"],
         ["Priser", "/priser"],
-        ["Boka", "/#booking"],
+        ["Förfrågan", "/boka-utan-konto"],
         ["Jobba hos oss", "/jobba-hos-oss"],
         ["Om oss", "/om-oss"],
         ["Kontakt", "mailto:hej@iboren.se"]
@@ -395,7 +395,7 @@ function createFallbackHeader() {
 
   const { isEnglish, svHref, enHref } = getLanguageState();
   const navItems = getNavItems(isEnglish);
-  const requestHref = isEnglish ? "/en#booking" : "/#booking";
+  const requestHref = isEnglish ? "/en/boka-utan-konto" : "/boka-utan-konto";
   const loginHref = isEnglish ? "/en/login" : "/login";
 
   const header = document.createElement("header");

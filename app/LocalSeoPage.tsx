@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MapPin } from "lucide-react";
-import { quoteRequestHref } from "./lib/quoteRequest";
+import { quotePriceHref, quoteRequestHref } from "./lib/quoteRequest";
 
 export type LocalSeoPageData = {
   service: string;
@@ -11,6 +11,7 @@ export type LocalSeoPageData = {
 };
 
 export default function LocalSeoPage({ data }: { data: LocalSeoPageData }) {
+  const context = { service: data.service, area: data.city };
   return (
     <main className="min-h-screen bg-cream text-ink">
       <section className="relative overflow-hidden py-20 md:py-28">
@@ -22,8 +23,8 @@ export default function LocalSeoPage({ data }: { data: LocalSeoPageData }) {
             <h1 className="display mt-4 text-6xl font-bold leading-[.88] text-burgundy md:text-8xl">{data.service} {data.city}</h1>
             <p className="mt-7 max-w-2xl text-lg leading-8 text-ink/75 md:text-xl">{data.intro}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/priser" className="btn-primary">Beräkna pris <ArrowRight size={18} /></Link>
-              <Link href={quoteRequestHref("sv", { service: data.service, area: data.city })} className="btn-secondary">Skicka förfrågan</Link>
+              <Link href={quotePriceHref("sv", context)} className="btn-primary">Beräkna pris <ArrowRight size={18} /></Link>
+              <Link href={quoteRequestHref("sv", context)} className="btn-secondary">Skicka förfrågan</Link>
             </div>
           </div>
           <aside className="rounded-[2.5rem] border border-burgundy/10 bg-porcelain/80 p-8 shadow-luxe">

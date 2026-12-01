@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Building2, CheckCircle2, Home, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { quotePriceHref, quoteRequestHref } from "../lib/quoteRequest";
 
 export type EnglishServiceKey = "home" | "move" | "office" | "windows";
 
@@ -125,6 +126,8 @@ const serviceContent = {
 export function EnglishServicePage({ service }: { service: EnglishServiceKey }) {
   const item = serviceContent[service];
   const Icon = item.icon;
+  const context = { service: item.title };
+  const requestHref = quoteRequestHref("en", context);
   return (
     <main className="min-h-screen bg-[#181917] text-porcelain">
       <section className="relative isolate overflow-hidden py-20 md:py-28">
@@ -137,8 +140,8 @@ export function EnglishServicePage({ service }: { service: EnglishServiceKey }) 
             <h1 className="display mt-4 text-6xl font-bold leading-[.88] text-gold md:text-8xl">{item.title}</h1>
             <p className="mt-7 max-w-2xl text-lg leading-8 text-porcelain/70 md:text-xl">{item.intro}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/en#booking" className="btn-primary">Send request <ArrowRight size={18} /></Link>
-              <Link href="/en/prices" className="btn-secondary">Calculate price</Link>
+              <Link href={requestHref} className="btn-primary">Send request <ArrowRight size={18} /></Link>
+              <Link href={quotePriceHref("en", context)} className="btn-secondary">Calculate price</Link>
             </div>
           </div>
           <div className="rounded-[2.5rem] border border-gold/15 bg-white/[0.055] p-8 shadow-luxe backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-gold/35 hover:bg-white/[0.085] hover:shadow-[0_24px_70px_rgba(216,164,111,0.16)]">
@@ -176,7 +179,7 @@ export function EnglishServicePage({ service }: { service: EnglishServiceKey }) 
           <div className="mt-10 grid gap-4">
             {item.faq.map((faq) => <article key={faq.q} className="rounded-[1.5rem] border border-gold/15 bg-white/[0.055] p-6 shadow-sm backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-gold/35 hover:bg-white/[0.085] hover:shadow-[0_24px_70px_rgba(216,164,111,0.16)]"><h3 className="font-bold text-gold">{faq.q}</h3><p className="mt-2 leading-7 text-porcelain/65">{faq.a}</p></article>)}
           </div>
-          <div className="mt-10 rounded-[2rem] border border-gold/20 bg-white/[0.07] p-7 text-porcelain shadow-[0_24px_70px_rgba(216,164,111,0.12)] backdrop-blur-xl"><h2 className="display text-4xl font-bold text-gold">Ready to send a request?</h2><p className="mt-3 text-porcelain/70">Fill in address, size, rooms and preferred date so Iboren can follow up.</p><Link href="/en#booking" className="mt-6 inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Start request</Link></div>
+          <div className="mt-10 rounded-[2rem] border border-gold/20 bg-white/[0.07] p-7 text-porcelain shadow-[0_24px_70px_rgba(216,164,111,0.12)] backdrop-blur-xl"><h2 className="display text-4xl font-bold text-gold">Ready to send a request?</h2><p className="mt-3 text-porcelain/70">Fill in address, size, rooms and preferred date so Iboren can follow up.</p><Link href={requestHref} className="mt-6 inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Start request</Link></div>
         </div>
       </section>
     </main>
