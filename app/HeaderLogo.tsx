@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { isOnboardingPage } from "./lib/onboarding/paths";
 
 const svToEn: Record<string, string> = {
   "/": "/en",
@@ -387,6 +388,7 @@ function createFallbackHeader() {
 }
 
 function applyGlobalNavigationFixes() {
+  if (isOnboardingPage(window.location.pathname) || document.querySelector("[data-onboarding-page]")) return;
   ensureSafeNavStyles();
   createFallbackHeader();
   stabilizeExistingHeader();

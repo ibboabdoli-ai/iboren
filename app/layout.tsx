@@ -14,6 +14,7 @@ import AdminOperationsQuickLink from "./AdminOperationsQuickLink";
 import ProfileAccessLinks from "./ProfileAccessLinks";
 import BookingNumberUiEnhancer from "./BookingNumberUiEnhancer";
 import DocumentLanguage from "./DocumentLanguage";
+import CustomerChat from "./CustomerChat";
 import SiteAnalyticsTracker from "./components/analytics/SiteAnalyticsTracker";
 import ThemeProvider from "./components/theme/ThemeProvider";
 import "./globals.css";
@@ -30,8 +31,6 @@ import "./site-visual-polish.css";
 const title = "Iboren – Städning i Södertälje och Stockholm";
 const description = "Skicka bokningsförfrågan för hemstädning, flyttstädning, kontorsstädning och fönsterputs med Iboren. Prisindikation, RUT-information och snabb återkoppling i Södertälje och Stockholm.";
 const previewImage = "/og-image.png";
-const serviceChatApiBase = "https://chat.proffera.se";
-const serviceChatWidgetSrc = `${serviceChatApiBase}/widget.js?v=20260616-4`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://iboren.se"),
@@ -116,13 +115,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ProfileAccessLinks />
           <BookingNumberUiEnhancer />
           {children}
-          <script
-            id="iboren-proffera-chat"
-            src={serviceChatWidgetSrc}
-            data-client-id="iboren"
-            data-api-base={serviceChatApiBase}
-            defer
-          />
+          <CustomerChat />
         </ThemeProvider>
       </body>
     </html>

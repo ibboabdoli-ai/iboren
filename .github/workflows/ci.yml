@@ -28,6 +28,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Employee onboarding tests
+        run: node --test tests/onboarding.test.mjs
+
       - name: Build
         run: npm run build
         env:

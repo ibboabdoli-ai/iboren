@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PrivateLink from "../components/onboarding/PrivateLink";
 import { useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
 import { ArrowLeft, CalendarDays, ChevronDown, Loader2, Lock, UserRound } from "lucide-react";
@@ -158,6 +159,11 @@ export default function CleanerPage() {
         </div>
 
         <div className="mt-6 grid gap-5">
+          {roleInfo?.role === "cleaner" && (
+            <PrivateLink href="/cleaner/onboarding" className="w-fit rounded-xl bg-porcelain px-4 py-3 text-sm font-bold text-burgundy shadow-soft">
+              Mina personaluppgifter och avtal
+            </PrivateLink>
+          )}
           {accessToken ? <CleanerJobsList token={accessToken} lang="sv" /> : null}
 
           <details className="group rounded-[2rem] bg-porcelain p-5 shadow-soft md:p-6">

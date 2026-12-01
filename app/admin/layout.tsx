@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import PrivateLink from "../components/onboarding/PrivateLink";
 import AdminBookingCardsPolish from "./AdminBookingCardsPolish";
 import AdminBookingNotesPolish from "./AdminBookingNotesPolish";
 import AdminFilterPanelsPolish from "./AdminFilterPanelsPolish";
@@ -49,6 +50,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               {link.label}
             </Link>
           ))}
+          <PrivateLink href="/admin/employees" className="shrink-0 rounded-full bg-porcelain px-4 py-2 text-xs font-black uppercase tracking-[.12em] text-burgundy ring-1 ring-burgundy/10">
+            Personalärenden
+          </PrivateLink>
         </div>
       </nav>
       {children}
