@@ -10,7 +10,7 @@ const EMAIL_ENDPOINT = ["https://api.re", "send.com/emails"].join("");
 const EMAIL_WAIT_LIMIT_MS = 4500;
 const ACTIVE_STATUSES = ["assigned", "accepted", "declined", "confirmed", "completed", "not_selected"];
 
-type OfferPayload = { employee_id?: string; assignment_id?: string; status?: string; note?: string };
+type OfferPayload = { employee_id?: string; assignment_id?: string; status?: string; note?: string; expected_updated_at?: string };
 type EmployeeRow = { id: string; email: string; name: string; phone: string | null; role: string; active: boolean; has_car: boolean; max_hours_per_day: number };
 type AssignmentRow = { id: string; booking_id: string; employee_id: string; assigned_by: string | null; status: string; note: string | null; created_at: string; updated_at: string };
 type BookingRow = { id: string; service: string; area: string; address: string | null; size_sqm: number | null; frequency: string | null; preferred_date: string | null; time_window: string | null; customer_name: string; customer_email: string; customer_phone: string | null; notes: string | null; status: string | null; created_at: string };
@@ -88,6 +88,23 @@ async function notifyConfirmed(params: { booking: BookingRow; employee: Employee
   return sendCleanerEmail({ toEmail: params.employee.email, subject: `Iboren: Job confirmed · ${params.booking.service}`, text, html: brandedTextEmail({ language: "en", title: "Job confirmed", preheader: "Admin has confirmed you for this Iboren job.", intro: "Admin has confirmed you for this Iboren job.", nextStepTitle: "Next step", nextStepText: "Save the job and complete it in the cleaner panel after the work is done.", text, cta: { href: "https://iboren.se/cleaner", label: "Open cleaner panel" } }) });
 }
 
+async function notifyAssignmentCancelled({ booking, employee }: { booking: BookingRow; employee: EmployeeRow }) {
+  const title = "Cleaning assignment removed";
+  const intro = "Iboren has removed you from this cleaning assignment.";
+  const nextStepText = "No action is needed. If you added the job to your calendar, please remove it.";
+  const text = [
+    `Hi ${employee.name || "there"},`, "", intro, nextStepText, "",
+    `Service: ${booking.service}`, `Date: ${booking.preferred_date || "-"}`,
+    `Time window: ${booking.time_window || "-"}`, "", "Best regards,", "Iboren"
+  ].join("\n");
+  return sendCleanerEmail({
+    toEmail: employee.email,
+    subject: `Iboren: ${title}`,
+    text,
+    html: brandedTextEmail({ language: "en", title, preheader: intro, intro, nextStepTitle: "Next step", nextStepText, text })
+  });
+}
+
 async function getOffers(supabase: AdminClient, bookingId: string) {
   const { data: assignments, error } = await supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("booking_id", bookingId).in("status", ACTIVE_STATUSES).order("updated_at", { ascending: false }).returns<AssignmentRow[]>();
   if (error) throw error;
@@ -137,21 +154,46 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const body = await request.json().catch(() => null) as OfferPayload | null;
   const assignmentId = cleanText(body?.assignment_id, 80);
   const status = cleanText(body?.status, 40);
-  if (!assignmentId || status !== "confirmed") return NextResponse.json({ ok: false, message: "assignment_id and status=confirmed are required." }, { status: 400 });
+  if (!assignmentId || (status !== "confirmed" && status !== "cancelled")) {
+    return NextResponse.json({ ok: false, message: "An assignment ID and a valid status are required." }, { status: 400 });
+  }
+  const cancelling = status === "cancelled";
+  if (cancelling && typeof body?.expected_updated_at !== "string") {
+    return NextResponse.json({ ok: false, message: "Refresh the assignment before cancelling it." }, { status: 400 });
+  }
+  const { id: bookingId } = await params;
   try {
-    const booking = await loadBooking(admin.supabase, (await params).id);
+    const booking = await loadBooking(admin.supabase, bookingId);
     if (!booking?.id) return NextResponse.json({ ok: false, message: "Booking not found." }, { status: 404 });
-    const { data: existing, error: findError } = await admin.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("id", assignmentId).eq("booking_id", (await params).id).maybeSingle<AssignmentRow>();
+    const { data: existing, error: findError } = await admin.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("id", assignmentId).eq("booking_id", bookingId).maybeSingle<AssignmentRow>();
     if (findError) throw findError;
     if (!existing?.id) return NextResponse.json({ ok: false, message: "Offer not found." }, { status: 404 });
-    if (existing.status !== "accepted") return NextResponse.json({ ok: false, message: "Only available cleaners can be confirmed." }, { status: 400 });
-    const { data: assignment, error: updateError } = await admin.supabase.from("booking_assignments").update({ status: "confirmed", updated_at: new Date().toISOString() }).eq("id", existing.id).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>();
+    const changedMessage = "The assignment has changed. Refresh and try again.";
+    if (cancelling && (existing.status !== "confirmed" || existing.updated_at !== body?.expected_updated_at)) {
+      return NextResponse.json({ ok: false, message: changedMessage }, { status: 409 });
+    }
+    if (!cancelling && existing.status !== "accepted") return NextResponse.json({ ok: false, message: "Only available cleaners can be confirmed." }, { status: 400 });
+    const { data: assignment, error: updateError } = await admin.supabase.from("booking_assignments")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", existing.id).eq("booking_id", bookingId).eq("status", existing.status).eq("updated_at", existing.updated_at)
+      .select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").maybeSingle<AssignmentRow>();
     if (updateError) return NextResponse.json({ ok: false, message: updateError.message }, { status: 500 });
+    if (!assignment) return NextResponse.json({ ok: false, message: changedMessage }, { status: 409 });
+    if (cancelling) {
+      let cleanerEmail: EmailResult = { sent: false, skipped: true, reason: "no_cleaner_email" };
+      try {
+        const employee = await loadEmployee(admin.supabase, assignment.employee_id);
+        if (employee?.email) cleanerEmail = await notifyAssignmentCancelled({ booking, employee });
+      } catch {
+        cleanerEmail = { sent: false, skipped: false, reason: "exception" };
+      }
+      return NextResponse.json({ ok: true, assignment, cleanerEmail });
+    }
     const employee = await loadEmployee(admin.supabase, assignment.employee_id);
     let cleanerEmail: EmailResult = { sent: false, skipped: true, reason: "no_cleaner_email" };
     if (employee?.id) {
       try { cleanerEmail = await notifyConfirmed({ booking, employee }); } catch { cleanerEmail = { sent: false, skipped: false, reason: "exception" }; }
     }
-    return NextResponse.json({ ok: true, assignment, employee, cleanerEmail, offers: await getOffers(admin.supabase, (await params).id) });
-  } catch (error) { return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Could not confirm cleaner." }, { status: 500 }); }
+    return NextResponse.json({ ok: true, assignment, employee, cleanerEmail, offers: await getOffers(admin.supabase, bookingId) });
+  } catch (error) { return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Could not update the assignment." }, { status: 500 }); }
 }
