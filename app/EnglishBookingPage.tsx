@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, Building2, Calculator, CheckCircle2, Home, LocateFixed, Mail, MapPin, Menu, ShieldCheck, Truck, UserRound, X } from "lucide-react";
 import { createClient, type User } from "@supabase/supabase-js";
@@ -375,10 +376,10 @@ export default function EnglishBookingPage() {
     <main className="min-h-screen overflow-x-hidden bg-night text-porcelain">
       <header className="fixed inset-x-0 top-0 z-50 border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
         <nav className="luxe-container flex h-20 items-center justify-between">
-          <a href="/en" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren English homepage">
+          <Link href="/en" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren English homepage">
             <span className="sr-only">Iboren</span>
             <img src="/ibbologo.svg" alt="Iboren" width={180} height={60} className="iboren-header-logo" decoding="async" />
-          </a>
+          </Link>
           <div className="hidden items-center gap-2 text-sm font-semibold text-porcelain/68 xl:flex">
             <a href="#services" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">Services</a>
             <Link href="/en/prices" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">Prices</Link>
@@ -409,7 +410,7 @@ export default function EnglishBookingPage() {
       </header>
 
       <section id="top" className="relative grid min-h-screen place-items-center overflow-hidden px-5 pt-28 text-center">
-        <img src="/cinematic/03-home-after.webp" alt="Clean home" className="absolute inset-0 h-full w-full object-cover" />
+        <Image src="/cinematic/03-home-after.webp" alt="Clean home" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,5,4,.58),rgba(2,5,4,.16)_48%,rgba(2,5,4,.62)),radial-gradient(circle_at_center,transparent_0_38%,rgba(0,0,0,.34)_100%)]" />
         <div className="relative z-10 mx-auto max-w-6xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.36em] text-gold/90 md:tracking-[0.44em]">Södertälje · Stockholm · RUT deduction</p>

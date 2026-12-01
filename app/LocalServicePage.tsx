@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import FaqStructuredData from "./FaqStructuredData";
+import { quoteRequestHref } from "./lib/quoteRequest";
 
 type FaqItem = { q: string; a: string };
 
@@ -25,17 +26,12 @@ function JsonLd({ data }: { data: Record<string, unknown> }) {
 
 export default function LocalServicePage(props: LocalServicePageProps) {
   const isOfficeCleaning = props.service === "Kontorsstädning";
+  const requestHref = quoteRequestHref("sv", { service: props.service, area: props.city });
   const serviceSchema = {
     "@context": "https://schema.org",
     "@type": "Service",
     name: `${props.service} i ${props.city}`,
-    provider: {
-      "@type": "LocalBusiness",
-      name: "Iboren",
-      url: "https://iboren.se",
-      areaServed: props.city,
-      email: "hej@iboren.se"
-    },
+    provider: { "@id": "https://iboren.se/#organization" },
     areaServed: {
       "@type": "City",
       name: props.city
@@ -70,7 +66,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
             <p className="iboren-text-muted-dark mt-7 max-w-2xl text-lg leading-8 md:text-xl">{props.intro}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/priser#pris-kalkylator" className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
-              <Link href="/boka-utan-konto" className="btn-secondary">Skicka förfrågan</Link>
+              <Link href={requestHref} className="btn-secondary">Skicka förfrågan</Link>
             </div>
           </div>
 
@@ -124,7 +120,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
             <p className="mt-3 text-porcelain/70">Beräkna pris eller gå direkt till bokningsformuläret.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link href="/priser#pris-kalkylator" className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Få pris direkt</Link>
-              <Link href="/boka-utan-konto" className="inline-flex rounded-full border border-gold/40 px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-gold">Skicka förfrågan</Link>
+              <Link href={requestHref} className="inline-flex rounded-full border border-gold/40 px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-gold">Skicka förfrågan</Link>
             </div>
           </div>
         </div>

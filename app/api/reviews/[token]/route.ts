@@ -21,15 +21,15 @@ async function loadReview(token: string) {
   return { supabase, review: data };
 }
 
-export async function GET(_request: Request, { params }: { params: { token: string } }) {
-  const loaded = await loadReview(params.token);
+export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+  const loaded = await loadReview((await params).token);
   if ("error" in loaded) return NextResponse.json({ ok: false, message: loaded.error === "expired" ? "This review link has expired." : "Review link not found." }, { status: loaded.error === "expired" ? 410 : loaded.error === "not_found" ? 404 : 503 });
   const booking = Array.isArray(loaded.review.booking) ? loaded.review.booking[0] : loaded.review.booking;
   return NextResponse.json({ ok: true, review: { status: loaded.review.status, rating: loaded.review.rating, language: loaded.review.language, service: booking?.service || "", area: booking?.area || "" } });
 }
 
-export async function POST(request: Request, { params }: { params: { token: string } }) {
-  const loaded = await loadReview(params.token);
+export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
+  const loaded = await loadReview((await params).token);
   if ("error" in loaded) return NextResponse.json({ ok: false, message: loaded.error === "expired" ? "This review link has expired." : "Review link not found." }, { status: loaded.error === "expired" ? 410 : loaded.error === "not_found" ? 404 : 503 });
   if (loaded.review.status !== "pending") return NextResponse.json({ ok: false, message: "This review has already been submitted." }, { status: 409 });
   const body = await request.json().catch(() => null) as { rating?: unknown; comment?: unknown } | null;

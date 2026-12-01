@@ -1,24 +1,18 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Building2, CheckCircle2, Home, MapPin, Sparkles, Truck } from "lucide-react";
 import FaqStructuredData from "../../FaqStructuredData";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/en/cleaning-stockholm", {
   title: "Cleaning in Stockholm | Iboren",
   description: "Cleaning in Stockholm with a clear price indication for home cleaning, move-out cleaning, office cleaning and window cleaning, including RUT information for eligible private services.",
-  alternates: {
-    canonical: "https://iboren.se/en/cleaning-stockholm",
-    languages: {
-      sv: "https://iboren.se/stadning-stockholm",
-      en: "https://iboren.se/en/cleaning-stockholm",
-    },
-  },
   openGraph: {
     title: "Cleaning in Stockholm | Iboren",
     description: "Cleaning in Stockholm with a clear price indication and RUT information for eligible private cleaning services.",
     url: "https://iboren.se/en/cleaning-stockholm",
   },
-};
+});
 
 const services = [
   { icon: <Home />, title: "Home cleaning in Stockholm", text: "For homes, apartments and recurring cleaning requests with a clear basis." },

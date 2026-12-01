@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getReviewAdminClient } from "../../lib/reviews";
+import { publicAnalyticsPath } from "../../lib/siteMetadata";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,17 +15,12 @@ const allowedEvents = new Set([
 ]);
 const noStoreHeaders = { "Cache-Control": "no-store, max-age=0" };
 
-function cleanPath(value: unknown) {
-  const path = String(value || "").trim();
-  return path.startsWith("/") && path.length <= 160 ? path : null;
-}
-
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null) as { event?: unknown; path?: unknown; language?: unknown } | null;
+  const body = await request.json().catch(() => null) as { event?: unknown; path?: unknown } | null;
   const event = String(body?.event || "");
-  const path = cleanPath(body?.path);
-  const language = body?.language === "en" ? "en" : "sv";
+  const path = publicAnalyticsPath(body?.path);
   if (!allowedEvents.has(event) || !path) return NextResponse.json({ ok: false }, { status: 400, headers: noStoreHeaders });
+  const language = path === "/en" || path.startsWith("/en/") ? "en" : "sv";
 
   const supabase = getReviewAdminClient();
   if (!supabase) return NextResponse.json({ ok: false }, { status: 503, headers: noStoreHeaders });

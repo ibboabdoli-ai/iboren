@@ -1,10 +1,11 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/privacy", {
   title: "Integritetspolicy – Iboren",
   description: "Information om hur Iboren behandlar personuppgifter i samband med bokningsförfrågningar och kontakt."
-};
+});
 
 const sections = [
   {

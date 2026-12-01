@@ -1,12 +1,12 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Mail, MapPin, ShieldCheck } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/en/about", {
   title: "About Iboren – Local cleaning company in Södertälje and Stockholm",
   description: "Learn more about Iboren, a local cleaning company helping homes and businesses with home cleaning, move-out cleaning, office cleaning and window cleaning in Södertälje and Stockholm.",
-  alternates: { canonical: "https://iboren.se/en/about", languages: { sv: "https://iboren.se/om-oss", en: "https://iboren.se/en/about" } }
-};
+});
 
 const points = [
   "Local cleaning for homes and businesses in Södertälje and Stockholm",

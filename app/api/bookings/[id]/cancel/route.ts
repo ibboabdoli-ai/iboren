@@ -144,7 +144,7 @@ function wait(ms: number) {
   return new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), ms));
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await getUserFromRequest(request);
   if (!auth.ok) {
     return NextResponse.json({ ok: false, message: auth.message }, { status: auth.status });
@@ -153,7 +153,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const { data: existing, error: readError } = await auth.supabase
     .from("bookings")
     .select("id, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, notes, status, created_at")
-    .eq("id", params.id)
+    .eq("id", (await params).id)
     .eq("user_id", auth.user.id)
     .single();
 
@@ -169,7 +169,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const { data, error } = await auth.supabase
     .from("bookings")
     .update({ status: "cancelled" })
-    .eq("id", params.id)
+    .eq("id", (await params).id)
     .eq("user_id", auth.user.id)
     .select("id, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, notes, status, created_at")
     .single();

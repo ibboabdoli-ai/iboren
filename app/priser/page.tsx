@@ -1,12 +1,12 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import PriceCalculator from "../PriceCalculator";
 import RutInfo from "../RutInfo";
 
-export const metadata = {
+export const metadata = publicPageMetadata("/priser", {
   title: "Priser städning Södertälje & Stockholm | Iboren",
   description: "Beräkna uppskattat pris för hemstädning, flyttstädning, storstädning, kontorsstädning och fönsterputs i Södertälje och Stockholm med RUT-avdrag.",
-  alternates: { canonical: "https://iboren.se/priser" },
   openGraph: {
     title: "Priser städning Södertälje & Stockholm | Iboren",
     description: "Få en tydlig prisindikation för städning med RUT-avdrag och skicka bokningsförfrågan online.",
@@ -15,7 +15,7 @@ export const metadata = {
     locale: "sv_SE",
     type: "website"
   }
-};
+});
 
 const priceNotes = [
   "Alla priser för privatpersoner visas inklusive moms.",
@@ -26,11 +26,11 @@ const priceNotes = [
 ];
 
 const serviceLinks = [
-  { label: "Hemstädning", href: "/hemstadning" },
-  { label: "Flyttstädning", href: "/flyttstadning" },
-  { label: "Kontorsstädning", href: "/kontorsstadning" },
-  { label: "Fönsterputs", href: "/fonsterputs" },
-  { label: "Jobba hos oss", href: "/jobb" }
+  { label: "Hemstädning", href: "/tjanster/hemstadning" },
+  { label: "Flyttstädning", href: "/tjanster/flyttstadning" },
+  { label: "Kontorsstädning", href: "/tjanster/kontorsstadning" },
+  { label: "Fönsterputs", href: "/tjanster/fonsterputs" },
+  { label: "Jobba hos oss", href: "/jobba-hos-oss" }
 ];
 
 export default function PriserPage() {

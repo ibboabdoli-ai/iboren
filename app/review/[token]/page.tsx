@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 
 type Review = { status: string; rating: number | null; language: "sv" | "en"; service: string; area: string };
 
-export default function ReviewPage({ params }: { params: { token: string } }) {
+export default function ReviewPage() {
+  const { token } = useParams<{ token: string }>();
   const [review, setReview] = useState<Review | null>(null);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -17,18 +19,18 @@ export default function ReviewPage({ params }: { params: { token: string } }) {
   };
 
   useEffect(() => {
-    fetch(`/api/reviews/${encodeURIComponent(params.token)}`).then(async (response) => {
+    fetch(`/api/reviews/${encodeURIComponent(token)}`).then(async (response) => {
       if (!response.ok) throw new Error("not_found");
       return response.json();
     }).then((data) => { setReview(data.review); setState(data.review.status === "pending" ? "ready" : "sent"); }).catch(() => setState("error"));
-  }, [params.token]);
+  }, [token]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!rating) return;
     setState("sending");
     try {
-      const response = await fetch(`/api/reviews/${encodeURIComponent(params.token)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating, comment }) });
+      const response = await fetch(`/api/reviews/${encodeURIComponent(token)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating, comment }) });
       if (!response.ok) throw new Error("submit_failed");
       setState("sent");
     } catch { setState("error"); }

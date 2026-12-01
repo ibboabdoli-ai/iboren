@@ -433,8 +433,19 @@ main:has(#booking-address) form textarea::placeholder {
     font-size: .95rem !important;
   }
 
-  #top .btn-secondary {
-    display: none !important;
+  #top .home-hero-actions {
+    margin-inline: auto;
+    max-width: 20rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  #top .home-hero-actions > a {
+    flex: 1 1 auto;
+    width: auto !important;
+    padding-inline: .65rem !important;
+    font-size: .875rem !important;
   }
 
   #booking h2 {

@@ -1,13 +1,13 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Mail, MapPin, ShieldCheck } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/om-oss", {
   title: "Om Iboren – Lokal städfirma i Södertälje och Stockholm",
   description: "Läs mer om Iboren, en lokal städfirma som hjälper privatpersoner och företag med hemstädning, flyttstädning, kontorsstädning och fönsterputs i Södertälje och Stockholm.",
   keywords: ["Iboren", "om Iboren", "städfirma Södertälje", "städfirma Stockholm", "hemstädning Södertälje", "flyttstädning Stockholm"],
-  alternates: { canonical: "https://iboren.se/om-oss", languages: { sv: "https://iboren.se/om-oss", en: "https://iboren.se/en/about" } }
-};
+});
 
 const points = [
   "Lokal städning för hem och företag i Södertälje och Stockholm",

@@ -1,11 +1,11 @@
+import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/blogg", {
   title: "Städguide – Iboren",
   description: "Guider om städning, pris, RUT-avdrag och bokning.",
-  alternates: { canonical: "https://iboren.se/blogg", languages: { sv: "https://iboren.se/blogg", en: "https://iboren.se/en/blog" } }
-};
+});
 
 const posts = [
   { href: "/blogg/vad-kostar-hemstadning", title: "Vad kostar hemstädning?", text: "Faktorer som påverkar priset för hemstädning." },

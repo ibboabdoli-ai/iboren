@@ -100,14 +100,14 @@ async function getOffers(supabase: AdminClient, bookingId: string) {
   return (assignments || []).map((assignment) => ({ assignment, employee: employeeMap.get(assignment.employee_id) || null }));
 }
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
-  try { return NextResponse.json({ ok: true, offers: await getOffers(admin.supabase, params.id) }); }
+  try { return NextResponse.json({ ok: true, offers: await getOffers(admin.supabase, (await params).id) }); }
   catch (error) { return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Could not load offers." }, { status: 500 }); }
 }
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
   const body = await request.json().catch(() => null) as OfferPayload | null;
@@ -115,24 +115,24 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const note = cleanText(body?.note, 500) || null;
   if (!employeeId) return NextResponse.json({ ok: false, message: "employee_id is required." }, { status: 400 });
   try {
-    const booking = await loadBooking(admin.supabase, params.id);
+    const booking = await loadBooking(admin.supabase, (await params).id);
     if (!booking?.id) return NextResponse.json({ ok: false, message: "Booking not found." }, { status: 404 });
     const employee = await loadEmployee(admin.supabase, employeeId);
     if (!employee?.id || !employee.active || employee.role !== "cleaner") return NextResponse.json({ ok: false, message: "Selected employee is not an active cleaner." }, { status: 400 });
-    const { data: existing, error: existingError } = await admin.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("booking_id", params.id).eq("employee_id", employee.id).in("status", [...ACTIVE_STATUSES, "cancelled"]).order("updated_at", { ascending: false }).limit(1).maybeSingle<AssignmentRow>();
+    const { data: existing, error: existingError } = await admin.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("booking_id", (await params).id).eq("employee_id", employee.id).in("status", [...ACTIVE_STATUSES, "cancelled"]).order("updated_at", { ascending: false }).limit(1).maybeSingle<AssignmentRow>();
     if (existingError) throw existingError;
     if (existing?.status === "completed") return NextResponse.json({ ok: false, message: "Completed assignment cannot receive a new offer." }, { status: 400 });
-    const payload = { booking_id: params.id, employee_id: employee.id, assigned_by: admin.user.id, status: "assigned", note, updated_at: new Date().toISOString() };
+    const payload = { booking_id: (await params).id, employee_id: employee.id, assigned_by: admin.user.id, status: "assigned", note, updated_at: new Date().toISOString() };
     const query = existing?.id ? admin.supabase.from("booking_assignments").update(payload).eq("id", existing.id).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>() : admin.supabase.from("booking_assignments").insert(payload).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>();
     const { data: assignment, error: saveError } = await query;
     if (saveError) return NextResponse.json({ ok: false, message: saveError.message }, { status: 500 });
     let cleanerEmail: EmailResult = { sent: false, skipped: true, reason: "not_attempted" };
     try { cleanerEmail = await notifyOffer({ booking, employee, note }); } catch { cleanerEmail = { sent: false, skipped: false, reason: "exception" }; }
-    return NextResponse.json({ ok: true, assignment, employee, cleanerEmail, offers: await getOffers(admin.supabase, params.id) });
+    return NextResponse.json({ ok: true, assignment, employee, cleanerEmail, offers: await getOffers(admin.supabase, (await params).id) });
   } catch (error) { return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Could not send offer." }, { status: 500 }); }
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
   const body = await request.json().catch(() => null) as OfferPayload | null;
@@ -140,9 +140,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const status = cleanText(body?.status, 40);
   if (!assignmentId || status !== "confirmed") return NextResponse.json({ ok: false, message: "assignment_id and status=confirmed are required." }, { status: 400 });
   try {
-    const booking = await loadBooking(admin.supabase, params.id);
+    const booking = await loadBooking(admin.supabase, (await params).id);
     if (!booking?.id) return NextResponse.json({ ok: false, message: "Booking not found." }, { status: 404 });
-    const { data: existing, error: findError } = await admin.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("id", assignmentId).eq("booking_id", params.id).maybeSingle<AssignmentRow>();
+    const { data: existing, error: findError } = await admin.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("id", assignmentId).eq("booking_id", (await params).id).maybeSingle<AssignmentRow>();
     if (findError) throw findError;
     if (!existing?.id) return NextResponse.json({ ok: false, message: "Offer not found." }, { status: 404 });
     if (existing.status !== "accepted") return NextResponse.json({ ok: false, message: "Only available cleaners can be confirmed." }, { status: 400 });
@@ -153,6 +153,6 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (employee?.id) {
       try { cleanerEmail = await notifyConfirmed({ booking, employee }); } catch { cleanerEmail = { sent: false, skipped: false, reason: "exception" }; }
     }
-    return NextResponse.json({ ok: true, assignment, employee, cleanerEmail, offers: await getOffers(admin.supabase, params.id) });
+    return NextResponse.json({ ok: true, assignment, employee, cleanerEmail, offers: await getOffers(admin.supabase, (await params).id) });
   } catch (error) { return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Could not confirm cleaner." }, { status: 500 }); }
 }

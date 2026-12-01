@@ -1,6 +1,6 @@
 # Iboren project handoff
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 Project: Iboren cleaning/booking website
 Production: https://iboren.se
 Vercel preview/main: https://iboren.vercel.app
@@ -96,6 +96,12 @@ Pending tax/accounting verification:
 - Later check Vercel environment variable: `BOOKING_TO_EMAIL=hej@iboren.se`.
 
 ## Current project status
+
+### Site review and local search
+
+- The Swedish and English public pages share one map for canonical URLs and language alternates in page metadata and the sitemap. The homepage contains the organization and service catalog markup. Private review links are marked noindex, and analytics accepts only known public page paths.
+- Customers can start an unbinding request directly from the homepage. Service and city pages can prefill the corresponding request fields. The price calculator presents an estimate only after required details are filled in.
+- Measure organic search clicks, impressions and average position in Search Console when access is available. Use the existing analytics events to follow visits, quote clicks, and request submissions as separate counts.
 
 ### Booking request delivery and dates
 

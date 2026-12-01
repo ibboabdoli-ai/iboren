@@ -1,11 +1,11 @@
+import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata("/blogg/checklista-infor-flytt", {
   title: "Checklista inför flytt – Iboren",
   description: "Praktisk checklista inför bokning av städning vid flytt.",
-  alternates: { canonical: "https://iboren.se/blogg/checklista-infor-flytt", languages: { sv: "https://iboren.se/blogg/checklista-infor-flytt", en: "https://iboren.se/en/blog/move-out-checklist" } }
-};
+});
 
 const items = ["Yta i kvm", "Antal rum", "Antal badrum", "Datum", "Tillval", "Kontaktuppgifter"];
 

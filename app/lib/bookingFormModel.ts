@@ -11,8 +11,7 @@ import {
   type PricingCondition,
   type PricingEstimateInput,
   type PricingFurnished,
-  type PricingWindowSide,
-  type PricingYesNo
+  type PricingWindowSide
 } from "./pricingCalculator";
 
 export type BookingFormLanguage = "sv" | "en";
@@ -28,6 +27,10 @@ export type BookingFormDraft = {
   propertyType: string;
   rooms: string;
   bathrooms: string;
+  officeVisits: string;
+  officeToilets: string;
+  kitchen: string;
+  furnished: string;
   pets: string;
   floor: string;
   elevator: string;
@@ -70,6 +73,10 @@ export type BookingFormSummaryLabels = {
   propertyType: string;
   rooms: string;
   bathrooms: string;
+  officeVisits: string;
+  officeToilets: string;
+  kitchen: string;
+  furnished: string;
   pets: string;
   floor: string;
   elevator: string;
@@ -103,6 +110,10 @@ export const bookingFormSummaryLabels: Record<BookingFormLanguage, BookingFormSu
     propertyType: "Typ av objekt",
     rooms: "Antal rum",
     bathrooms: "Antal badrum",
+    officeVisits: "Besök per vecka",
+    officeToilets: "Antal toaletter",
+    kitchen: "Kök/pentry",
+    furnished: "Möblering",
     pets: "Husdjur",
     floor: "Våning",
     elevator: "Hiss",
@@ -134,6 +145,10 @@ export const bookingFormSummaryLabels: Record<BookingFormLanguage, BookingFormSu
     propertyType: "Property type",
     rooms: "Rooms",
     bathrooms: "Bathrooms",
+    officeVisits: "Visits per week",
+    officeToilets: "Number of toilets",
+    kitchen: "Kitchen/pantry",
+    furnished: "Furnishing",
     pets: "Pets",
     floor: "Floor",
     elevator: "Elevator",
@@ -168,6 +183,10 @@ export function createBookingFormDraft(language: BookingFormLanguage): BookingFo
     propertyType: language === "sv" ? "Lägenhet" : "Apartment",
     rooms: "",
     bathrooms: "",
+    officeVisits: "",
+    officeToilets: "",
+    kitchen: language === "sv" ? "Nej" : "No",
+    furnished: language === "sv" ? "Tom bostad" : "Empty home",
     pets: language === "sv" ? "Nej" : "No",
     floor: "0",
     elevator: language === "sv" ? "Ja" : "Yes",
@@ -211,14 +230,14 @@ export function normalizeBookingAddOns(extras: string[]): PricingAddOn[] {
 export function bookingFormVisibility(draft: BookingFormDraft): BookingFormVisibility {
   const normalizedService = normalizePricingService(draft.service);
   const normalizedAddOns = normalizeBookingAddOns(draft.extras);
-  const isOffice = normalizedService === "Kontorsstädning" || isOfficeBooking(draft);
+  const isOffice = normalizedService === "Kontorsstädning";
   return {
     isOffice,
     showMoveFields: normalizedService === "Flyttstädning",
     showWindowFields: normalizedService === "Fönsterputs" || normalizedAddOns.includes("Fönsterputs"),
     showBalconyFields: normalizedAddOns.includes("Balkong"),
     showAddOns: !isOffice,
-    rutEligible: !isOffice
+    rutEligible: !isOfficeBooking(draft) && !isOffice
   };
 }
 
@@ -261,10 +280,10 @@ export function buildBookingPricingInput(draft: BookingFormDraft): PricingEstima
     bathrooms: parseBookingNumber(draft.bathrooms, 1),
     rooms: parseBookingNumber(draft.rooms, 3),
     windows: parseBookingNumber(draft.windows, Math.max(8, Math.round(parseBookingNumber(draft.size, 75) / 10))),
-    officeVisits: 1,
-    officeToilets: parseBookingNumber(draft.bathrooms, 1),
+    officeVisits: parseBookingNumber(draft.officeVisits, 1),
+    officeToilets: draft.officeToilets && Number(draft.officeToilets) === 0 ? 0 : parseBookingNumber(draft.officeToilets, parseBookingNumber(draft.bathrooms, 1)),
     condition: normalizeBookingCondition(draft.condition),
-    furnished: normalizeBookingFurnished(draft.propertyType),
+    furnished: normalizeBookingFurnished(draft.furnished),
     pets: normalizePricingYesNo(draft.pets),
     floor: parseBookingNumber(draft.floor, 0),
     elevator: normalizePricingYesNo(draft.elevator),
@@ -274,8 +293,8 @@ export function buildBookingPricingInput(draft: BookingFormDraft): PricingEstima
     weekend: normalizePricingYesNo(draft.weekend),
     windowSide: normalizeBookingWindowSide(draft.windowSide),
     balconyGlass: normalizeBookingBalconyGlass(draft.balconyGlass),
-    kitchen: "Nej" as PricingYesNo,
-    selectedAddOns: visibility.showAddOns ? normalizeBookingAddOns(draft.extras) : [],
+    kitchen: normalizePricingYesNo(draft.kitchen),
+    selectedAddOns: visibility.showAddOns ? normalizeBookingAddOns(draft.extras).filter((item) => service !== "Fönsterputs" || item !== "Fönsterputs") : [],
     useRut: draft.rutRequested && visibility.rutEligible
   };
 }
@@ -307,8 +326,10 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
     `${labels.size}: ${displayValue(draft.size, labels)}`,
     language === "sv" ? "--- Objekt & detaljer ---" : "--- Property & details ---",
     `${labels.propertyType}: ${displayValue(draft.propertyType, labels)}`,
-    `${labels.rooms}: ${displayValue(draft.rooms, labels)}`,
-    `${labels.bathrooms}: ${displayValue(draft.bathrooms, labels)}`,
+    visibility.isOffice ? `${labels.officeVisits}: ${pricingInput.officeVisits}` : `${labels.rooms}: ${displayValue(draft.rooms, labels)}`,
+    visibility.isOffice ? `${labels.officeToilets}: ${pricingInput.officeToilets}` : `${labels.bathrooms}: ${displayValue(draft.bathrooms, labels)}`,
+    visibility.isOffice ? `${labels.kitchen}: ${displayValue(draft.kitchen, labels)}` : "",
+    visibility.showMoveFields ? `${labels.furnished}: ${displayValue(draft.furnished, labels)}` : "",
     `${labels.pets}: ${displayValue(draft.pets, labels)}`,
     `${labels.floor}: ${displayValue(draft.floor, labels)}`,
     `${labels.elevator}: ${displayValue(draft.elevator, labels)}`,

@@ -8,19 +8,19 @@ import BookingSubmitController from "./BookingSubmitController";
 const hiddenPrefixes = ["/admin", "/profile", "/login"];
 
 const localLinks = [
-  { href: "/om-iboren", label: "Om Iboren" },
+  { href: "/om-oss", label: "Om Iboren" },
   { href: "/stadning-sodertalje", label: "Städning i Södertälje" },
   { href: "/stadning-stockholm", label: "Städning i Stockholm" },
-  { href: "/hemstadning", label: "Hemstädning" },
-  { href: "/flyttstadning", label: "Flyttstädning" },
-  { href: "/kontorsstadning", label: "Kontorsstädning" },
-  { href: "/fonsterputs", label: "Fönsterputs" }
+  { href: "/tjanster/hemstadning", label: "Hemstädning" },
+  { href: "/tjanster/flyttstadning", label: "Flyttstädning" },
+  { href: "/tjanster/kontorsstadning", label: "Kontorsstädning" },
+  { href: "/tjanster/fonsterputs", label: "Fönsterputs" }
 ];
 
 const englishLocalLinks = [
   { href: "/en/about", label: "About Iboren" },
-  { href: "/en/home-cleaning-sodertalje", label: "Cleaning in Södertälje" },
-  { href: "/en/home-cleaning-stockholm", label: "Cleaning in Stockholm" },
+  { href: "/en/cleaning-sodertalje", label: "Cleaning in Södertälje" },
+  { href: "/en/cleaning-stockholm", label: "Cleaning in Stockholm" },
   { href: "/en/home-cleaning", label: "Home cleaning" },
   { href: "/en/move-out-cleaning", label: "Move-out cleaning" },
   { href: "/en/office-cleaning", label: "Office cleaning" },

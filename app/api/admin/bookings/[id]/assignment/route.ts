@@ -159,11 +159,11 @@ async function loadCurrentAssignment(supabase: AdminClient, bookingId: string) {
   return data;
 }
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
   try {
-    const assignment = await loadCurrentAssignment(admin.supabase, params.id);
+    const assignment = await loadCurrentAssignment(admin.supabase, (await params).id);
     if (!assignment) return NextResponse.json({ ok: true, assignment: null, employee: null });
     const employee = await loadEmployee(admin.supabase, assignment.employee_id);
     return NextResponse.json({ ok: true, assignment, employee });
@@ -172,7 +172,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
   }
 }
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
   const body = await request.json().catch(() => null) as AssignmentPayload | null;
@@ -181,18 +181,18 @@ export async function POST(request: Request, { params }: { params: { id: string 
   if (!employeeId) return NextResponse.json({ ok: false, message: "employee_id is required." }, { status: 400 });
 
   try {
-    const booking = await loadBooking(admin.supabase, params.id);
+    const booking = await loadBooking(admin.supabase, (await params).id);
     if (!booking?.id) return NextResponse.json({ ok: false, message: "Booking not found." }, { status: 404 });
     const employee = await loadEmployee(admin.supabase, employeeId);
     if (!employee?.id || !employee.active || employee.role !== "cleaner") return NextResponse.json({ ok: false, message: "Selected employee is not an active cleaner." }, { status: 400 });
 
-    const existing = await loadCurrentAssignment(admin.supabase, params.id);
+    const existing = await loadCurrentAssignment(admin.supabase, (await params).id);
     if (existing?.status === "completed" && existing.employee_id !== employee.id) return NextResponse.json({ ok: false, message: "Completed assignment cannot be reassigned." }, { status: 400 });
 
     let previousEmployee: EmployeeRow | null = null;
     if (existing?.employee_id && existing.employee_id !== employee.id && existing.status !== "completed") previousEmployee = await loadEmployee(admin.supabase, existing.employee_id);
 
-    const payload = { booking_id: params.id, employee_id: employee.id, assigned_by: admin.user.id, status: "assigned", note, updated_at: new Date().toISOString() };
+    const payload = { booking_id: (await params).id, employee_id: employee.id, assigned_by: admin.user.id, status: "assigned", note, updated_at: new Date().toISOString() };
     const query = existing?.id
       ? admin.supabase.from("booking_assignments").update(payload).eq("id", existing.id).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>()
       : admin.supabase.from("booking_assignments").insert(payload).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>();
@@ -215,14 +215,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
   try {
-    const booking = await loadBooking(admin.supabase, params.id);
+    const booking = await loadBooking(admin.supabase, (await params).id);
     if (!booking?.id) return NextResponse.json({ ok: false, message: "Booking not found." }, { status: 404 });
-    const existing = await loadCurrentAssignment(admin.supabase, params.id);
+    const existing = await loadCurrentAssignment(admin.supabase, (await params).id);
     if (!existing?.id) return NextResponse.json({ ok: true, assignment: null, employee: null, cleanerEmail: { sent: false, skipped: true, reason: "no_assignment" } });
     if (existing.status === "completed") return NextResponse.json({ ok: false, message: "Completed assignment cannot be cancelled here." }, { status: 400 });
 
