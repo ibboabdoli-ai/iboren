@@ -18,6 +18,7 @@ type LocalServicePageProps = {
   faq: FaqItem[];
   priceText: string;
   rutText: string;
+  children?: React.ReactNode;
 };
 
 function JsonLd({ data }: { data: Record<string, unknown> }) {
@@ -109,6 +110,8 @@ export default function LocalServicePage(props: LocalServicePageProps) {
           </div>
         </div>
       </section>
+
+      {props.children}
 
       <section className="iboren-section-dark py-16">
         <div className="luxe-container max-w-4xl">
