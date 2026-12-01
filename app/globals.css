@@ -70,6 +70,10 @@ body {
 }
 
 /* Keep the embedded AI chat fields readable. */
+body:has([data-admin-shell]) .saic2 {
+  display: none !important;
+}
+
 .saic2 .saic2-contact input,
 .saic2 .saic2-input {
   background: #fffdf8 !important;

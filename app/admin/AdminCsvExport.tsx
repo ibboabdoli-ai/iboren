@@ -216,7 +216,7 @@ export default function AdminCsvExport({ bookings }: { bookings: CsvBooking[] })
       type="button"
       onClick={exportCsv}
       disabled={!bookings.length}
-      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-gold/40 bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink shadow-lg transition hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gold/40 bg-gold px-3 py-2 text-sm font-bold text-ink transition hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-50"
       aria-label="Exportera bokningar som Excel-vänlig CSV"
     >
       <Download className="h-4 w-4" />

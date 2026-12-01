@@ -17,6 +17,14 @@ Official public email: hej@iboren.se
 - After meaningful project changes, update this handoff.
 - Treat this handoff as the project lead source of truth for future Iboren work.
 
+## Admin UI compactness work (2026-12-01)
+
+- Branch: `codex/admin-ui-compact` from `main` (`87c45ea`). Review in its PR before production release.
+- The admin layout now uses one compact Swedish navigation. The public header, operations promo, and public chat no longer appear over `/admin` pages.
+- Booking and public request dashboards use shorter headings, compact search/status controls, and cards that wrap long text. Operations counters use three columns at desktop widths instead of six.
+- Admin roles remain available in a collapsed section; booking status, assignment, pricing, and public request conversion logic were not changed.
+- Local typecheck, lint, and production build passed. Visual browser testing is pending because the browser's saved security setting denied access to the local preview origin.
+
 ## Business context
 
 Iboren is being built as a serious local cleaning services business in Södertälje and Stockholm.

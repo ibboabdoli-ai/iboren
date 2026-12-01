@@ -10,8 +10,8 @@ import PwaManifestSwitcher from "./PwaManifestSwitcher";
 import PublicBookingRequestEnhancer from "./PublicBookingRequestEnhancer";
 import PublicBookingRequestLink from "./PublicBookingRequestLink";
 import AdminBookingNotesFormatter from "./AdminBookingNotesFormatter";
-import AdminOperationsQuickLink from "./AdminOperationsQuickLink";
 import ProfileAccessLinks from "./ProfileAccessLinks";
+import PublicSiteChat from "./PublicSiteChat";
 import BookingNumberUiEnhancer from "./BookingNumberUiEnhancer";
 import DocumentLanguage from "./DocumentLanguage";
 import SiteAnalyticsTracker from "./components/analytics/SiteAnalyticsTracker";
@@ -30,8 +30,6 @@ import "./site-visual-polish.css";
 const title = "Iboren – Städning i Södertälje och Stockholm";
 const description = "Skicka bokningsförfrågan för hemstädning, flyttstädning, kontorsstädning och fönsterputs med Iboren. Prisindikation, RUT-information och snabb återkoppling i Södertälje och Stockholm.";
 const previewImage = "/og-image.png";
-const serviceChatApiBase = "https://chat.proffera.se";
-const serviceChatWidgetSrc = `${serviceChatApiBase}/widget.js?v=20260616-4`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://iboren.se"),
@@ -112,17 +110,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PublicBookingRequestEnhancer />
           <PublicBookingRequestLink />
           <AdminBookingNotesFormatter />
-          <AdminOperationsQuickLink />
           <ProfileAccessLinks />
           <BookingNumberUiEnhancer />
           {children}
-          <script
-            id="iboren-proffera-chat"
-            src={serviceChatWidgetSrc}
-            data-client-id="iboren"
-            data-api-base={serviceChatApiBase}
-            defer
-          />
+          <PublicSiteChat />
         </ThemeProvider>
       </body>
     </html>
