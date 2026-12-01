@@ -1,3 +1,4 @@
+import { isActiveAdmin } from "@/app/lib/serverRole";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -8,7 +9,6 @@ type Employee = { id: string; email: string; name: string; phone: string | null 
 type Summary = { employee_id: string; employee_name: string; employee_email: string; approved_entries: number; worked_minutes: number; break_minutes: number; travel_minutes: number; mileage_km: number };
 type PayrollStatus = "approved" | "paid";
 
-function getAdminEmails() { return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean); }
 function getAdminClient() { const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY; if (!url || !key) return null; return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }); }
 function validDate(value: string) { return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T12:00:00`).getTime()); }
 function dateString(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
@@ -29,7 +29,7 @@ async function verifyAdmin(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase() || "";
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  if (!getAdminEmails().includes(email)) return { ok: false as const, status: 403, message: "Admin access required." };
+  if (!(await isActiveAdmin(supabase, data.user?.id || ""))) return { ok: false as const, status: 403, message: "Admin access required." };
   return { ok: true as const, supabase };
 }
 

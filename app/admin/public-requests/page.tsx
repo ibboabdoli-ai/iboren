@@ -33,7 +33,6 @@ type PublicRequest = {
 };
 
 const statuses = ["all", "new", "reviewed", "rejected", "converted"];
-const adminEmails = ["ibbo.abdoli@gmail.com"];
 
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -83,13 +82,12 @@ export default function AdminPublicRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [requests, setRequests] = useState<PublicRequest[]>([]);
   const [filter, setFilter] = useState("new");
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-
-  const isAdmin = Boolean(user?.email && adminEmails.includes(user.email.toLowerCase()));
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -192,6 +190,16 @@ export default function AdminPublicRequestsPage() {
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       setUser(data.user ?? null);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (token) {
+        try {
+          const response = await fetch("/api/me/role", { headers: { Authorization: `Bearer ${token}` } });
+          const roleData = response.ok ? await response.json() : null;
+          if (!cancelled) setIsAdmin(roleData?.role === "admin" && roleData?.active === true);
+        } catch { /* Keep access closed when the role check fails. */ }
+      }
+      if (cancelled) return;
       setLoading(false);
     }
     void init();

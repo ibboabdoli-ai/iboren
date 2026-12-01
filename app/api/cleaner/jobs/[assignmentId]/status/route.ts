@@ -41,11 +41,11 @@ async function verifyStaff(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase() || "";
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user?.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
   const roleRow = (roleRows || [])[0];
   if (!roleRow?.active || !isStaffRole(roleRow.role)) return { ok: false as const, status: 403, message: "Staff access required." };
-  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, name, phone, role, active").eq("email", email).maybeSingle<EmployeeRow>();
+  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, name, phone, role, active").eq("user_id", data.user?.id).maybeSingle<EmployeeRow>();
   if (employeeError) return { ok: false as const, status: 500, message: employeeError.message };
   if (!employee?.id || !employee.active) return { ok: false as const, status: 403, message: "Active employee record required." };
   return { ok: true as const, supabase, role: roleRow.role as StaffRole, employee };

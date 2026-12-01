@@ -17,7 +17,6 @@ function getAdminClient() {
   return createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-function getAdminEmails() { return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean); }
 function getToken(request: Request) { const header = request.headers.get(HEADER_NAME.toLowerCase()) || ""; return header.toLowerCase().startsWith(`${TOKEN_WORD.toLowerCase()} `) ? header.slice(TOKEN_WORD.length + 1).trim() : ""; }
 function parseNeeded(value: unknown) { const numberValue = Number(value); return Number.isInteger(numberValue) && numberValue >= 1 && numberValue <= 20 ? numberValue : null; }
 function estimateCrew(booking: BookingCrewRow | null) { return estimateBookingWorkload(booking); }
@@ -30,11 +29,11 @@ async function verifyAdmin(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase() || "";
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
   const isAdminByRole = Boolean((roles || []).find((row) => row.active && row.role === "admin"));
-  const isAdminByEnv = getAdminEmails().includes(email);
-  if (!isAdminByRole && !isAdminByEnv) return { ok: false as const, status: 403, message: "Admin access required." };
+
+  if (!isAdminByRole) return { ok: false as const, status: 403, message: "Admin access required." };
   return { ok: true as const, supabase };
 }
 

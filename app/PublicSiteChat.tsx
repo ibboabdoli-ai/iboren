@@ -8,7 +8,8 @@ const apiBase = "https://chat.proffera.se";
 
 export default function PublicSiteChat() {
   const pathname = usePathname();
-  if (!pathname || isAdminPath(pathname)) return null;
+  // The third-party popup obscures fields and actions on the booking form.
+  if (!pathname || isAdminPath(pathname) || /^\/(?:en\/)?boka-utan-konto(?:\/|$)/.test(pathname)) return null;
 
   return (
     <Script

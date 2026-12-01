@@ -16,13 +16,6 @@ function getAdminClient() {
   return createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
 function getToken(request: Request) {
   const header = request.headers.get(HEADER_NAME.toLowerCase()) || "";
   return header.toLowerCase().startsWith(`${TOKEN_WORD.toLowerCase()} `)
@@ -71,7 +64,7 @@ export async function GET(request: Request) {
   const { data: roleRows, error: roleError } = await supabase
     .from("user_roles")
     .select("id, email, role, active, updated_at")
-    .eq("email", email);
+    .eq("user_id", user.id);
 
   if (roleError) return NextResponse.json({ ok: false, message: roleError.message }, { status: 500 });
 
@@ -81,12 +74,12 @@ export async function GET(request: Request) {
     .sort((a, b) => roleRank(b) - roleRank(a));
 
   const roleFromTable = activeRoles[0] || "customer";
-  const role: Role = getAdminEmails().includes(email) ? "admin" : roleFromTable;
+  const role: Role = roleFromTable;
 
   const { data: employee, error: employeeError } = await supabase
     .from("employees")
     .select("id, email, name, phone, role, active, has_car, max_hours_per_day")
-    .eq("email", email)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (employeeError) return NextResponse.json({ ok: false, message: employeeError.message }, { status: 500 });

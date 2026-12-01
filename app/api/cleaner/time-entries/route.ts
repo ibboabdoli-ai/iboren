@@ -45,10 +45,21 @@ async function verify(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase() || "";
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, active, role").eq("email", email).maybeSingle();
+  const { data: role, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user.id).maybeSingle();
+  if (roleError) return { ok: false as const, status: 500, message: "Role lookup failed." };
+  if (!role?.active || !["cleaner", "supervisor", "admin"].includes(role.role)) return { ok: false as const, status: 403, message: "Active staff role required." };
+  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, active, role").eq("user_id", data.user?.id).maybeSingle();
   if (employeeError) return { ok: false as const, status: 500, message: employeeError.message };
   if (!employee?.id || !employee.active) return { ok: false as const, status: 403, message: "Active employee record required." };
-  return { ok: true as const, supabase, employee, role: String(employee.role || "") };
+  return { ok: true as const, supabase, employee, role: role.role };
+}
+
+async function authorizedAssignment(staff: { supabase: NonNullable<ReturnType<typeof adminClient>>; employee: { id: string }; role: string }, assignmentId: string) {
+  const { data, error } = await staff.supabase.from("booking_assignments").select("id, booking_id, employee_id, status").eq("id", assignmentId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  if (staff.role !== "admin" && staff.role !== "supervisor" && data.employee_id !== staff.employee.id) return null;
+  return data;
 }
 
 export async function GET(request: Request) {
@@ -56,6 +67,8 @@ export async function GET(request: Request) {
   if (!staff.ok) return NextResponse.json({ ok: false, message: staff.message }, { status: staff.status });
   const assignmentId = clean(new URL(request.url).searchParams.get("assignment_id"), 80);
   if (!assignmentId) return NextResponse.json({ ok: false, message: "assignment_id is required." }, { status: 400 });
+  const assignment = await authorizedAssignment(staff, assignmentId).catch(() => null);
+  if (!assignment) return NextResponse.json({ ok: false, message: "Assignment not found." }, { status: 404 });
   const { data, error } = await staff.supabase.from("time_entries").select("*").eq("assignment_id", assignmentId).maybeSingle();
   if (error) {
     if (migrationMissing(error)) return NextResponse.json({ ok: true, needsMigration: true, entry: null, message: "Run Step 25A SQL in Supabase." });
@@ -77,11 +90,9 @@ export async function POST(request: Request) {
   if (!assignmentId) return NextResponse.json({ ok: false, message: "assignment_id is required." }, { status: 400 });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(workDate)) return NextResponse.json({ ok: false, message: "Work date is required." }, { status: 400 });
   if (workedMinutes <= 0 || workedMinutes > 960) return NextResponse.json({ ok: false, message: "Worked time must be between 1 minute and 16 hours." }, { status: 400 });
-  const { data: assignment, error: assignmentError } = await staff.supabase.from("booking_assignments").select("id, booking_id, employee_id, status").eq("id", assignmentId).maybeSingle();
-  if (assignmentError) return NextResponse.json({ ok: false, message: assignmentError.message }, { status: 500 });
-  if (!assignment?.id) return NextResponse.json({ ok: false, message: "Assignment not found." }, { status: 404 });
-  const canManage = staff.role === "admin" || staff.role === "supervisor";
-  if (!canManage && assignment.employee_id !== staff.employee.id) return NextResponse.json({ ok: false, message: "Assignment access denied." }, { status: 403 });
+  if (breakMinutes < 0 || breakMinutes > 480 || travelMinutes < 0 || travelMinutes > 480 || mileageKm < 0 || mileageKm > 1000) return NextResponse.json({ ok: false, message: "Time or mileage is outside the allowed range." }, { status: 400 });
+  const assignment = await authorizedAssignment(staff, assignmentId).catch(() => null);
+  if (!assignment) return NextResponse.json({ ok: false, message: "Assignment not found." }, { status: 404 });
   if (!["confirmed", "completed"].includes(String(assignment.status))) return NextResponse.json({ ok: false, message: "Only confirmed or completed jobs can have time reports." }, { status: 400 });
   const row = {
     booking_id: assignment.booking_id,
@@ -96,10 +107,17 @@ export async function POST(request: Request) {
     cleaner_note: clean(body?.cleaner_note, 500) || null,
     updated_at: new Date().toISOString()
   };
-  const { data, error } = await staff.supabase.from("time_entries").upsert(row, { onConflict: "assignment_id" }).select("*").single();
+  const { data: existing, error: lookupError } = await staff.supabase.from("time_entries").select("id, status").eq("assignment_id", assignmentId).maybeSingle();
+  if (lookupError) return NextResponse.json({ ok: false, message: "Time report lookup failed." }, { status: 500 });
+  if (existing && !["submitted", "rejected"].includes(existing.status)) return NextResponse.json({ ok: false, message: "Approved or paid time reports cannot be changed." }, { status: 409 });
+  const result = existing
+    ? await staff.supabase.from("time_entries").update(row).eq("id", existing.id).in("status", ["submitted", "rejected"]).select("*").maybeSingle()
+    : await staff.supabase.from("time_entries").insert(row).select("*").maybeSingle();
+  const { data, error } = result;
   if (error) {
     if (migrationMissing(error)) return NextResponse.json({ ok: false, needsMigration: true, message: "Run Step 25A SQL in Supabase." }, { status: 500 });
     return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
   }
+  if (!data) return NextResponse.json({ ok: false, message: "Time report changed while saving. Refresh and retry." }, { status: 409 });
   return NextResponse.json({ ok: true, entry: data });
 }

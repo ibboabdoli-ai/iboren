@@ -337,8 +337,10 @@ async function createBookingNumber(payload: NormalizedBookingPayload) {
 }
 
 async function saveBooking(payload: NormalizedBookingPayload, auth: AuthContext, language: Language): Promise<SaveBookingResult> {
-  const supabase = getSupabase(auth.token);
-  if (!supabase) throw new Error("Supabase saknas.");
+  // The caller has already been authenticated by getAuthContext. Keep booking
+  // writes behind this validated server route, never a browser table grant.
+  const supabase = getAdminClient();
+  if (!supabase) throw new Error("Supabase service role saknas.");
   const size = Number.parseInt(payload.size, 10);
   const sizeSqm = Number.isFinite(size) ? size : null;
   const { data: existing, error: lookupError } = await supabase.from("bookings").select("id, booking_number").eq("user_id", auth.user.id).eq("service", payload.service).eq("address", payload.address).eq("preferred_date", payload.date).eq("size_sqm", sizeSqm).eq("frequency", payload.frequency).eq("time_window", payload.timeWindow).eq("customer_email", payload.email).neq("status", "cancelled").limit(1).maybeSingle<{ id: string; booking_number: string | null }>();

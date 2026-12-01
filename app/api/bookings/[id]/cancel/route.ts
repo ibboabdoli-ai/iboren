@@ -221,7 +221,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       console.warn("IBOREN_CANCEL_EMAIL_WAIT_TIMEOUT", { bookingId: booking.id });
     }
   } else {
-    console.info("IBOREN_BOOKING_CANCELLED", buildAdminCancelText(booking, auth.user.email));
   }
 
   return NextResponse.json({ ok: true, booking });

@@ -23,4 +23,4 @@ as $$
   delete from public.rate_limits where reset_at < now() - interval '1 day';
 $$;
 
-revoke all on function public.cleanup_expired_rate_limits() from public;
+revoke all on function public.cleanup_expired_rate_limits() from public, anon, authenticated;

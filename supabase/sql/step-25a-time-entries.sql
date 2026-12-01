@@ -29,22 +29,8 @@ CREATE INDEX IF NOT EXISTS time_entries_booking_idx ON public.time_entries(booki
 
 ALTER TABLE public.time_entries ENABLE ROW LEVEL SECURITY;
 
--- API routes use the service role key, so these policies are mostly future-proofing.
+-- API routes use the service role key. Browser roles never get direct access.
 DROP POLICY IF EXISTS "time_entries_select_own_or_staff" ON public.time_entries;
-CREATE POLICY "time_entries_select_own_or_staff"
-ON public.time_entries
-FOR SELECT
-USING (true);
-
 DROP POLICY IF EXISTS "time_entries_insert_service" ON public.time_entries;
-CREATE POLICY "time_entries_insert_service"
-ON public.time_entries
-FOR INSERT
-WITH CHECK (true);
-
 DROP POLICY IF EXISTS "time_entries_update_service" ON public.time_entries;
-CREATE POLICY "time_entries_update_service"
-ON public.time_entries
-FOR UPDATE
-USING (true)
-WITH CHECK (true);
+REVOKE ALL PRIVILEGES ON public.time_entries FROM anon, authenticated;
