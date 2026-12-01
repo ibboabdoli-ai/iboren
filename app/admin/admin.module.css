@@ -172,6 +172,10 @@
   letter-spacing: -0.025em;
 }
 
+.bookingCard {
+  overflow-wrap: anywhere;
+}
+
 .workspaceActions {
   display: flex;
   flex-wrap: wrap;
@@ -361,6 +365,10 @@
   .adminShell :global(article) {
     border-radius: 1.35rem !important;
     padding: 1rem !important;
+  }
+
+  .adminShell .bookingCard {
+    padding: 0 !important;
   }
 
   .adminShell :global(button),

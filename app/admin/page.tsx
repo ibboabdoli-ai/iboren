@@ -397,51 +397,62 @@ export default function AdminPage() {
                 const reference = bookingReference(booking);
 
                 return (
-                  <article key={booking.id} className={`relative overflow-hidden rounded-2xl border p-4 shadow-sm ${statusCardClass(currentStatus)}`}>
+                  <article key={booking.id} className={`${styles.bookingCard} relative min-w-0 overflow-hidden rounded-2xl border shadow-sm ${statusCardClass(currentStatus)}`}>
                     <span className={`absolute inset-y-0 left-0 w-1.5 ${statusAccentClass(currentStatus)}`} />
-                    <div className="flex flex-col gap-4 pl-1 xl:flex-row xl:items-start xl:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap gap-2">
-                          <p className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[.18em] ${statusPillClass(currentStatus)}`}><ShieldCheck className="h-3.5 w-3.5" /> {statusLabel(currentStatus)}</p>
-                          <p className="inline-flex items-center rounded-full bg-porcelain px-3 py-1 text-xs font-black uppercase tracking-[.14em] text-burgundy ring-1 ring-burgundy/10">{reference.label}: {reference.value}</p>
-                          {recurring && (
-                            <p className="inline-flex items-center rounded-full bg-gold px-3 py-1 text-xs font-black uppercase tracking-[.16em] text-ink">
-                              Recurring {recurring.current && recurring.total ? `${recurring.current}/${recurring.total}` : "visit"}
-                            </p>
-                          )}
+                    <details className="group">
+                      <summary className="flex min-h-16 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-3 pl-5 pr-4 text-left marker:text-burgundy">
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${statusPillClass(currentStatus)}`}><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> {statusLabel(currentStatus)}</span>
+                        <span className="min-w-0 break-all text-xs font-bold text-burgundy">{reference.label}: {reference.value}</span>
+                        {recurring && <span className="rounded-full bg-gold px-2.5 py-1 text-xs font-bold text-ink">Återkommande {recurring.current && recurring.total ? `${recurring.current}/${recurring.total}` : "besök"}</span>}
+                        <span className="min-w-0 flex-1 basis-full break-words text-base font-bold text-burgundy sm:basis-auto">{booking.service} · {booking.area}</span>
+                        <span className="text-xs font-semibold text-ink/70">{booking.preferred_date || "Datum saknas"}</span>
+                        <span className="basis-full break-words text-xs text-ink/65">{booking.customer_name}{booking.address ? ` · ${booking.address}` : ""}</span>
+                      </summary>
+
+                      <div className="border-t border-burgundy/10 px-4 pb-4 pt-3 pl-5">
+                        <div className="flex justify-end">
+                          <select aria-label={`Status för ${reference.value}`} value={currentStatus} onChange={(event) => updateStatus(booking.id, event.target.value)} disabled={isUpdating} className="w-full rounded-xl border border-burgundy/10 bg-porcelain px-3 py-2 text-sm font-bold text-ink outline-none disabled:opacity-50 sm:w-auto">
+                            <option value="new">Ny</option>
+                            <option value="confirmed">Bekräftad</option>
+                            <option value="completed">Klar</option>
+                            <option value="cancelled">Avbokad</option>
+                          </select>
                         </div>
-                        <h2 className="mt-2 break-words text-xl font-bold text-burgundy">{booking.service}</h2>
-                        <p className="mt-2 break-words leading-7 text-ink/70">{booking.area}{booking.address ? ` · ${booking.address}` : ""}</p>
+
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button disabled={isUpdating || currentStatus === "confirmed"} onClick={() => updateStatus(booking.id, "confirmed")} className="inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800 ring-1 ring-green-200 disabled:opacity-40"><CheckCircle2 className="h-4 w-4" /> Bekräfta</button>
+                          <button disabled={isUpdating || currentStatus === "completed"} onClick={() => updateStatus(booking.id, "completed")} className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-bold text-porcelain ring-1 ring-ink/15 disabled:opacity-40"><CheckCircle2 className="h-4 w-4" /> Klar</button>
+                          <button disabled={isUpdating || currentStatus === "cancelled"} onClick={() => updateStatus(booking.id, "cancelled")} className="inline-flex items-center gap-2 rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-800 ring-1 ring-red-200 disabled:opacity-40"><XCircle className="h-4 w-4" /> Avboka</button>
+                          {isUpdating && <span className="inline-flex items-center gap-2 rounded-full bg-porcelain px-4 py-2 text-sm font-bold text-burgundy"><Loader2 className="h-4 w-4 animate-spin" /> Uppdaterar</span>}
+                        </div>
+
+                        <div className="mt-3 grid gap-2 rounded-xl bg-porcelain/70 p-3 text-sm text-ink/68 md:grid-cols-2 xl:grid-cols-4">
+                          <p><strong className="text-ink">Kund:</strong> {booking.customer_name}</p>
+                          <p className="break-words"><strong className="text-ink">E-post:</strong> {booking.customer_email}</p>
+                          <p><strong className="text-ink">Telefon:</strong> {booking.customer_phone || "—"}</p>
+                          <p><strong className="text-ink">Datum:</strong> {booking.preferred_date || "—"}</p>
+                          <p><strong className="text-ink">Storlek:</strong> {booking.size_sqm ? `${booking.size_sqm} kvm` : "—"}</p>
+                          <p><strong className="text-ink">Frekvens:</strong> {booking.frequency || "—"}</p>
+                          <p><strong className="text-ink">Tid:</strong> {booking.time_window || "—"}</p>
+                          <p><strong className="text-ink">Skapad:</strong> {new Date(booking.created_at).toLocaleDateString("sv-SE")}</p>
+                        </div>
+
+                        <details className="mt-3 rounded-xl border border-burgundy/10 bg-porcelain p-3">
+                          <summary className="cursor-pointer text-sm font-bold text-burgundy">Personal och erbjudanden</summary>
+                          <AvailableCleanersBox bookingId={booking.id} getToken={getToken} />
+                        </details>
+                        {booking.notes && (
+                          <details className="mt-3 rounded-xl border border-burgundy/10 bg-porcelain p-3">
+                            <summary className="cursor-pointer text-sm font-bold text-burgundy">Förfrågans detaljer och prisunderlag</summary>
+                            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink/70">{booking.notes}</p>
+                          </details>
+                        )}
+                        <details className="mt-3 rounded-xl border border-burgundy/10 bg-porcelain p-3">
+                          <summary className="cursor-pointer text-sm font-bold text-burgundy">Intern adminanteckning</summary>
+                          <AdminNoteBox bookingId={booking.id} initialNote={booking.admin_notes || ""} />
+                        </details>
                       </div>
-                      <select aria-label={`Status för ${reference.value}`} value={currentStatus} onChange={(event) => updateStatus(booking.id, event.target.value)} disabled={isUpdating} className="w-full rounded-2xl border border-burgundy/10 bg-porcelain px-4 py-3 text-sm font-bold text-ink outline-none disabled:opacity-50 sm:w-auto">
-                        <option value="new">Ny</option>
-                        <option value="confirmed">Bekräftad</option>
-                        <option value="completed">Klar</option>
-                        <option value="cancelled">Avbokad</option>
-                      </select>
-                    </div>
-
-                    <div className="mt-5 flex flex-wrap gap-2 pl-1">
-                      <button disabled={isUpdating || currentStatus === "confirmed"} onClick={() => updateStatus(booking.id, "confirmed")} className="inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800 ring-1 ring-green-200 disabled:opacity-40"><CheckCircle2 className="h-4 w-4" /> Bekräfta</button>
-                      <button disabled={isUpdating || currentStatus === "completed"} onClick={() => updateStatus(booking.id, "completed")} className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-bold text-porcelain ring-1 ring-ink/15 disabled:opacity-40"><CheckCircle2 className="h-4 w-4" /> Klar</button>
-                      <button disabled={isUpdating || currentStatus === "cancelled"} onClick={() => updateStatus(booking.id, "cancelled")} className="inline-flex items-center gap-2 rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-800 ring-1 ring-red-200 disabled:opacity-40"><XCircle className="h-4 w-4" /> Avboka</button>
-                      {isUpdating && <span className="inline-flex items-center gap-2 rounded-full bg-porcelain px-4 py-2 text-sm font-bold text-burgundy"><Loader2 className="h-4 w-4 animate-spin" /> Uppdaterar</span>}
-                    </div>
-
-                    <div className="mt-5 grid gap-3 rounded-[1.5rem] bg-porcelain/70 p-4 text-sm text-ink/68 md:grid-cols-2 xl:grid-cols-4">
-                      <p><strong className="text-ink">Kund:</strong> {booking.customer_name}</p>
-                      <p className="break-words"><strong className="text-ink">E-post:</strong> {booking.customer_email}</p>
-                      <p><strong className="text-ink">Telefon:</strong> {booking.customer_phone || "—"}</p>
-                      <p><strong className="text-ink">Datum:</strong> {booking.preferred_date || "—"}</p>
-                      <p><strong className="text-ink">Storlek:</strong> {booking.size_sqm ? `${booking.size_sqm} kvm` : "—"}</p>
-                      <p><strong className="text-ink">Frekvens:</strong> {booking.frequency || "—"}</p>
-                      <p><strong className="text-ink">Tid:</strong> {booking.time_window || "—"}</p>
-                      <p><strong className="text-ink">Skapad:</strong> {new Date(booking.created_at).toLocaleDateString("sv-SE")}</p>
-                    </div>
-
-                    <AvailableCleanersBox bookingId={booking.id} getToken={getToken} />
-                    {booking.notes && <p className="mt-4 rounded-2xl bg-porcelain p-4 text-sm leading-7 text-ink/65"><strong>Kundens önskemål:</strong><br />{booking.notes}</p>}
-                    <AdminNoteBox bookingId={booking.id} initialNote={booking.admin_notes || ""} />
+                    </details>
                   </article>
                 );
               })
