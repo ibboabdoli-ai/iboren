@@ -1,4 +1,5 @@
 import { estimateBookingWorkload } from "./bookingWorkload";
+import { bookingDateSurcharge } from "./bookingDate";
 
 export type PricingService = "Hemstädning" | "Flyttstädning" | "Storstädning" | "Kontorsstädning" | "Fönsterputs";
 export type PricingFrequency = "Engång" | "Varje vecka" | "Varannan vecka" | "Var fjärde vecka";
@@ -30,6 +31,7 @@ export type PricingEstimateInput = {
   access: PricingAccess;
   shortNotice: PricingYesNo;
   weekend: PricingYesNo;
+  date?: string;
   windowSide: PricingWindowSide;
   balconyGlass: PricingBalconyGlass;
   kitchen: PricingYesNo;
@@ -52,6 +54,7 @@ export type PricingEstimate = {
   hours?: number;
   monthly?: boolean;
   addOnsBeforeRut: number;
+  dateSurchargePercent: number;
   riskLevel: PricingRiskLevel;
   factors: string[];
   note: string;
@@ -138,12 +141,12 @@ function accessMultiplier(input: PricingEstimateInput) {
   return multiplier;
 }
 
-function riskLevel(input: PricingEstimateInput): PricingRiskLevel {
+function riskLevel(input: PricingEstimateInput, dateSurchargePercent: number): PricingRiskLevel {
   if (input.service === "Kontorsstädning" || input.condition === "Mycket smutsigt" || input.shortNotice === "Ja" || input.access === "Svår åtkomst") return "Röd";
   if (input.service === "Flyttstädning" && input.sqm > 180) return "Röd";
   if (input.floor > 4 && input.elevator === "Nej") return "Röd";
   if (input.service === "Fönsterputs" && input.windows > 25) return "Röd";
-  if (input.condition === "Smutsigt" || input.weekend === "Ja" || input.parking === "Nej" || input.balconyGlass !== "Nej") return "Gul";
+  if (input.condition === "Smutsigt" || input.weekend === "Ja" || dateSurchargePercent > 0 || input.parking === "Nej" || input.balconyGlass !== "Nej") return "Gul";
   if (input.selectedAddOns.includes("Garage")) return "Gul";
   if (input.service === "Flyttstädning" || input.windows > 15) return "Gul";
   return "Grön";
@@ -210,10 +213,11 @@ function applyWorkloadPriceFloor(input: PricingEstimateInput, calculatedBeforeRu
   return Math.max(calculatedBeforeRut, safetyFloor, serviceMinimumBeforeRut(input));
 }
 
-function priceWithRut(input: PricingEstimateInput, laborBeforeRut: number, nonRutAmount = input.nonRutAmount ?? 0) {
+function priceWithRut(input: PricingEstimateInput, baseLaborBeforeRut: number, dateSurchargePercent: number) {
   // The current service model only prices cleaning labour. Keeping this split
   // explicit prevents future non-labour charges from being RUT-discounted.
-  const nonRut = Math.max(0, nonRutAmount);
+  const nonRut = Math.max(0, input.nonRutAmount ?? 0);
+  const laborBeforeRut = baseLaborBeforeRut * (1 + dateSurchargePercent / 100);
   const rutEligibleLaborBeforeRut = input.service === "Kontorsstädning" ? 0 : laborBeforeRut;
   const rutDeduction = input.useRut ? rutEligibleLaborBeforeRut * 0.5 : 0;
   const beforeRut = laborBeforeRut + nonRut;
@@ -224,21 +228,25 @@ function priceWithRut(input: PricingEstimateInput, laborBeforeRut: number, nonRu
     rutEligibleLaborBeforeRut,
     nonRutAmount: nonRut,
     rutDeduction,
+    dateSurchargePercent,
   };
 }
 
 export function estimatePrice(input: PricingEstimateInput): PricingEstimate {
+  const dateSurchargePercent = bookingDateSurcharge(input.date ?? "");
+  const baseInput: PricingEstimateInput = dateSurchargePercent ? { ...input, weekend: "Nej" } : input;
   const selectedAddOns = input.service === "Kontorsstädning" ? [] : input.service === "Fönsterputs" ? input.selectedAddOns.filter((item) => item !== "Fönsterputs") : input.selectedAddOns;
   const addOnsBeforeRut = selectedAddOns.reduce((sum, item) => sum + addOnBeforeRutPrice(item), 0);
   const complexity = conditionMultiplier(input.condition);
-  const access = accessMultiplier(input);
-  const displayHours = workloadHours(input, selectedAddOns);
+  const access = accessMultiplier(baseInput);
+  const displayHours = workloadHours(baseInput, selectedAddOns);
+  const risk = riskLevel(input, dateSurchargePercent);
   const factors = [
     `Skick: ${input.condition}`,
     input.floor > 0 ? `Våning: ${input.floor}${input.elevator === "Ja" ? " med hiss" : " utan hiss"}` : "",
     input.parking === "Nej" ? "Parkering saknas" : "",
     input.shortNotice === "Ja" ? "Kort varsel" : "",
-    input.weekend === "Ja" ? "Helg/kväll" : "",
+    baseInput.weekend === "Ja" ? "Helg/kväll" : "",
     selectedAddOns.length ? `Tillval: ${selectedAddOns.join(", ")}` : ""
   ].filter(Boolean);
 
@@ -248,8 +256,8 @@ export function estimatePrice(input: PricingEstimateInput): PricingEstimate {
     const hourlyBeforeRut = input.frequency === "Engång" ? 590 : 520;
     const subtotal = priceHours * hourlyBeforeRut * (1 - frequencyDiscount(input.frequency)) + addOnsBeforeRut;
     const calculatedBeforeRut = Math.max(input.frequency === "Engång" ? 1180 : 1040, subtotal * access);
-    const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours));
-    return { title: "Uppskattat pris för hemstädning", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: riskLevel(input), factors, note: "Prisindikation baserad på yta, badrum, rum, skick, åtkomst, frekvens och tillval. Slutligt pris bekräftas innan förfrågan blir bindande." };
+    const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours), dateSurchargePercent);
+    return { title: "Uppskattat pris för hemstädning", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: risk, factors, note: "Prisindikation baserad på yta, badrum, rum, skick, åtkomst, frekvens och tillval. Slutligt pris bekräftas innan förfrågan blir bindande." };
   }
 
   if (input.service === "Flyttstädning") {
@@ -257,32 +265,32 @@ export function estimatePrice(input: PricingEstimateInput): PricingEstimate {
     const bathroomAddonBeforeRut = Math.max(0, input.bathrooms - 1) * 400;
     const furnishedFactor = input.furnished === "Möblerad" ? 1.2 : 1;
     const calculatedBeforeRut = Math.max(2900, (input.sqm * perSqm + bathroomAddonBeforeRut + addOnsBeforeRut) * complexity * furnishedFactor * access);
-    const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours));
-    return { title: "Uppskattat pris för flyttstädning", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: riskLevel(input), factors: [...factors, input.furnished], note: "Flyttstädning påverkas starkt av skick, om bostaden är tömd, fönster, balkong och åtkomst. Större eller mycket smutsiga objekt bör alltid kontrolleras manuellt." };
+    const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours), dateSurchargePercent);
+    return { title: "Uppskattat pris för flyttstädning", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: risk, factors: [...factors, input.furnished], note: "Flyttstädning påverkas starkt av skick, om bostaden är tömd, fönster, balkong och åtkomst. Större eller mycket smutsiga objekt bör alltid kontrolleras manuellt." };
   }
 
   if (input.service === "Storstädning") {
     const petHours = input.pets === "Ja" ? 0.35 : 0;
     const priceHours = Math.max(3, input.sqm / 27 + Math.max(0, input.bathrooms - 1) * 0.45 + petHours) * complexity;
     const calculatedBeforeRut = Math.max(1770, (priceHours * 590 + addOnsBeforeRut) * access);
-    const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours));
-    return { title: "Uppskattat pris för storstädning", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: riskLevel(input), factors, note: "Storstädning räknas med högre tidsåtgång än återkommande hemstädning eftersom bostadens skick påverkar mer." };
+    const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours), dateSurchargePercent);
+    return { title: "Uppskattat pris för storstädning", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: risk, factors, note: "Storstädning räknas med högre tidsåtgång än återkommande hemstädning eftersom bostadens skick påverkar mer." };
   }
 
   if (input.service === "Kontorsstädning") {
     const visitsPerMonth = Math.max(1, input.officeVisits) * 4.33;
     const kitchenHours = input.kitchen === "Ja" ? 0.25 : 0;
     const hoursPerVisit = Math.max(1.5, input.sqm / 60 + Math.max(0, input.officeToilets) * 0.2 + kitchenHours + (input.access === "Svår åtkomst" ? 0.15 : 0));
-    const hourly = input.weekend === "Ja" ? 560 : 520;
+    const hourly = baseInput.weekend === "Ja" ? 560 : 520;
     const monthly = Math.max(1500, hoursPerVisit * visitsPerMonth * hourly);
-    const price = priceWithRut(input, monthly);
-    return { title: "Prisindikation för kontorsstädning", ...price, hours: hoursPerVisit, monthly: true, addOnsBeforeRut: 0, riskLevel: riskLevel(input), factors: [...factors, `${input.officeVisits} besök/vecka`, `${input.officeToilets} toaletter`, input.kitchen === "Ja" ? "Kök/pentry" : ""].filter(Boolean), note: "Kontorsstädning visas som månadsindikation exklusive RUT. Slutlig offert bör bekräftas efter access, larm, nyckelhantering och städomfattning." };
+    const price = priceWithRut(input, monthly, dateSurchargePercent);
+    return { title: "Prisindikation för kontorsstädning", ...price, hours: hoursPerVisit, monthly: true, addOnsBeforeRut: 0, riskLevel: risk, factors: [...factors, `${input.officeVisits} besök/vecka`, `${input.officeToilets} toaletter`, input.kitchen === "Ja" ? "Kök/pentry" : ""].filter(Boolean), note: "Kontorsstädning visas som månadsindikation exklusive RUT. Slutlig offert bör bekräftas efter access, larm, nyckelhantering och städomfattning." };
   }
 
   const sideFactor = input.windowSide === "Båda sidor" ? 1 : 0.65;
   const balconyExtra = input.balconyGlass === "Stor" ? 1200 : input.balconyGlass === "Liten" ? 700 : 0;
   const windowBase = input.windows * 85 * sideFactor + balconyExtra;
   const calculatedBeforeRut = Math.max(1390, (windowBase + addOnsBeforeRut) * access);
-  const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours));
-  return { title: "Uppskattat pris för fönsterputs", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: riskLevel(input), factors: [...factors, `${input.windows} fönster`, input.windowSide, input.balconyGlass !== "Nej" ? `Inglasad balkong: ${input.balconyGlass}` : ""].filter(Boolean), note: "Fönsterputs beräknas främst på antal fönster, sida/sidor, balkongglas och åtkomst. Höga våningar eller svår åtkomst kräver manuell kontroll." };
+  const price = priceWithRut(input, applyWorkloadPriceFloor(input, calculatedBeforeRut, displayHours), dateSurchargePercent);
+  return { title: "Uppskattat pris för fönsterputs", ...price, hours: displayHours, addOnsBeforeRut, riskLevel: risk, factors: [...factors, `${input.windows} fönster`, input.windowSide, input.balconyGlass !== "Nej" ? `Inglasad balkong: ${input.balconyGlass}` : ""].filter(Boolean), note: "Fönsterputs beräknas främst på antal fönster, sida/sidor, balkongglas och åtkomst. Höga våningar eller svår åtkomst kräver manuell kontroll." };
 }

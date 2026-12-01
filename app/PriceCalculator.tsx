@@ -140,6 +140,7 @@ function buildRequestHref(values: {
   access: Access;
   shortNotice: YesNo;
   weekend: YesNo;
+  date: string;
   windowSide: WindowSide;
   balconyGlass: BalconyGlass;
   rutRequested: boolean;
@@ -170,6 +171,7 @@ function buildRequestHref(values: {
   params.set("access", values.access);
   params.set("shortNotice", values.shortNotice);
   params.set("weekend", values.weekend);
+  if (values.date) params.set("date", values.date);
   params.set("windowSide", values.windowSide);
   params.set("balconyGlass", values.balconyGlass);
   params.set("rut", values.rutRequested ? "Ja" : "Nej");
@@ -205,6 +207,8 @@ const ui = {
     officeToilets: "Antal toaletter",
     kitchen: "Kök/pentry",
     weekend: "Helg/kväll",
+    date: "Önskat datum (valfritt)",
+    dateSurcharge: "Tillägg för valt datum",
     addOns: "Tillval",
     showRut: "Visa pris med RUT-avdrag",
     rutHelp: "Gäller endast om kunden uppfyller Skatteverkets villkor.",
@@ -255,6 +259,8 @@ const ui = {
     officeToilets: "Number of toilets",
     kitchen: "Kitchen/pantry",
     weekend: "Weekend/evening",
+    date: "Preferred date (optional)",
+    dateSurcharge: "Surcharge for selected date",
     addOns: "Add-ons",
     showRut: "Show price with RUT deduction",
     rutHelp: "Only applies when the customer fulfils the RUT conditions.",
@@ -303,6 +309,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   const [access, setAccess] = useState<Access>("Normal");
   const [shortNotice, setShortNotice] = useState<YesNo>("Nej");
   const [weekend, setWeekend] = useState<YesNo>("Nej");
+  const [date, setDate] = useState("");
   const [windowSide, setWindowSide] = useState<WindowSide>("Båda sidor");
   const [balconyGlass, setBalconyGlass] = useState<BalconyGlass>("Nej");
   const [kitchen, setKitchen] = useState<YesNo>("Ja");
@@ -325,7 +332,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
     && (showOfficeFields ? isInRange(officeVisits, 1) && isInRange(officeToilets, 0) : isInRange(rooms, 1, 20) && isInRange(bathrooms, 1, 10))
     && (!showWindowFields || isInRange(windows, 1))
     && (showOfficeFields || !floor || isInRange(floor, 0, 60));
-  const result = useMemo(() => estimatePrice({ service, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
+  const result = useMemo(() => estimatePrice({ service, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
 
   function setSelectedService(nextService: Service) {
     setService(nextService);
@@ -347,10 +354,11 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
 
   const title = locale === "en" ? englishTitle(result.title) : result.title;
   const note = locale === "en" ? englishNote(result.note) : result.note;
-  const factors = locale === "en" ? result.factors.map(englishFactor) : result.factors;
+  const factors = locale === "en" ? result.factors.map(englishFactor) : [...result.factors];
+  if (result.dateSurchargePercent > 0) factors.push(`${t.dateSurcharge} +${result.dateSurchargePercent} %`);
   const customerTypeLabel = optionLabel(customerTypeOptions.find((item) => item.value === customerType) || customerTypeOptions[0], locale);
   const hoursValue = result.hours ? locale === "en" ? result.hours.toFixed(1) : result.hours.toFixed(1).replace(".", ",") : "";
-  const requestHref = buildRequestHref({ locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
+  const requestHref = buildRequestHref({ locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
   const missingDetails = locale === "en"
     ? "Enter a size from 10 to 500 m² and fill in the other details for your service to see an estimate."
     : "Ange en storlek på 10–500 kvm och fyll i övriga uppgifter för tjänsten för att se en prisindikation.";
@@ -370,6 +378,10 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
         {showWindowFields && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.windows} value={windows} onChange={setWindows} /><OptionSelect label={t.windowSide} value={windowSide} options={windowSideOptions} locale={locale} onChange={(value) => setWindowSide(value as WindowSide)} /><OptionSelect label={t.balconyGlass} value={balconyGlass} options={balconyGlassOptions} locale={locale} onChange={(value) => setBalconyGlass(value as BalconyGlass)} /></div>}
         {showOfficeFields && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.officeVisits} value={officeVisits} onChange={setOfficeVisits} /><NumberField label={t.officeToilets} value={officeToilets} onChange={setOfficeToilets} /><OptionSelect label={t.kitchen} value={kitchen} options={yesNoOptions} locale={locale} onChange={(value) => setKitchen(value as YesNo)} /></div>}
         <OptionSelect label={t.weekend} value={weekend} options={yesNoOptions} locale={locale} onChange={(value) => setWeekend(value as YesNo)} />
+        <label className="block">
+          <span className="mb-2 block text-sm font-bold">{t.date}</span>
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-full rounded-2xl border border-porcelain/15 bg-night px-4 py-4 text-porcelain outline-none transition focus:border-gold [color-scheme:dark]" />
+        </label>
         {showAddOns && <div><p className="mb-2 text-sm font-bold">{t.addOns}</p><div className="grid gap-2 sm:grid-cols-2">{visibleAddOns.map((item) => <button type="button" key={item.value} onClick={() => toggleAddOn(item.value)} className={`rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedAddOns.includes(item.value) ? "border-gold bg-gold text-night" : "border-porcelain/15 bg-porcelain/[.06] text-porcelain"}`}>{optionLabel(item, locale)}</button>)}</div></div>}
         {rutEligible ? <label className="flex items-start gap-3 rounded-2xl border border-gold/15 bg-gold/[.08] p-4 text-sm font-bold"><input type="checkbox" checked={rutRequested} onChange={(event) => setRutRequested(event.target.checked)} className="mt-1 h-5 w-5" /><span>{t.showRut}<br /><span className="font-normal text-porcelain/65">{t.rutHelp}</span></span></label> : <p className="rounded-2xl border border-porcelain/12 bg-porcelain/[.06] p-4 text-sm font-bold text-porcelain/72">{t.noRut}</p>}
       </div>
