@@ -5,11 +5,9 @@ import { useEffect } from "react";
 const replacements: Array<[string, string]> = [
   ["Pris direkt & enkel bokning", "Prisindikation & bokningsförfrågan"],
   ["Boka städning", "Skicka förfrågan"],
-  ["Boka", "Förfrågan"],
   ["boka enkelt", "skicka en bokningsförfrågan"],
   ["Logga in och boka", "Logga in och skicka förfrågan"],
   ["Fyra steg. En tydlig bokning.", "Fyra steg. En tydlig bokningsförfrågan."],
-  ["Bokning", "Bokningsförfrågan"],
   ["Logga in för att boka och spara förfrågan på din profil.", "Logga in för att skicka och spara förfrågan på din profil."],
   ["Bokningsdetaljer", "Förfrågningsdetaljer"],
   ["Bokningsutkast", "Förfrågningsutkast"],
@@ -24,7 +22,7 @@ function replaceCopy(text: string) {
 
 export default function SwedishBookingCopyFix() {
   useEffect(() => {
-    if (window.location.pathname === "/en" || window.location.pathname.startsWith("/en/")) return;
+    if (window.location.pathname === "/en" || window.location.pathname.startsWith("/en/") || window.location.pathname.startsWith("/admin") || window.location.pathname.startsWith("/cleaner")) return;
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];

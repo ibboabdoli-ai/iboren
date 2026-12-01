@@ -42,14 +42,14 @@ async function verifyStaff(request: Request) {
   const user = data.user;
   const email = user?.email?.toLowerCase() || "";
   if (error || !user || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", user.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
   const roleRow = (roleRows || [])[0];
   if (!roleRow?.active || !isStaffRole(roleRow.role)) return { ok: false as const, status: 403, message: "Staff access required." };
-  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, name, phone, role, active").eq("email", email).maybeSingle<EmployeeRow>();
+  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, name, phone, role, active").eq("user_id", user.id).maybeSingle<EmployeeRow>();
   if (employeeError) return { ok: false as const, status: 500, message: employeeError.message };
   if (employee?.id) return { ok: true as const, supabase, user, email, role: roleRow.role as StaffRole, employee };
-  const { data: createdEmployee, error: createError } = await supabase.from("employees").insert({ email, name: metadataName(user), role: roleRow.role, active: true, has_car: false, max_hours_per_day: 8 }).select("id, email, name, phone, role, active").single<EmployeeRow>();
+  const { data: createdEmployee, error: createError } = await supabase.from("employees").insert({ user_id: user.id, email, name: metadataName(user), role: roleRow.role, active: true, has_car: false, max_hours_per_day: 8 }).select("id, email, name, phone, role, active").single<EmployeeRow>();
   if (createError) return { ok: false as const, status: 500, message: createError.message };
   return { ok: true as const, supabase, user, email, role: roleRow.role as StaffRole, employee: createdEmployee };
 }

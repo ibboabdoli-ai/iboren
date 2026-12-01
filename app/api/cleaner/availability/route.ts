@@ -86,7 +86,7 @@ async function verifyStaff(request: Request) {
   const { data: roleRows, error: roleError } = await supabase
     .from("user_roles")
     .select("role, active")
-    .eq("email", email)
+    .eq("user_id", user.id)
     .limit(1);
 
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
@@ -97,7 +97,7 @@ async function verifyStaff(request: Request) {
   const { data: employee, error: employeeError } = await supabase
     .from("employees")
     .select("id, email, name, role, active")
-    .eq("email", email)
+    .eq("user_id", user.id)
     .maybeSingle<EmployeeRow>();
 
   if (employeeError) return { ok: false as const, status: 500, message: employeeError.message };
@@ -110,6 +110,7 @@ async function verifyStaff(request: Request) {
   const { data: createdEmployee, error: createError } = await supabase
     .from("employees")
     .insert({
+      user_id: user.id,
       email,
       name: metadataName(user),
       role: roleRow.role,

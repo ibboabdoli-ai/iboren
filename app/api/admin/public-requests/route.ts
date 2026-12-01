@@ -1,3 +1,4 @@
+import { isActiveAdmin } from "@/app/lib/serverRole";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -31,13 +32,6 @@ type AdminPublicRequest = {
   updated_at: string | null;
 };
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -56,7 +50,7 @@ async function verifyAdmin(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase();
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  if (!getAdminEmails().includes(email)) return { ok: false as const, status: 403, message: "Admin access required." };
+  if (!(await isActiveAdmin(supabase, data.user?.id || ""))) return { ok: false as const, status: 403, message: "Admin access required." };
 
   return { ok: true as const, supabase, user: data.user };
 }

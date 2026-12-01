@@ -3,10 +3,6 @@ import { getReviewAdminClient } from "../../../lib/reviews";
 
 export const runtime = "nodejs";
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
-}
-
 async function verifyAdmin(request: Request) {
   const supabase = getReviewAdminClient();
   if (!supabase) return { ok: false as const, status: 500, message: "Adminmiljön är inte korrekt konfigurerad." };
@@ -15,10 +11,10 @@ async function verifyAdmin(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase();
   if (error || !email) return { ok: false as const, status: 401, message: "Sessionen är inte giltig." };
-  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").or(`user_id.eq.${data.user.id},email.ilike.${email}`).limit(2);
+  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user.id).limit(2);
   if (roleError) return { ok: false as const, status: 500, message: "Kunde inte kontrollera adminåtkomst." };
   const isAdminByRole = Boolean((roles || []).find((row) => row.active && row.role === "admin"));
-  if (!getAdminEmails().includes(email) && !isAdminByRole) return { ok: false as const, status: 403, message: "Adminåtkomst krävs." };
+  if (!isAdminByRole) return { ok: false as const, status: 403, message: "Adminåtkomst krävs." };
   return { ok: true as const, supabase };
 }
 

@@ -32,10 +32,6 @@ function getAdminClient() {
   return createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
-}
-
 function cleanText(value: unknown, max = 3000) {
   return String(value ?? "").replace(/[<>]/g, "").trim().slice(0, max);
 }
@@ -106,12 +102,12 @@ async function verifyAdmin(request: Request) {
   const email = data.user?.email?.toLowerCase();
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
 
-  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
 
   const isAdminByRole = Boolean((roles || []).find((row) => row.active && row.role === "admin"));
-  const isAdminByEnv = getAdminEmails().includes(email);
-  if (!isAdminByRole && !isAdminByEnv) return { ok: false as const, status: 403, message: "Admin access required." };
+
+  if (!isAdminByRole) return { ok: false as const, status: 403, message: "Admin access required." };
   return { ok: true as const, supabase };
 }
 

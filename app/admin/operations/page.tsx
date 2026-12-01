@@ -5,8 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
 import { getBookingWorkflow, getWorkflowStats, type AdminWorkflowBooking, type PriorityLabel } from "../adminWorkflow";
 
-const adminEmails = ["ibbo.abdoli@gmail.com"];
-
 type AdminPublicRequest = {
   id: string;
   external_id: string;
@@ -97,11 +95,10 @@ export default function AdminOperationsPage() {
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [publicRequestsLoading, setPublicRequestsLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [bookings, setBookings] = useState<AdminWorkflowBooking[]>([]);
   const [publicRequests, setPublicRequests] = useState<AdminPublicRequest[]>([]);
   const [message, setMessage] = useState("");
-
-  const isAdmin = Boolean(user?.email && adminEmails.includes(user.email.toLowerCase()));
 
   const rows = useMemo(() => bookings.map((booking) => ({ booking, workflow: getBookingWorkflow(booking) })), [bookings]);
   const bookingStats = useMemo(() => getWorkflowStats(bookings), [bookings]);
@@ -170,6 +167,16 @@ export default function AdminOperationsPage() {
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       setUser(data.user ?? null);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (token) {
+        try {
+          const response = await fetch("/api/me/role", { headers: { Authorization: `Bearer ${token}` } });
+          const roleData = response.ok ? await response.json() : null;
+          if (!cancelled) setIsAdmin(roleData?.role === "admin" && roleData?.active === true);
+        } catch { /* Keep access closed when the role check fails. */ }
+      }
+      if (cancelled) return;
       setLoading(false);
     }
     void init();

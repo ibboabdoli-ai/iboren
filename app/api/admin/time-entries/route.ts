@@ -1,3 +1,4 @@
+import { isActiveAdmin } from "@/app/lib/serverRole";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -37,10 +38,6 @@ type PatchBody = {
   travel_minutes?: unknown;
   mileage_km?: unknown;
 };
-
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
-}
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -82,7 +79,7 @@ async function verifyAdmin(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase() || "";
   if (error || !data.user || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  if (!getAdminEmails().includes(email)) return { ok: false as const, status: 403, message: "Admin access required." };
+  if (!(await isActiveAdmin(supabase, data.user?.id || ""))) return { ok: false as const, status: 403, message: "Admin access required." };
   return { ok: true as const, supabase, user: data.user, email };
 }
 
@@ -128,6 +125,7 @@ export async function PATCH(request: Request) {
   const status = validStatus(body?.status);
   if (!id) return NextResponse.json({ ok: false, message: "id is required." }, { status: 400 });
   if (!status) return NextResponse.json({ ok: false, message: "status must be submitted, approved, rejected or paid." }, { status: 400 });
+  if (status === "paid") return NextResponse.json({ ok: false, message: "Use the payroll payment action to mark approved reports as paid." }, { status: 400 });
 
   const workedMinutes = intValue(body?.worked_minutes, 0);
   const breakMinutes = intValue(body?.break_minutes, 0);
@@ -154,13 +152,15 @@ export async function PATCH(request: Request) {
     .from("time_entries")
     .update(update)
     .eq("id", id)
+    .neq("status", "paid")
     .select("id, booking_id, assignment_id, employee_id, work_date, break_minutes, worked_minutes, travel_minutes, mileage_km, status, cleaner_note, admin_note, approved_by, approved_at, created_at, updated_at")
-    .single<TimeEntryRow>();
+    .maybeSingle<TimeEntryRow>();
 
   if (error) {
     if (migrationMissing(error)) return NextResponse.json({ ok: false, needsMigration: true, message: "Run Step 25A SQL in Supabase first." }, { status: 500 });
     return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
   }
+  if (!data) return NextResponse.json({ ok: false, message: "Paid reports cannot be changed here." }, { status: 409 });
 
   return NextResponse.json({ ok: true, entry: data });
 }

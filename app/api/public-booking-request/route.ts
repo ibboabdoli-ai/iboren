@@ -310,7 +310,6 @@ async function sendBookingEmails(params: { payload: NormalizedPublicBooking; id:
 
   if (!emailConfig.configured) {
     console.warn("IBOREN_PUBLIC_REQUEST_EMAIL_NOT_CONFIGURED", { requestId: params.id, bookingNumber: params.bookingNumber, hasApiKey: Boolean(emailConfig.apiKey), hasFromEmail: Boolean(emailConfig.fromEmail) });
-    if (process.env.NODE_ENV !== "production") console.info("IBOREN_PUBLIC_BOOKING_REQUEST", adminText);
     return { adminSent: false, customerSent: false, configured: false };
   }
 
