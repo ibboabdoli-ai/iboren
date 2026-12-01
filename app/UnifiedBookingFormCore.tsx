@@ -42,7 +42,6 @@ const copy = {
     loggedInAs: "Inloggad som",
     profileLink: "Gå till min profil",
     review: "Din förfrågan granskas manuellt innan den blir en bokning.",
-    loggedInReview: "Din förfrågan sparas på din profil. Iboren bekräftar alltid tid och pris innan förfrågan blir bindande.",
     langLabel: "EN",
     langHref: "/en/boka-utan-konto",
     section: "Steg 1 / Förfrågan",
@@ -111,7 +110,6 @@ const copy = {
     loggedInAs: "Logged in as",
     profileLink: "Go to my profile",
     review: "Your request is reviewed manually before it becomes a booking.",
-    loggedInReview: "Your request is saved to your profile. Iboren always confirms time and price before the request becomes binding.",
     langLabel: "SV",
     langHref: "/boka-utan-konto",
     section: "Step 1 / Request",
@@ -566,7 +564,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
           <p className="mt-5 max-w-3xl rounded-2xl border border-gold/25 bg-gold/10 px-4 py-3 text-sm font-bold text-gold">{t.binding}</p>
           <div className="mt-5 grid gap-2 text-sm text-porcelain/65">
             {isLoggedIn ? <p>{t.loggedInAs} <b className="text-porcelain">{accountEmail}</b>. <Link href={language === "sv" ? "/profile" : "/en/profile"} className="font-bold text-gold underline">{t.profileLink}</Link>.</p> : <p>{t.login} <Link href={language === "sv" ? "/login" : "/en/login"} className="font-bold text-gold underline">{t.loginLink}</Link>.</p>}
-            <p>{isLoggedIn ? t.loggedInReview : t.review}</p>
+            <p>{t.review}</p>
           </div>
         </section>
 
