@@ -120,6 +120,7 @@ function englishFactor(factor: string) {
 function buildRequestHref(values: {
   locale: BookingPricingLocale;
   service: Service;
+  area?: string;
   customerType: CustomerType;
   sqm: string;
   rooms: string;
@@ -147,6 +148,7 @@ function buildRequestHref(values: {
   const params = new URLSearchParams();
   params.set("estimate", "1");
   params.set("service", values.service);
+  if (values.area) params.set("area", values.area);
   params.set("customerType", values.customerType);
   params.set("size", values.sqm);
   params.set("rooms", values.rooms);
@@ -278,10 +280,12 @@ const ui = {
   }
 } as const;
 
-export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPricingLocale }) {
+type Props = { locale?: BookingPricingLocale; initialService?: Service; area?: string };
+
+export default function PriceCalculator({ locale = "sv", initialService = "Hemstädning", area }: Props) {
   const t = ui[locale];
-  const [service, setService] = useState<Service>("Hemstädning");
-  const [customerType, setCustomerType] = useState<CustomerType>("Privatperson");
+  const [service, setService] = useState<Service>(initialService);
+  const [customerType, setCustomerType] = useState<CustomerType>(serviceAllowsRut(initialService) ? "Privatperson" : "Företag");
   const [sqm, setSqm] = useState("");
   const [rooms, setRooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
@@ -302,7 +306,7 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
   const [windowSide, setWindowSide] = useState<WindowSide>("Båda sidor");
   const [balconyGlass, setBalconyGlass] = useState<BalconyGlass>("Nej");
   const [kitchen, setKitchen] = useState<YesNo>("Ja");
-  const [rutRequested, setRutRequested] = useState(true);
+  const [rutRequested, setRutRequested] = useState(serviceAllowsRut(initialService));
   const [selectedAddOns, setSelectedAddOns] = useState<AddOn[]>([]);
 
   const rutEligible = customerType === "Privatperson" && serviceAllowsRut(service);
@@ -346,15 +350,16 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
   const factors = locale === "en" ? result.factors.map(englishFactor) : result.factors;
   const customerTypeLabel = optionLabel(customerTypeOptions.find((item) => item.value === customerType) || customerTypeOptions[0], locale);
   const hoursValue = result.hours ? locale === "en" ? result.hours.toFixed(1) : result.hours.toFixed(1).replace(".", ",") : "";
-  const requestHref = buildRequestHref({ locale, service, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
+  const requestHref = buildRequestHref({ locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
   const missingDetails = locale === "en"
     ? "Enter a size from 10 to 500 m² and fill in the other details for your service to see an estimate."
     : "Ange en storlek på 10–500 kvm och fyll i övriga uppgifter för tjänsten för att se en prisindikation.";
 
   return (
-    <section className="rounded-[2rem] border border-gold/20 bg-[#151815] p-6 text-porcelain shadow-[0_28px_90px_rgba(0,0,0,.28)] md:p-8" id={t.id}>
+    <section className="scroll-mt-24 rounded-[2rem] border border-gold/20 bg-[#151815] p-6 text-porcelain shadow-[0_28px_90px_rgba(0,0,0,.28)] md:p-8" id={t.id}>
       <div className="mb-7 flex items-center justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-[.28em] text-gold">{t.eyebrow}</p><h2 className="display mt-2 text-4xl font-bold text-porcelain">{t.heading}</h2><p className="mt-2 text-sm leading-6 text-porcelain/65">{t.intro}</p></div><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gold text-night"><Calculator /></div></div>
       <div className="grid gap-4">
+        {area && <p className="text-sm font-bold text-gold">{locale === "en" ? "Area" : "Område"}: {area}</p>}
         <OptionSelect label={t.service} value={service} options={serviceOptions} locale={locale} onChange={(value) => setSelectedService(value as Service)} />
         <OptionButtons label={t.customerType} options={customerTypeOptions} value={customerType} locale={locale} onChange={(value) => setSelectedCustomerType(value as CustomerType)} />
         <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.size} value={sqm} onChange={setSqm} />{!showOfficeFields && <NumberField label={t.rooms} value={rooms} onChange={setRooms} />}{!showOfficeFields && <NumberField label={t.bathrooms} value={bathrooms} onChange={setBathrooms} />}</div>

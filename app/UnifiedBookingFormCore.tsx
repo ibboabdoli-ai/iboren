@@ -276,6 +276,8 @@ function applyEstimateQueryToDraft(current: Draft, language: Lang): Draft {
 
   const value = (key: string) => params.get(key)?.trim() || "";
   let next: Draft = { ...current };
+  const { area } = readQuoteContext(params, language);
+  if (area) next.area = area;
 
   const service = translateEstimateValue(value("service"), language);
   const customerType = translateEstimateValue(value("customerType"), language);

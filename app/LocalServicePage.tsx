@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import FaqStructuredData from "./FaqStructuredData";
-import { quoteRequestHref } from "./lib/quoteRequest";
+import { quotePriceHref, quoteRequestHref } from "./lib/quoteRequest";
 
 type FaqItem = { q: string; a: string };
 
@@ -26,7 +26,9 @@ function JsonLd({ data }: { data: Record<string, unknown> }) {
 
 export default function LocalServicePage(props: LocalServicePageProps) {
   const isOfficeCleaning = props.service === "Kontorsstädning";
-  const requestHref = quoteRequestHref("sv", { service: props.service, area: props.city });
+  const context = { service: props.service, area: props.city };
+  const requestHref = quoteRequestHref("sv", context);
+  const priceHref = quotePriceHref("sv", context);
   const serviceSchema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -62,10 +64,10 @@ export default function LocalServicePage(props: LocalServicePageProps) {
           <div>
             <Link href="/" className="iboren-gold-accent mb-10 inline-flex text-sm font-bold">← Tillbaka</Link>
             <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">{props.eyebrow}</p>
-            <h1 className="display mt-4 text-6xl font-bold leading-[.88] text-porcelain md:text-8xl">{props.title}</h1>
+            <h1 className="display mt-4 [overflow-wrap:anywhere] text-[clamp(2.35rem,10vw,3.75rem)] font-bold leading-[.9] text-porcelain md:text-8xl">{props.title}</h1>
             <p className="iboren-text-muted-dark mt-7 max-w-2xl text-lg leading-8 md:text-xl">{props.intro}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/priser#pris-kalkylator" className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
+              <Link href={priceHref} className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
               <Link href={requestHref} className="btn-secondary">Skicka förfrågan</Link>
             </div>
           </div>
@@ -119,7 +121,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
             <h2 className="display text-4xl font-bold">Redo att skicka förfrågan?</h2>
             <p className="mt-3 text-porcelain/70">Beräkna pris eller gå direkt till bokningsformuläret.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link href="/priser#pris-kalkylator" className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Få pris direkt</Link>
+              <Link href={priceHref} className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Få pris direkt</Link>
               <Link href={requestHref} className="inline-flex rounded-full border border-gold/40 px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-gold">Skicka förfrågan</Link>
             </div>
           </div>
