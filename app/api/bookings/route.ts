@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient, User } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
 import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
+import { buildSubmittedBookingNotes } from "../../lib/bookingFormModel";
 import { publicRequestSnapshotLines } from "../../lib/publicRequestEmailSnapshot";
 import { brandedTextEmail } from "../../lib/email/html";
 
@@ -37,6 +38,7 @@ type BookingPayload = {
   customerPhone?: string;
   customer_phone?: string;
   notes?: string;
+  bookingDetails?: unknown;
   customerType?: string;
   rutRequested?: boolean | string;
   language?: string;
@@ -236,8 +238,9 @@ function buildVisitDates(startDate: string, frequency: string) {
   return dates;
 }
 
-function withVisitDate(payload: NormalizedBookingPayload, date: string, visitIndex: number, visitCount: number) {
-  const recurringText = visitCount > 1 ? [payload.notes || "", "", "--- Recurring visit ---", `Visit: ${visitIndex + 1} of ${visitCount}`, `Original start date: ${payload.date}`, `Frequency: ${payload.frequency}`].join("\n").trim() : payload.notes;
+function withVisitDate(payload: NormalizedBookingPayload, date: string, visitIndex: number, visitCount: number, details: unknown, language: Language) {
+  const notes = date === payload.date ? payload.notes : buildSubmittedBookingNotes({ ...payload, date }, details, language);
+  const recurringText = visitCount > 1 ? [notes, "", "--- Recurring visit ---", `Visit: ${visitIndex + 1} of ${visitCount}`, `Original start date: ${payload.date}`, `Frequency: ${payload.frequency}`].join("\n").trim() : notes;
   return { ...payload, date, notes: recurringText };
 }
 
@@ -356,11 +359,14 @@ async function saveBooking(payload: NormalizedBookingPayload, auth: AuthContext,
   return { id: data.id, bookingNumber: data.booking_number || bookingNumber, duplicate: false, date: payload.date };
 }
 
-async function saveRecurringBookings(payload: NormalizedBookingPayload, auth: AuthContext, language: Language) {
+async function saveRecurringBookings(payload: NormalizedBookingPayload, auth: AuthContext, language: Language, details: unknown) {
   const dates = buildVisitDates(payload.date, payload.frequency);
   const results: SaveBookingResult[] = [];
   try {
-    for (let index = 0; index < dates.length; index += 1) results.push(await saveBooking(withVisitDate(payload, dates[index], index, dates.length), auth, language));
+    for (let index = 0; index < dates.length; index += 1) {
+      const visit = withVisitDate(payload, dates[index], index, dates.length, details, language);
+      results.push(await saveBooking(visit, auth, language));
+    }
   } catch (error) {
     const createdIds = results.filter((result) => !result.duplicate).map((result) => result.id);
     const adminClient = getAdminClient();
@@ -402,6 +408,7 @@ export async function POST(request: Request) {
     const service = firstFilled(json.service);
     const payload: NormalizedBookingPayload = { service, area: firstFilled(json.area), address: firstFilled(json.address), size: firstFilled(json.size, json.sizeSqm, json.size_sqm), frequency: firstFilled(json.frequency) || "Engång", date: firstFilled(json.date, json.preferredDate, json.preferred_date), timeWindow: firstFilled(json.timeWindow, json.time, json.time_window) || "Flexibel", name: firstFilled(json.name, json.customerName, json.customer_name), email: firstFilled(json.email, json.customerEmail, json.customer_email), phone: firstFilled(json.phone, json.customerPhone, json.customer_phone), notes: firstFilled(json.notes), customerType, rutRequested: normalizeRutRequested(json.rutRequested, customerType, service) };
 
+    payload.notes = buildSubmittedBookingNotes(payload, json.bookingDetails, language);
     const missing = required.filter((key) => !payload[key]);
     if (missing.length) {
       const readableMissing = missing.map((key) => requiredLabels[key] || key).join(", ");
@@ -416,7 +423,7 @@ export async function POST(request: Request) {
     if (!/^\S+@\S+\.\S+$/.test(payload.email)) return NextResponse.json({ ok: false, message: "Invalid email address." }, { status: 400 });
     if (auth.user.email && payload.email.toLowerCase() !== auth.user.email.toLowerCase()) return NextResponse.json({ ok: false, message: language === "en" ? "The booking email must match your logged-in account." : "Bokningens e-post måste matcha ditt inloggade konto." }, { status: 403 });
 
-    const bookingSet = await saveRecurringBookings(payload, auth, language);
+    const bookingSet = await saveRecurringBookings(payload, auth, language, json.bookingDetails);
     if (!bookingSet.created.length && bookingSet.first?.duplicate) return NextResponse.json({ ok: false, duplicate: true, bookingId: bookingSet.first.id, bookingNumber: bookingSet.first.bookingNumber, message: language === "en" ? "This booking already exists. Change the date, time or details if you want to create a new booking." : "Den här bokningen finns redan. Ändra datum, tid eller uppgifter om du vill skapa en ny bokning." }, { status: 409 });
 
     const recurring = { total: bookingSet.results.length, dates: bookingSet.dates };

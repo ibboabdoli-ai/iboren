@@ -16,3 +16,41 @@ export function parseBookingDate(value: string) {
 export function isPastBookingDate(date: Date, now = new Date()) {
   return date.toISOString().slice(0, 10) < stockholmDateFormatter.format(now);
 }
+
+const fixedSwedishHolidays = new Set(["01-01", "01-06", "05-01", "06-06", "12-25", "12-26"]);
+const easterHolidayOffsets = new Set([-2, 0, 1, 39, 49]);
+const millisecondsPerDay = 86_400_000;
+
+function easterSunday(year: number) {
+  // Gregorian computus (Meeus/Jones/Butcher).
+  const lunarCycle = year % 19;
+  const century = Math.floor(year / 100);
+  const yearInCentury = year % 100;
+  const leapCenturies = Math.floor(century / 4);
+  const solarCorrection = Math.floor((century + 8) / 25);
+  const lunarCorrection = Math.floor((century - solarCorrection + 1) / 3);
+  const fullMoon = (19 * lunarCycle + century - leapCenturies - lunarCorrection + 15) % 30;
+  const weekday = (32 + 2 * (century % 4) + 2 * Math.floor(yearInCentury / 4) - fullMoon - yearInCentury % 4) % 7;
+  const correction = Math.floor((lunarCycle + 11 * fullMoon + 22 * weekday) / 451);
+  const dayIndex = fullMoon + weekday - 7 * correction + 114;
+  const date = new Date(0);
+  date.setUTCFullYear(year, Math.floor(dayIndex / 31) - 1, dayIndex % 31 + 1);
+  return date;
+}
+
+export function bookingDateSurcharge(value: string) {
+  const date = parseBookingDate(value);
+  if (!date) return 0;
+
+  const dayOfWeek = date.getUTCDay();
+  const monthDay = value.slice(5);
+  const daysFromEaster = (date.getTime() - easterSunday(date.getUTCFullYear()).getTime()) / millisecondsPerDay;
+  // Named public holidays follow Swedish law (1989:253). For pricing,
+  // ordinary Sundays have their own tier.
+  const isMidsummerDay = dayOfWeek === 6 && monthDay >= "06-20" && monthDay <= "06-26";
+  const isAllSaintsDay = dayOfWeek === 6 && monthDay >= "10-31" && monthDay <= "11-06";
+  if (fixedSwedishHolidays.has(monthDay) || easterHolidayOffsets.has(daysFromEaster) || isMidsummerDay || isAllSaintsDay) return 50;
+  if (dayOfWeek === 0) return 30;
+  if (dayOfWeek === 6) return 20;
+  return 0;
+}

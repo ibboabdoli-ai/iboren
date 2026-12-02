@@ -5,11 +5,13 @@ import Link from "next/link";
 import { LocateFixed } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import { formatSek } from "./lib/pricingCalculator";
+import { parseBookingDate } from "./lib/bookingDate";
 import { trackSiteEvent } from "./lib/analytics";
 import { readQuoteContext } from "./lib/quoteRequest";
 import {
   applyBookingServiceSideEffects,
   bookingFormVisibility,
+  bookingDetailsForSubmission,
   bookingFormSummaryLabels,
   buildBookingSummary,
   createBookingFormDraft,
@@ -303,6 +305,7 @@ function applyEstimateQueryToDraft(current: Draft, language: Lang): Draft {
   if (value("access")) next.access = translateEstimateValue(value("access"), language);
   if (value("shortNotice")) next.shortNotice = translateEstimateValue(value("shortNotice"), language);
   if (value("weekend")) next.weekend = translateEstimateValue(value("weekend"), language);
+  if (parseBookingDate(value("date"))) next.date = value("date");
   if (value("windowSide")) next.windowSide = translateEstimateValue(value("windowSide"), language);
   if (value("balconyGlass")) next.balconyGlass = translateEstimateValue(value("balconyGlass"), language);
   if (value("extras")) next.extras = splitEstimateExtras(value("extras"), language);
@@ -483,7 +486,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
       const response = await fetch(endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify({ service: draft.service, area: canonicalArea, address: draft.address, size: draft.size, frequency: draft.frequency, date: draft.date, timeWindow: draft.timeWindow, name: draft.name, email: isLoggedIn ? accountEmail || draft.email : draft.email, phone: draft.phone, notes: summary, customerType: draft.customerType, rutRequested: draft.rutRequested, language, website: draft.website })
+        body: JSON.stringify({ service: draft.service, area: canonicalArea, address: draft.address, size: draft.size, frequency: draft.frequency, date: draft.date, timeWindow: draft.timeWindow, name: draft.name, email: isLoggedIn ? accountEmail || draft.email : draft.email, phone: draft.phone, notes: summary, bookingDetails: bookingDetailsForSubmission(draft), customerType: draft.customerType, rutRequested: draft.rutRequested, language, website: draft.website })
       });
       const json = await response.json().catch(() => null) as { ok?: boolean; message?: string } | null;
       if (!response.ok || !json?.ok) throw new Error(json?.message || "Error");
@@ -538,6 +541,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                 <>
                   <p><b>{t.beforeRut}:</b> {formatSek(estimate.beforeRut)}</p>
                   <p><b>{t.afterRut}:</b> {formatSek(estimate.afterRut)}</p>
+                  {estimate.dateSurchargePercent > 0 && <p>{bookingFormSummaryLabels[language].dateSurcharge} (+{estimate.dateSurchargePercent} %)</p>}
                   <p><b>{t.timeEstimate}:</b> {timeEstimate}</p>
                   <p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p>
                   <p className="text-porcelain/55">{t.priceNote}</p>

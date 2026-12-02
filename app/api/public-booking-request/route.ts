@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
 import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
+import { buildSubmittedBookingNotes } from "../../lib/bookingFormModel";
 import { checkPersistentRateLimit, getClientIp } from "../../lib/rateLimit";
 import { buildPublicRequestAdminEmail, buildPublicRequestCustomerEmail, buildPublicRequestCustomerEmailHtml } from "../../lib/publicRequestEmailText";
 
@@ -41,6 +42,7 @@ type PublicBookingPayload = {
   customerPhone?: string;
   customer_phone?: string;
   notes?: string;
+  bookingDetails?: unknown;
   customerType?: string;
   rutRequested?: boolean | string;
   language?: string;
@@ -357,6 +359,7 @@ export async function POST(request: Request) {
     }
 
     const payload = normalizePayload(json);
+    payload.notes = buildSubmittedBookingNotes(payload, json.bookingDetails, language);
     const missing = required.filter((key) => !payload[key]);
     if (missing.length) {
       const readableMissing = missing.map((key) => requiredLabels[key] || key).join(", ");

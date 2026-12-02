@@ -91,6 +91,7 @@ export type BookingFormSummaryLabels = {
   balconyGlass: string;
   beforeRut: string;
   afterRut: string;
+  dateSurcharge: string;
   estimatedTime: string;
   yes: string;
   no: string;
@@ -128,6 +129,7 @@ export const bookingFormSummaryLabels: Record<BookingFormLanguage, BookingFormSu
     balconyGlass: "Inglasad balkong",
     beforeRut: "Före RUT",
     afterRut: "Efter RUT",
+    dateSurcharge: "Tillägg för valt datum",
     estimatedTime: "Uppskattad tid",
     yes: "Ja",
     no: "Nej",
@@ -163,6 +165,7 @@ export const bookingFormSummaryLabels: Record<BookingFormLanguage, BookingFormSu
     balconyGlass: "Balcony glass",
     beforeRut: "Before RUT",
     afterRut: "After RUT",
+    dateSurcharge: "Surcharge for selected date",
     estimatedTime: "Estimated time",
     yes: "Yes",
     no: "No",
@@ -291,6 +294,7 @@ export function buildBookingPricingInput(draft: BookingFormDraft): PricingEstima
     access: normalizeBookingAccess(draft.access),
     shortNotice: normalizePricingYesNo(draft.shortNotice),
     weekend: normalizePricingYesNo(draft.weekend),
+    date: draft.date,
     windowSide: normalizeBookingWindowSide(draft.windowSide),
     balconyGlass: normalizeBookingBalconyGlass(draft.balconyGlass),
     kitchen: normalizePricingYesNo(draft.kitchen),
@@ -346,6 +350,7 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
     language === "sv" ? "--- Prisindikation ---" : "--- Price indication ---",
     `${labels.beforeRut}: ${formatSek(estimate.beforeRut)}`,
     `${labels.afterRut}: ${formatSek(estimate.afterRut)}`,
+    estimate.dateSurchargePercent ? `${labels.dateSurcharge}: +${estimate.dateSurchargePercent} %` : "",
     `${labels.estimatedTime}: ${formatBookingHours(estimate.hours, language, estimate.monthly)}`,
     "",
     language === "sv" ? "--- Kundens önskemål ---" : "--- Customer notes ---",
@@ -353,6 +358,39 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
   ].filter((line) => line !== "");
 
   return { lines, text: lines.join("\n"), pricingInput, estimate };
+}
+
+const bookingDetailFields = [
+  "postalCode", "propertyType", "rooms", "bathrooms", "officeVisits", "officeToilets", "kitchen", "furnished",
+  "pets", "floor", "elevator", "parking", "condition", "access", "shortNotice", "weekend", "windows",
+  "windowSide", "balconyGlass"
+] as const satisfies readonly (keyof BookingFormDraft)[];
+
+export function bookingDetailsForSubmission(draft: BookingFormDraft) {
+  return {
+    ...Object.fromEntries(bookingDetailFields.map((field) => [field, draft[field]])),
+    extras: draft.extras,
+    notes: draft.notes
+  };
+}
+
+type SubmittedBooking = Pick<BookingFormDraft, "service" | "customerType" | "rutRequested" | "area" | "address" | "size" | "frequency" | "date" | "notes">;
+
+export function buildSubmittedBookingNotes(booking: SubmittedBooking, details: unknown, language: BookingFormLanguage) {
+  if (!details || typeof details !== "object" || Array.isArray(details)) return booking.notes;
+
+  const submitted = details as Record<string, unknown>;
+  const draft: BookingFormDraft = { ...createBookingFormDraft(language), ...booking };
+  for (const field of bookingDetailFields) {
+    const value = submitted[field];
+    if (typeof value === "string") draft[field] = value.replace(/[<>]/g, "").replace(/[\r\n]/g, " ").slice(0, 200);
+  }
+  draft.extras = Array.isArray(submitted.extras)
+    ? submitted.extras.filter((item): item is string => typeof item === "string" && Boolean(normalizePricingAddOn(item))).slice(0, 12)
+    : [];
+  draft.notes = typeof submitted.notes === "string" ? submitted.notes.replace(/[<>]/g, "").trim().slice(0, 3000) : "";
+
+  return buildBookingSummary(draft, language).text;
 }
 
 export function applyBookingServiceSideEffects(draft: BookingFormDraft, language: BookingFormLanguage): BookingFormDraft {
