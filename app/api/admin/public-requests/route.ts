@@ -1,3 +1,4 @@
+import { searchArguments, searchPage } from "../../../lib/adminSearchPage";
 import { isActiveAdmin } from "@/app/lib/serverRole";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -59,22 +60,28 @@ function statusCount(requests: AdminPublicRequest[], status: string) {
   return requests.filter((request) => (request.status || "new") === status).length;
 }
 
-export async function GET(request: Request) {
+async function list(request: Request) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
 
-  const { data, error } = await admin.supabase
-    .from("public_booking_requests")
+  const searching = request.method === "POST";
+  const args = searching ? await searchArguments(request) : null;
+  if (searching && !args) return NextResponse.json({ ok: false, message: "Ogiltig sökning." }, { status: 400 });
+
+  const source = args ? admin.supabase.rpc("admin_search_public_booking_requests", args) : admin.supabase.from("public_booking_requests");
+  const query = source
     .select("id, external_id, booking_number, status, language, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, customer_type, rut_requested, notes, admin_notes, converted_booking_id, source, created_at, updated_at")
     .order("created_at", { ascending: false })
-    .limit(200);
+    .order("id", { ascending: false });
+  const { data, error } = await (args ? query : query.limit(200));
 
   if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
 
-  const requests = (data ?? []) as AdminPublicRequest[];
+  const { page: requests, nextCursor } = searchPage((data ?? []) as AdminPublicRequest[]);
   return NextResponse.json({
     ok: true,
     requests,
+    nextCursor,
     rawCount: requests.length,
     statuses: allowedStatuses,
     counts: {
@@ -85,3 +92,5 @@ export async function GET(request: Request) {
     }
   });
 }
+
+export { list as GET, list as POST };

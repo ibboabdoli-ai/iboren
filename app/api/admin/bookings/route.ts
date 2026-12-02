@@ -1,3 +1,4 @@
+import { searchArguments, searchPage } from "../../../lib/adminSearchPage";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -129,11 +130,15 @@ function numberParam(url: URL, name: string, fallback: number) {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
-export async function GET(request: Request) {
+async function list(request: Request) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) {
     return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
   }
+
+  const searching = request.method === "POST";
+  const args = searching ? await searchArguments(request) : null;
+  if (searching && !args) return NextResponse.json({ ok: false, message: "Ogiltig sökning." }, { status: 400 });
 
   const url = new URL(request.url);
   const page = Math.max(1, numberParam(url, "page", 1));
@@ -142,11 +147,14 @@ export async function GET(request: Request) {
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
-  let query = admin.supabase
-    .from("bookings")
-    .select("id, booking_number, user_id, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, notes, admin_notes, cleaners_needed, status, created_at", { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const columns = "id, booking_number, user_id, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, notes, admin_notes, cleaners_needed, status, created_at";
+  const source = args
+    ? admin.supabase.rpc("admin_search_bookings", args).select(columns)
+    : admin.supabase.from("bookings").select(columns, { count: "exact" });
+  let query = source
+    .order("created_at", { ascending: false, ...(args && { nullsFirst: false }) })
+    .order("id", { ascending: false });
+  if (!args) query = query.range(from, to);
 
   if (allowedStatuses.includes(status)) {
     query = query.eq("status", status);
@@ -160,7 +168,8 @@ export async function GET(request: Request) {
   }
 
   const rawBookings = (data ?? []) as AdminBooking[];
-  const collapsed = collapseDuplicateBookings(rawBookings);
+  const { page: matches, nextCursor } = searchPage(rawBookings);
+  const collapsed = args ? { bookings: matches, duplicateCount: 0 } : collapseDuplicateBookings(rawBookings);
   const bookingIds = collapsed.bookings.map((booking) => booking.id);
   const staffByBooking = new Map<string, Omit<StaffStatus, "required">>();
   let staffStatusAvailable = true;
@@ -202,6 +211,7 @@ export async function GET(request: Request) {
     }),
     rawCount: count ?? rawBookings.length,
     duplicateCount: collapsed.duplicateCount,
+    nextCursor,
     statuses: allowedStatuses,
     pagination: {
       page,
@@ -211,3 +221,5 @@ export async function GET(request: Request) {
     }
   });
 }
+
+export { list as GET, list as POST };
