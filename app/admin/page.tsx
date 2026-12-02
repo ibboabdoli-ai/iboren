@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { ArrowDownUp, ArrowLeft, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react";
+import { ArrowDownUp, ArrowLeft, ChevronDown, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react";
 import AdminCsvExport from "./AdminCsvExport";
 import AdminNoteBox from "./AdminNoteBox";
 import AdminRecurringGroupView from "./AdminRecurringGroupView";
@@ -11,7 +11,7 @@ import AdminRoleManager from "./AdminRoleManager";
 import AvailableCleanersBox from "./AvailableCleanersBox";
 import styles from "./admin.module.css";
 
-type StaffStatus = { required: number; confirmed: number; accepted: number; offered: number };
+type StaffStatus = { required: number; confirmed: number; accepted: number; offered: number; names?: string[] };
 
 type AdminBooking = {
   id: string;
@@ -69,18 +69,11 @@ function statusLabel(status: string | null) {
 
 function staffLabel(booking: AdminBooking) {
   const staff = booking.staff_status;
-  if (!staff) return "Personal: status okänd";
-  if (staff.confirmed > 0) return `Personal: ${staff.confirmed}/${staff.required} ${staff.confirmed === 1 ? "bekräftad" : "bekräftade"}`;
-  if (staff.accepted > 0) return `Personal: ${staff.accepted} har svarat ja`;
-  if (staff.offered > 0) return `Personal: ${staff.offered} erbjudande väntar`;
-  return "Personal: ingen bekräftad";
-}
-
-function staffPillClass(booking: AdminBooking) {
-  const staff = booking.staff_status;
-  if (staff && staff.confirmed >= staff.required) return "bg-green-100 text-green-800 ring-green-200";
-  if (staff && (staff.confirmed || staff.accepted || staff.offered)) return "bg-gold/20 text-ink ring-gold/40";
-  return "bg-porcelain text-ink/70 ring-burgundy/10";
+  if (!staff) return "Status okänd";
+  if (staff.confirmed > 0) return `${staff.confirmed}/${staff.required} ${staff.confirmed === 1 ? "bekräftad" : "bekräftade"}`;
+  if (staff.accepted > 0) return `${staff.accepted} har svarat ja`;
+  if (staff.offered > 0) return `${staff.offered} väntar på svar`;
+  return booking.status === "cancelled" || booking.status === "completed" ? "Ingen tilldelad" : "Behöver bemannas";
 }
 
 function statusPillClass(status: string | null) {
@@ -240,7 +233,7 @@ export default function AdminPage() {
       if (!response.ok || !result.ok) throw new Error(result.message || "Kunde inte hämta bokningar.");
       const nextBookings = result.bookings || [];
       setBookings(nextBookings);
-      setRawCount(typeof result.rawCount === "number" ? result.rawCount : nextBookings.length);
+      setRawCount(typeof result.rawCount === "number" ? result.rawCount : null);
       setDuplicateCount(typeof result.duplicateCount === "number" ? result.duplicateCount : 0);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Något gick fel.");
@@ -252,7 +245,9 @@ export default function AdminPage() {
     setBookings((current) => {
       const booking = current.find((item) => item.id === bookingId);
       const previous = booking?.staff_status;
-      if (!booking || (previous && previous.required === staffStatus.required && previous.confirmed === staffStatus.confirmed && previous.accepted === staffStatus.accepted && previous.offered === staffStatus.offered)) return current;
+      if (!booking || (previous && previous.required === staffStatus.required &&
+        previous.confirmed === staffStatus.confirmed && previous.accepted === staffStatus.accepted &&
+        previous.offered === staffStatus.offered && previous.names === staffStatus.names)) return current;
       return current.map((item) => item.id === bookingId ? { ...item, staff_status: staffStatus } : item);
     });
   }, []);
@@ -348,18 +343,8 @@ export default function AdminPage() {
   return (
     <main className={`min-h-screen bg-cream text-ink ${styles.workspacePage}`}>
       <section className="luxe-container">
-        <header className={`bg-burgundy text-porcelain ${styles.workspaceHeading}`}>
-          <div className="min-w-0">
-            <h1>Bokningar</h1>
-            {rawCount !== null && (
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-porcelain/85">
-                <span>Visade: {filteredBookings.length}</span>
-                <span>Databas: {rawCount}</span>
-                <span>Dolda dubletter: {duplicateCount}</span>
-              </p>
-            )}
-            {duplicateCount > 0 && <p className="mt-2 text-sm text-porcelain/85">Dubletter döljs i listan och exporten.</p>}
-          </div>
+        <div className={styles.deskHeading}>
+          <h1>Bokningar</h1>
           <div className={styles.workspaceActions}>
             <AdminCsvExport bookings={filteredBookings} />
             <button type="button" onClick={loadBookings} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-porcelain px-3 py-2 text-sm font-bold text-burgundy">
@@ -367,18 +352,17 @@ export default function AdminPage() {
               Uppdatera
             </button>
           </div>
-        </header>
-
-        <div className="mt-3">
-          <AdminRoleManager getToken={getToken} />
         </div>
 
         <div className={`mt-3 ${styles.filterPanel}`}>
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_240px]">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
             <label className="relative block">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/70" aria-hidden="true" />
-              <input aria-label="Sök bokningar" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök namn, email, telefon, adress, stad, tjänst..." />
+              <input aria-label="Sök bokningar" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök kund, adress eller bokningsnummer" />
             </label>
+            <select aria-label="Filtrera bokningsstatus" value={filter} onChange={(event) => setFilter(event.target.value)} className="min-h-11 rounded-xl border border-burgundy/20 bg-cream px-3 text-sm font-semibold">
+              {quickStats.map(({ status, count }) => <option key={status} value={status}>{status === "all" ? "Alla statusar" : statusLabel(status)} ({count})</option>)}
+            </select>
             <label className="relative block">
               <ArrowDownUp className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/70" aria-hidden="true" />
               <select aria-label="Sortera bokningar" value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-bold text-ink">
@@ -389,7 +373,13 @@ export default function AdminPage() {
               </select>
             </label>
           </div>
-          <div className={styles.filterGroup} role="group" aria-labelledby="booking-workflow-label">
+          <label className="flex items-center justify-between gap-2 text-sm font-bold text-burgundy sm:hidden">
+            Arbetsflöde
+            <select aria-label="Välj arbetsflöde" value={workflowFilter} onChange={(event) => setWorkflowFilter(event.target.value as WorkflowFilter)} className="min-w-0 rounded-xl border border-burgundy/20 bg-cream px-3">
+              {workflowStats.map(({ id, label, count }) => <option key={id} value={id}>{label} ({count})</option>)}
+            </select>
+          </label>
+          <div className={`${styles.filterGroup} ${styles.desktopWorkflow}`} role="group" aria-labelledby="booking-workflow-label">
             <span className={styles.filterLabel} id="booking-workflow-label">Arbetsflöde</span>
             {workflowStats.map(({ id, label, hint, count }) => (
               <button type="button" key={id} onClick={() => setWorkflowFilter(id)} aria-pressed={workflowFilter === id} title={hint} className={styles.filterChoice}>
@@ -397,15 +387,11 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
-          <div className={styles.filterGroup} role="group" aria-labelledby="booking-status-label">
-            <span id="booking-status-label" className={styles.filterLabel}>Status</span>
-            {quickStats.map(({ status, count }) => (
-              <button type="button" key={status} onClick={() => setFilter(status)} aria-pressed={filter === status} className={styles.filterChoice}>
-                <span>{status === "all" ? "Alla statusar" : statusLabel(status)}</span><span className={styles.filterCount}>{count}</span>
-              </button>
-            ))}
-          </div>
-          <p role="status" className="text-sm font-semibold text-ink/70">{filteredBookings.length} av {bookings.length} bokningar</p>
+          <p role="status" className="text-sm text-ink/70">
+            Visar {filteredBookings.length} av {bookings.length} bokningar
+            {rawCount !== null && rawCount !== bookings.length && ` · Totalt i databasen: ${rawCount}`}
+            {duplicateCount > 0 && ` · Dolda dubletter: ${duplicateCount}`}
+          </p>
         </div>
 
         <div className="mt-3">
@@ -429,30 +415,41 @@ export default function AdminPage() {
                   <article key={booking.id} className={`${styles.bookingCard} relative min-w-0 overflow-hidden rounded-2xl border shadow-sm ${statusCardClass(currentStatus)}`}>
                     <span className={`absolute inset-y-0 left-0 w-1.5 ${statusAccentClass(currentStatus)}`} />
                     <details className="group">
-                      <summary className="flex min-h-16 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-3 pl-5 pr-4 text-left marker:text-burgundy">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${statusPillClass(currentStatus)}`}><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Bokning: {currentStatus === "new" ? "Ny (ej bekräftad)" : statusLabel(currentStatus)}</span>
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${staffPillClass(booking)}`}>{staffLabel(booking)}</span>
-                        <span className="min-w-0 break-all text-xs font-bold text-burgundy">{reference.label}: {reference.value}</span>
-                        {recurring && <span className="rounded-full bg-gold px-2.5 py-1 text-xs font-bold text-ink">Återkommande {recurring.current && recurring.total ? `${recurring.current}/${recurring.total}` : "besök"}</span>}
-                        <span className="min-w-0 flex-1 basis-full break-words text-base font-bold text-burgundy sm:basis-auto">{booking.service} · {booking.area}</span>
-                        <span className="text-xs font-semibold text-ink/70">{booking.preferred_date || "Datum saknas"}</span>
-                        <span className="basis-full break-words text-xs text-ink/65">{booking.customer_name}{booking.address ? ` · ${booking.address}` : ""}</span>
+                      <summary className={styles.bookingSummary}>
+                        <span className={styles.visitColumn}>
+                          <strong>{booking.service} · {booking.area}</strong>
+                          <span>{booking.customer_name}{booking.address ? ` · ${booking.address}` : ""}</span>
+                          <span className={styles.bookingReference}>{reference.label}: {reference.value}</span>
+                        </span>
+                        <span className={styles.summaryColumn}>
+                          <span className={styles.columnLabel}>Besöksdatum</span>
+                          <strong>{booking.preferred_date || "Datum saknas"}</strong>
+                          {recurring && <span>Återkommande {recurring.current && recurring.total ? `${recurring.current}/${recurring.total}` : "besök"}</span>}
+                        </span>
+                        <span className={styles.summaryColumn}>
+                          <span className={styles.columnLabel}>Bokning</span>
+                          <span className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-xs font-bold ${statusPillClass(currentStatus)}`}><ShieldCheck size={14} aria-hidden="true" />{currentStatus === "new" ? "Ny (ej bekräftad)" : statusLabel(currentStatus)}</span>
+                        </span>
+                        <span className={styles.summaryColumn}>
+                          <span className={styles.columnLabel}>Personal</span>
+                          {booking.staff_status?.names?.map((name, i) => <strong key={i}>{name}</strong>)}
+                          <span>{staffLabel(booking)}</span>
+                        </span>
+                        <ChevronDown className={styles.rowChevron} size={18} aria-hidden="true" />
                       </summary>
 
                       <div className="border-t border-burgundy/10 px-4 pb-4 pt-3 pl-5">
-                        <div className="flex justify-end">
+                        <div className={styles.bookingActions}>
+                          <span className={styles.columnLabel}>Ändra bokningen</span>
                           <select aria-label={`Status för ${reference.value}`} value={currentStatus} onChange={(event) => updateStatus(booking.id, event.target.value)} disabled={isUpdating} className="w-full rounded-xl border border-burgundy/10 bg-porcelain px-3 py-2 text-sm font-bold text-ink outline-none disabled:opacity-50 sm:w-auto">
                             <option value="new">Ny</option>
                             <option value="confirmed">Bekräftad</option>
                             <option value="completed">Klar</option>
                             <option value="cancelled">Avbokad</option>
                           </select>
-                        </div>
-
-                        <div className="mt-3 flex flex-wrap gap-2">
                           <button disabled={isUpdating || currentStatus === "confirmed"} onClick={() => updateStatus(booking.id, "confirmed")} className="inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800 ring-1 ring-green-200 disabled:opacity-40"><CheckCircle2 className="h-4 w-4" /> Bekräfta</button>
                           <button disabled={isUpdating || currentStatus === "completed"} onClick={() => updateStatus(booking.id, "completed")} className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-bold text-porcelain ring-1 ring-ink/15 disabled:opacity-40"><CheckCircle2 className="h-4 w-4" /> Klar</button>
-                          <button disabled={isUpdating || currentStatus === "cancelled"} onClick={() => updateStatus(booking.id, "cancelled")} className="inline-flex items-center gap-2 rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-800 ring-1 ring-red-200 disabled:opacity-40"><XCircle className="h-4 w-4" /> Avboka</button>
+                          <button disabled={isUpdating || currentStatus === "cancelled"} onClick={() => updateStatus(booking.id, "cancelled")} className="inline-flex items-center gap-2 rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-800 ring-1 ring-red-200 disabled:opacity-40"><XCircle className="h-4 w-4" /> Avboka bokning</button>
                           {isUpdating && <span className="inline-flex items-center gap-2 rounded-full bg-porcelain px-4 py-2 text-sm font-bold text-burgundy"><Loader2 className="h-4 w-4 animate-spin" /> Uppdaterar</span>}
                         </div>
 
@@ -492,6 +489,9 @@ export default function AdminPage() {
               })
             )}
           </div>
+        </div>
+        <div className="mt-3">
+          <AdminRoleManager getToken={getToken} />
         </div>
       </section>
     </main>

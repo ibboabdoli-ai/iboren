@@ -176,6 +176,73 @@
   overflow-wrap: anywhere;
 }
 
+.deskHeading,
+.bookingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.deskHeading {
+  justify-content: space-between;
+  padding-block: 0.25rem 0.5rem;
+}
+
+.deskHeading h1 {
+  color: var(--burgundy);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.bookingSummary {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem 0.8rem 1.25rem;
+  background: var(--porcelain);
+  font-size: 0.875rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bookingSummary::-webkit-details-marker { display: none; }
+.bookingSummary:hover { background: var(--cream); }
+.bookingSummary:focus-visible { outline: 3px solid var(--burgundy); outline-offset: -3px; }
+.bookingCard > details[open] > summary .rowChevron { transform: rotate(180deg); }
+
+.visitColumn,
+.summaryColumn {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.2rem;
+  line-height: 1.35;
+}
+
+.visitColumn > strong { color: var(--burgundy); font-size: 1rem; }
+.bookingReference,
+.columnLabel { font-size: 0.75rem; color: #635851; }
+.columnLabel { font-weight: 650; }
+.rowChevron { color: var(--burgundy); }
+.bookingActions > .columnLabel { flex-basis: 100%; }
+.bookingActions > button:last-of-type { margin-inline-start: auto; }
+
+@media (max-width: 760px) {
+  .bookingSummary {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    gap: 0.65rem;
+    align-items: start;
+  }
+  .visitColumn { grid-column: 1 / 3; }
+  .rowChevron { grid-column: 3; grid-row: 1; }
+  .summaryColumn:last-of-type { grid-column: 1 / 3; }
+  .bookingActions > button:last-of-type { margin-inline-start: 0; }
+}
+
 .workspaceActions {
   display: flex;
   flex-wrap: wrap;
@@ -221,6 +288,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
+}
+
+@media (max-width: 639px) {
+  .desktopWorkflow { display: none; }
 }
 
 .filterLabel {
