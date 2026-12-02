@@ -52,6 +52,7 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
       NEXT_PUBLIC_SUPABASE_URL: storageOrigin, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "onboarding-fixture-publishable-key",
       SUPABASE_SERVICE_ROLE_KEY: fixtureServiceKey, EMPLOYEE_ONBOARDING_ENABLED: "true",
       EMPLOYEE_ONBOARDING_ID_UPLOAD_ENABLED: "true", EMPLOYEE_CONTRACT_SIGNING_ENABLED: "true",
+      EMPLOYEE_CONTRACT_EMPLOYER: JSON.stringify(terms),
       EMPLOYEE_ONBOARDING_RETENTION_SECRET: retentionSecret, EMPLOYEE_ONBOARDING_KEY: randomBytes(32).toString("base64"),
     },
   });
@@ -83,7 +84,11 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     await self("saveProfile", { profile: { ...details, personalNumber: "invalid" } }, 400);
     await self("saveProfile", { profile: details });
     await call(employee, other, { action: "saveProfile", profile: { ...details, legalName: "Annan Testperson", email: other.email } });
-    assert.equal((await call(detail, admin)).profile.legalName, details.legalName);
+    const adminView = await call(detail, admin);
+    assert.equal(adminView.profile.legalName, details.legalName);
+    const { employerName, employerNumber, employerAddress, workplaces } = terms;
+    assert.deepEqual(adminView.employerDefaults, { employerName, employerNumber, employerAddress, workplaces });
+    assert.ok(!("employerDefaults" in await call(employee, owner)));
     assert.equal((await call(employee, other)).employeeId, otherEmployee);
     assert.equal((await call(employee, owner)).uploadEnabled, false);
     await self("beginDocument", { side: "front", mimeType: "image/png", sizeBytes: png.length }, 503);
