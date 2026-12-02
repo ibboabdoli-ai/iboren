@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { useRef } from "react";
+import PrivateLink from "../components/onboarding/PrivateLink";
 import styles from "./admin.module.css";
 
 const primaryLinks = [
@@ -61,6 +62,7 @@ export default function AdminNavigation() {
         >
           <summary ref={summary}>Verktyg <ChevronDown size={15} aria-hidden="true" /></summary>
           <nav className={styles.adminToolLinks} aria-label="Adminverktyg">
+            <PrivateLink href="/admin/employees">Personalärenden</PrivateLink>
             {toolLinks.map(({ href, label }) => (
               <Link key={href} href={href} onClick={closeMenu} aria-current={pathname === href ? "page" : undefined}>
                 {label}

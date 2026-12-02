@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { isOnboardingPage } from "./lib/onboarding/paths";
 import { isAdminPath } from "./lib/adminPath";
 
 const svToEn: Record<string, string> = {
@@ -434,7 +435,7 @@ function createFallbackHeader() {
 }
 
 function applyGlobalNavigationFixes() {
-  if (isAdminPath(window.location.pathname)) return;
+  if (isAdminPath(window.location.pathname) || isOnboardingPage(window.location.pathname)) return;
   ensureSafeNavStyles();
   createFallbackHeader();
   stabilizeExistingHeader();
@@ -446,7 +447,7 @@ export default function HeaderLogo() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!pathname || isAdminPath(pathname)) return;
+    if (!pathname || isAdminPath(pathname) || isOnboardingPage(pathname)) return;
 
     function closeMenuOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") closeGlobalMenu();

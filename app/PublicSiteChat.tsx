@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { isOnboardingPage } from "./lib/onboarding/paths";
 import { isAdminPath } from "./lib/adminPath";
 
 const apiBase = "https://chat.proffera.se";
@@ -11,7 +12,7 @@ export default function PublicSiteChat() {
   const pathname = usePathname();
   const [enabled, setEnabled] = useState(false);
   const bookingForm = Boolean(pathname && /^\/(?:en\/)?boka-utan-konto(?:\/|$)/.test(pathname));
-  if (!pathname || isAdminPath(pathname)) return null;
+  if (!pathname || isAdminPath(pathname) || isOnboardingPage(pathname)) return null;
   // Hide a widget already loaded on another page when navigating to the form.
   if (bookingForm) return <style>{"#service-ai-chat-root { display: none !important; }"}</style>;
 

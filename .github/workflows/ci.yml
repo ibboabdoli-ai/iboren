@@ -28,7 +28,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Security regression tests
+      - name: Regression and employee onboarding tests
         run: npm test
 
       - name: Build
