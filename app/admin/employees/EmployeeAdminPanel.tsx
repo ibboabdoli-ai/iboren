@@ -87,7 +87,25 @@ function EmployeeDetail({ employeeId, api, updateList }: { employeeId: string; a
   }
 
   if (!data) return <p role="status" className={panelClass}>{message || "Laddar personalprofil…"}</p>;
-  if (!data.profile) return <p className={panelClass}>Personalen har ännu inte skickat in sina uppgifter.</p>;
+  const remoteReview = (
+    <>
+      {data.status !== "inactive" && !data.verifiedAt && <section className={panelClass}>
+        <h2 className="text-xl font-bold text-burgundy">Identitetskontroll på distans</h2>
+        <p className="my-2 text-sm">För personal som du inte träffar på plats. Medarbetaren kan ladda upp sitt ID-kort frivilligt redan innan personaluppgifterna sparas.</p>
+        <button type="button" className={secondaryClass} disabled={busy} onClick={() => update("setRemoteId", { requested: !data.remoteIdRequested }, "Inställningen har sparats.")}>
+          {data.remoteIdRequested ? "Stäng uppladdningen" : "Tillåt frivillig ID-uppladdning"}
+        </button>
+      </section>}
+      {(data.profile || data.documents.length > 0) && <IdentityDocuments docs={data.documents} api={api} employeeId={employeeId} uploadEnabled={false} refresh={refresh} />}
+    </>
+  );
+  if (!data.profile) return (
+    <div className="space-y-4">
+      <p className={panelClass}>Personalen har ännu inte skickat in sina uppgifter.</p>
+      {remoteReview}
+      {message && <p className={panelClass} role="status">{message}</p>}
+    </div>
+  );
   const person = data.profile;
   const details = [
     ["Juridiskt namn", person.legalName], ["Personnummer", person.personalNumber],
@@ -114,14 +132,7 @@ function EmployeeDetail({ employeeId, api, updateList }: { employeeId: string; a
         <p className="mt-2 text-xs text-ink/70">Statusen gäller personalärendet.</p>
       </section>
 
-      {data.status !== "inactive" && !data.verifiedAt && <section className={panelClass}>
-        <h2 className="text-xl font-bold text-burgundy">Identitetskontroll på distans</h2>
-        <p className="my-2 text-sm">För personal som du inte träffar på plats. Medarbetaren kan välja att ladda upp en bild av sitt ID-kort.</p>
-        <button type="button" className={secondaryClass} disabled={busy} onClick={() => update("setRemoteId", { requested: !data.remoteIdRequested }, "Inställningen har sparats.")}>
-          {data.remoteIdRequested ? "Stäng uppladdningen" : "Tillåt frivillig ID-uppladdning"}
-        </button>
-      </section>}
-      <IdentityDocuments docs={data.documents} api={api} employeeId={employeeId} uploadEnabled={false} refresh={refresh} />
+      {remoteReview}
       <section className={panelClass} aria-labelledby="admin-verification-heading">
         <h2 id="admin-verification-heading" className="text-xl font-bold text-burgundy">Identitetskontroll</h2>
         {data.verifiedAt ? <p className="mt-2 text-sm text-green-800">Kontrollerad {data.identityMethod === "in_person" ? "på plats" : "mot uppladdat dokument"} · {shortDate(data.verifiedAt)}</p> : (

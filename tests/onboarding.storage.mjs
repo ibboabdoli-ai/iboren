@@ -51,13 +51,6 @@ test("private ID access through real Auth, Storage, RLS and the booking site's s
   const admin = await createAccount("admin");
   assert.equal((await service.storage.getBucket(bucket)).data?.public, false);
   await action(employee, null, null, 401);
-  for (const account of [owner, other]) {
-    await action(employee, account.token, { action: "saveProfile", profile: {
-      legalName: "Testperson Exempel", personalNumber: "190402291231", address: "Exempelgatan 1",
-      postalCode: "12345", city: "Exempelstad", phone: "+46700000000", email: account.email,
-      clearingNumber: "1234", accountNumber: "00123456789",
-    } });
-  }
   await action("/api/internal/employee-onboarding-retention", process.env.EMPLOYEE_ONBOARDING_RETENTION_SECRET, {});
   await action(employee, owner.token, { action: "beginDocument", side: "front", mimeType: "image/png", sizeBytes: image.length }, 409);
   await action(adminPath, admin.token, { action: "setRemoteId", employeeId: owner.employeeId, requested: true });
@@ -79,6 +72,14 @@ test("private ID access through real Auth, Storage, RLS and the booking site's s
   await action(adminPath, other.token, { ...preview, employeeId: owner.employeeId }, 403);
   const path = owner.employeeId + "/" + doc.id;
   assert.ok((await other.client.storage.from(bucket).download(path)).error);
+  assert.equal((await action(employee, owner.token)).profile, null);
+  for (const account of [owner, other]) {
+    await action(employee, account.token, { action: "saveProfile", profile: {
+      legalName: "Testperson Exempel", personalNumber: "190402291231", address: "Exempelgatan 1",
+      postalCode: "12345", city: "Exempelstad", phone: "+46700000000", email: account.email,
+      clearingNumber: "1234", accountNumber: "00123456789",
+    } });
+  }
   const profile = await action(adminPath + "?employeeId=" + owner.employeeId, admin.token);
   await action(adminPath, admin.token, { action: "verifyIdentity", employeeId: owner.employeeId, method: "document", confirmed: true, updatedAt: profile.updatedAt, documentIds: [doc.id] });
   await action(employee, owner.token, preview, 404);

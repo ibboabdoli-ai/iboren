@@ -42,7 +42,7 @@ function serviceClient() {
 type Db = ReturnType<typeof serviceClient>;
 type Actor = { db: Db; key: Buffer; userId: string; employeeId: string; admin: boolean };
 type ProfileRow = {
-  employee_id: string; owner_user_id: string; remote_id_requested: boolean; sealed_profile: string; identity_key: string;
+  employee_id: string; owner_user_id: string | null; remote_id_requested: boolean; sealed_profile: string | null; identity_key: string | null;
   status: EmployeeStatus; updated_at: string; identity_verified_at: string | null; identity_method: IdentityMethod | null;
 };
 type DocumentRow = {
@@ -108,8 +108,8 @@ async function jsonBody(request: Request) {
 async function getProfile(actor: Actor, required = true) {
   const row = queryData(await actor.db.from("employee_onboarding_profiles")
     .select("*").eq("employee_id", actor.employeeId).maybeSingle<ProfileRow>());
-  if (!actor.admin && row && row.owner_user_id !== actor.userId) throw new OnboardingError(403, "Kontot är inte kopplat till personalprofilen.");
-  if (required && !row) throw new OnboardingError(409, "Spara personalprofilen först.");
+  if (!actor.admin && row?.owner_user_id && row.owner_user_id !== actor.userId) throw new OnboardingError(403, "Kontot är inte kopplat till personalprofilen.");
+  if (required && !row?.sealed_profile) throw new OnboardingError(409, "Spara personalprofilen först.");
   return row;
 }
 
@@ -153,7 +153,7 @@ async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
   const latest = versions[0];
   return {
     employeeId: actor.employeeId,
-    profile: unseal<EmployeeProfile>(actor.key, profile.sealed_profile, profileContext(actor.employeeId)),
+    profile: profile.sealed_profile ? unseal<EmployeeProfile>(actor.key, profile.sealed_profile, profileContext(actor.employeeId)) : null,
     status: profile.status, updatedAt: profile.updated_at, verifiedAt: profile.identity_verified_at, identityMethod: profile.identity_method,
     documents: (queryData(documentResult) ?? []).map(documentSummary),
     contracts,
@@ -210,7 +210,7 @@ async function signContract(actor: Actor, body: Record<string, unknown>) {
 async function issueContract(actor: Actor, body: Record<string, unknown>) {
   if (body.reviewed !== true) throw new OnboardingError(400, "Bekräfta att avtalsvillkoren har kontrollerats.");
   const profile = await getProfile(actor);
-  if (!profile) throw new OnboardingError(409, "Personalprofilen saknas.");
+  if (!profile?.sealed_profile) throw new OnboardingError(409, "Personalprofilen saknas.");
   const owner = unseal<EmployeeProfile>(actor.key, profile.sealed_profile, profileContext(actor.employeeId));
   const doc = buildContract(owner, body.terms);
   if (!doc) throw new OnboardingError(400, "Fyll i alla avtalsvillkor med giltiga datum och belopp.");
@@ -223,7 +223,7 @@ async function issueContract(actor: Actor, body: Record<string, unknown>) {
 }
 
 async function beginDocument(actor: Actor, body: Record<string, unknown>) {
-  await getProfile(actor);
+  await getProfile(actor, false);
   if (!(await uploadIsEnabled(actor.db))) throw new OnboardingError(503, "ID-uppladdning är inte aktiverad.");
   const upload = parseDocumentUpload(body);
   if (!upload) throw new OnboardingError(400, "Välj en JPG-, PNG- eller PDF-fil på högst 5 MB.");
@@ -239,7 +239,7 @@ async function beginDocument(actor: Actor, body: Record<string, unknown>) {
 }
 
 async function findDocument(actor: Actor, value: unknown, state: "pending" | "active") {
-  await getProfile(actor);
+  await getProfile(actor, false);
   if (!isUuid(value)) throw new OnboardingError(400, "Ogiltigt dokument.");
   const cutoff = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   let selection = actor.db.from("employee_onboarding_documents").select("id,employee_id,side,mime_type,size_bytes,expires_at")
@@ -269,7 +269,7 @@ async function purgeEmployeeObjects(actor: Actor, ids: string[] | null) {
 }
 
 async function deleteDocument(actor: Actor, id: unknown) {
-  await getProfile(actor);
+  await getProfile(actor, false);
   if (!isUuid(id)) throw new OnboardingError(400, "Ogiltigt dokument.");
   const ids = mutationData(await actor.db.rpc("employee_onboarding_document_delete", {
     p_employee: actor.employeeId, p_actor: actor.userId, p_id: id, p_admin: actor.admin,
