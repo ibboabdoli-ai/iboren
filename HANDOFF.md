@@ -17,6 +17,12 @@ Official public email: hej@iboren.se
 - After meaningful project changes, update this handoff.
 - Treat this handoff as the project lead source of truth for future Iboren work.
 
+## Home-cleaning supplies (local review, 2026-12-02)
+
+The standalone equipment branch starts from `9e51094`. Home cleaning requires a choice on each new request; the same choice transfers from the calculator. Set `NEXT_PUBLIC_CLEANING_SUPPLIES_FEE_SEK` at build time to change the proposed 199 SEK fee (whole SEK including 25% VAT per visit). Only labour is eligible for RUT and date premiums. Existing booking notes retain the quoted choice and amount. Office cleaning uses a monthly quotation, move-out and deep cleaning depend on condition and scope, and window work can require specialist access equipment. Those services keep their existing quote pending equipment review. Iboren supplies required PPE regardless of the choice.
+
+Local checks cover both languages, customer/admin email rendering, eight weekly visits and a duplicate submission, plus Chrome at 390 and 1280 pixels. New photographs are illustrative ImageGen images of a domestic set and a professional travel kit.
+
 ## Admin UI compactness work (2026-12-01)
 
 - PR #85 was merged into `main` and its production deployment reached `READY` on 2026-12-01.

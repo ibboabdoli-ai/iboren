@@ -1,3 +1,4 @@
+import { suppliesFeeSek, type SuppliesChoice } from "./cleaningSupplies";
 import { estimateBookingWorkload } from "./bookingWorkload";
 import { bookingDateSurcharge } from "./bookingDate";
 
@@ -38,10 +39,11 @@ export type PricingEstimateInput = {
   selectedAddOns: PricingAddOn[];
   useRut: boolean;
   /**
-   * Reserved for future material, travel, equipment or administrative costs.
+   * Other non-labour costs, excluding the separately calculated supplies fee.
    * These amounts must never receive a RUT deduction.
    */
   nonRutAmount?: number;
+  supplies?: SuppliesChoice;
 };
 
 export type PricingEstimate = {
@@ -50,6 +52,7 @@ export type PricingEstimate = {
   afterRut: number;
   rutEligibleLaborBeforeRut: number;
   nonRutAmount: number;
+  suppliesFee: number;
   rutDeduction: number;
   hours?: number;
   monthly?: boolean;
@@ -214,9 +217,9 @@ function applyWorkloadPriceFloor(input: PricingEstimateInput, calculatedBeforeRu
 }
 
 function priceWithRut(input: PricingEstimateInput, baseLaborBeforeRut: number, dateSurchargePercent: number, otherVisitsLabor = 0) {
-  // The current service model only prices cleaning labour. Keeping this split
-  // explicit prevents future non-labour charges from being RUT-discounted.
-  const nonRut = Math.max(0, input.nonRutAmount ?? 0);
+  // Only labour participates in date surcharges and RUT.
+  const suppliesFee = input.service === "Hemstädning" && input.supplies === "iboren" ? suppliesFeeSek : 0;
+  const nonRut = Math.max(0, input.nonRutAmount ?? 0) + suppliesFee;
   const laborBeforeRut = otherVisitsLabor + baseLaborBeforeRut * (1 + dateSurchargePercent / 100);
   const rutEligibleLaborBeforeRut = input.service === "Kontorsstädning" ? 0 : laborBeforeRut;
   const rutDeduction = input.useRut ? rutEligibleLaborBeforeRut * 0.5 : 0;
@@ -227,6 +230,7 @@ function priceWithRut(input: PricingEstimateInput, baseLaborBeforeRut: number, d
     afterRut: beforeRut - rutDeduction,
     rutEligibleLaborBeforeRut,
     nonRutAmount: nonRut,
+    suppliesFee,
     rutDeduction,
     dateSurchargePercent,
   };

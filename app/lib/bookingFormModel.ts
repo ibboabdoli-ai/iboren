@@ -1,3 +1,4 @@
+import { offersSupplies, isSuppliesChoice, suppliesCopy, suppliesProvider } from "./cleaningSupplies";
 import {
   allowsBalconyGlass,
   estimatePrice,
@@ -18,6 +19,7 @@ import {
 export type BookingFormLanguage = "sv" | "en";
 
 export type BookingFormDraft = {
+  supplies: string;
   service: string;
   customerType: string;
   rutRequested: boolean;
@@ -180,6 +182,7 @@ export const bookingFormSummaryLabels: Record<BookingFormLanguage, BookingFormSu
 
 export function createBookingFormDraft(language: BookingFormLanguage): BookingFormDraft {
   return {
+    supplies: "",
     service: language === "sv" ? "Hemstädning" : "Home cleaning",
     customerType: language === "sv" ? "Privatperson" : "Private customer",
     rutRequested: true,
@@ -282,6 +285,7 @@ export function buildBookingPricingInput(draft: BookingFormDraft): PricingEstima
   const visibility = bookingFormVisibility(draft);
   return {
     service,
+    supplies: offersSupplies(draft.service) && isSuppliesChoice(draft.supplies) ? draft.supplies : undefined,
     sqm: parseBookingNumber(draft.size, 0),
     frequency: normalizePricingFrequency(draft.frequency),
     bathrooms: parseBookingNumber(draft.bathrooms, 1),
@@ -316,7 +320,7 @@ export function formatBookingHours(hours: number | undefined, language: BookingF
 }
 
 function displayValue(value: string, labels: BookingFormSummaryLabels) {
-  return value && value.trim() ? value : labels.notFilled;
+  return value && value.trim() ? value.replace(/[\r\n]+/g, " ") : labels.notFilled;
 }
 
 export function buildBookingSummary(draft: BookingFormDraft, language: BookingFormLanguage) {
@@ -333,6 +337,7 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
     `${labels.address}: ${displayValue(draft.address, labels)}`,
     `${labels.size}: ${displayValue(draft.size, labels)}`,
     language === "sv" ? "--- Objekt & detaljer ---" : "--- Property & details ---",
+    pricingInput.supplies ? `${suppliesCopy[language].title}: ${suppliesProvider(pricingInput.supplies, language)}` : "",
     `${labels.propertyType}: ${displayValue(draft.propertyType, labels)}`,
     visibility.isOffice ? `${labels.officeVisits}: ${pricingInput.officeVisits}` : `${labels.rooms}: ${displayValue(draft.rooms, labels)}`,
     visibility.isOffice ? `${labels.officeToilets}: ${pricingInput.officeToilets}` : `${labels.bathrooms}: ${displayValue(draft.bathrooms, labels)}`,
@@ -352,6 +357,7 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
     visibility.showBalconyFields ? `${labels.balconyGlass}: ${displayValue(draft.balconyGlass, labels)}` : "",
     "",
     language === "sv" ? "--- Prisindikation ---" : "--- Price indication ---",
+    pricingInput.supplies ? `${suppliesCopy[language].fee}: ${formatSek(estimate.suppliesFee)} (${suppliesCopy[language].terms})` : "",
     `${labels.beforeRut}: ${formatSek(estimate.beforeRut)}`,
     `${labels.afterRut}: ${formatSek(estimate.afterRut)}`,
     estimate.dateSurchargePercent ? `${estimate.monthly ? labels.singleVisitSurcharge : labels.dateSurcharge}: +${estimate.dateSurchargePercent} %` : "",
@@ -365,7 +371,7 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
 }
 
 const bookingDetailFields = [
-  "postalCode", "propertyType", "rooms", "bathrooms", "officeVisits", "officeToilets", "kitchen", "furnished",
+  "supplies", "postalCode", "propertyType", "rooms", "bathrooms", "officeVisits", "officeToilets", "kitchen", "furnished",
   "pets", "floor", "elevator", "parking", "condition", "access", "shortNotice", "weekend", "windows",
   "windowSide", "balconyGlass"
 ] as const satisfies readonly (keyof BookingFormDraft)[];
