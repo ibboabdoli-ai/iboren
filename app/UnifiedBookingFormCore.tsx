@@ -1,5 +1,7 @@
 "use client";
 
+import SuppliesCards from "./components/SuppliesCards";
+import { offersSupplies, isSuppliesChoice, suppliesCopy, suppliesSelectionError } from "./lib/cleaningSupplies";
 import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { LocateFixed } from "lucide-react";
@@ -294,6 +296,8 @@ function applyEstimateQueryToDraft(current: Draft, language: Lang): Draft {
   const frequency = translateEstimateValue(value("frequency"), language);
 
   if (service) next.service = service;
+  const supplies = value("supplies");
+  next.supplies = offersSupplies(next.service) && isSuppliesChoice(supplies) ? supplies : "";
   if (customerType) next.customerType = customerType;
   if (frequency) next.frequency = frequency;
   if (value("postalCode")) next.postalCode = value("postalCode");
@@ -385,7 +389,8 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
   const countsValid = !roomsError && !bathroomsError;
   const size = Number(draft.size);
   const hasSize = Number.isInteger(size) && size >= 10 && size <= 500;
-  const showEstimate = hasSize && countsValid;
+  const suppliesError = suppliesSelectionError(draft.service, draft, language);
+  const showEstimate = hasSize && countsValid && !suppliesError;
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -440,7 +445,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
         if (postalCode) next.postalCode = postalCode;
         if (area) next.area = area;
       }
-      if (key === "service") next = applyBookingServiceSideEffects(next, language);
+      if (key === "service") next = applyBookingServiceSideEffects({ ...next, supplies: "" }, language);
       if (key === "customerType" && (next.customerType === "Företag" || next.customerType === "Company")) next.rutRequested = false;
       return next;
     });
@@ -502,7 +507,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!countsValid) return;
+    if (!countsValid || suppliesError) return;
     if (!hasCompleteName(draft.name)) {
       setStatus("error");
       setMessage(language === "sv" ? "Ange både förnamn och efternamn." : "Enter both first and last name.");
@@ -558,6 +563,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               {visibility.showWindowFields && <div className="grid gap-4 sm:grid-cols-2"><Field label={t.windows} value={draft.windows} onChange={(value) => setField("windows", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.windows} /><Select label={t.windowSide} value={draft.windowSide} options={o.windowSides} onChange={(value) => setField("windowSide", value)} /></div>}
               {visibility.showBalconyFields && <Select label={t.balconyGlass} value={draft.balconyGlass} options={o.balconyGlass} onChange={(value) => setField("balconyGlass", value)} />}
               <div className="grid gap-4 sm:grid-cols-2"><Field required type="date" label={t.date} value={draft.date} onChange={(value) => setField("date", value)} /><Select label={t.time} value={draft.timeWindow} options={o.times} onChange={(value) => setField("timeWindow", value)} /></div>
+              {offersSupplies(draft.service) && <SuppliesCards lang={language} value={draft.supplies} onChange={value => setField("supplies", value)} />}
               <Select label={t.frequency} value={draft.frequency} options={o.freqs} onChange={(value) => setField("frequency", value)} />
               <div className="grid gap-4 sm:grid-cols-2"><Field required label={t.name} value={draft.name} onChange={(value) => setField("name", value)} placeholder={t.placeholders.name} /><Field required type="email" label={t.email} value={isLoggedIn ? accountEmail || draft.email : draft.email} onChange={(value) => setField("email", value)} placeholder={t.placeholders.email} /></div>
               <Field required type="tel" label={t.phone} value={draft.phone} onChange={(value) => setField("phone", value)} placeholder={t.placeholders.phone} />
@@ -568,12 +574,13 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                   <p className="mt-1 text-2xl font-bold text-gold">
                     {formatSek(estimate.afterRut)}{estimate.monthly && t.perMonth}
                   </p>
+                  {offersSupplies(draft.service) && <p className="text-sm text-porcelain">{suppliesCopy[language].fee}: {formatSek(estimate.suppliesFee)} ({suppliesCopy[language].terms})</p>}
                   {estimate.dateSurchargePercent > 0 && (
                     <p className="mt-1 text-sm text-porcelain/80">{bookingFormSummaryLabels[language][estimate.monthly ? 'singleVisitSurcharge' : 'dateSurcharge']} (+{estimate.dateSurchargePercent} %)</p>
                   )}
                 </div>
               )}
-              <button disabled={status === "loading" || !countsValid} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
+              <button disabled={status === "loading" || !countsValid || Boolean(suppliesError)} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
               {message && <p className={`rounded-2xl px-4 py-3 text-sm ${status === "success" ? "bg-green-100 text-green-800" : status === "error" ? "bg-red-100 text-red-800" : "bg-gold/10 text-gold"}`}>{message}</p>}
             </div>
           </form>
@@ -590,7 +597,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                   <p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p>
                   <p className="text-porcelain/55">{t.priceNote}</p>
                 </>
-              ) : <p>{hasSize ? t.estimateRequiresCounts : t.estimateRequiresSize}</p>}
+              ) : <p>{suppliesError || (hasSize ? t.estimateRequiresCounts : t.estimateRequiresSize)}</p>}
             </div>
             {showEstimate && <pre className="mt-5 max-h-[520px] overflow-auto whitespace-pre-wrap rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm leading-7 text-porcelain/70">{summary}</pre>}
           </aside>

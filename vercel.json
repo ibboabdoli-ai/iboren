@@ -3,7 +3,8 @@
   "crons": [{ "path": "/api/internal/employee-onboarding-retention", "schedule": "15 3 * * *" }],
   "git": {
     "deploymentEnabled": {
-      "codex/employee-onboarding": false
+      "codex/employee-onboarding": false,
+      "codex/home-cleaning-equipment": false
     }
   }
 }

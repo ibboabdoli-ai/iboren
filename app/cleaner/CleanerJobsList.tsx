@@ -6,6 +6,7 @@ import CleanerTimeEntryForm from "./CleanerTimeEntryForm";
 
 type Lang = "sv" | "en";
 type OfferStatus = "accepted" | "declined" | "completed";
+import { offersSupplies, recordedSupplies, suppliesCopy, suppliesProvider } from "../lib/cleaningSupplies";
 type Job = {
   assignment: { id: string; booking_id: string; employee_id: string; status: string; note: string | null; created_at: string; updated_at: string };
   booking: { id: string; service: string; area: string; address: string | null; size_sqm: number | null; frequency: string | null; preferred_date: string | null; time_window: string | null; customer_name: string; customer_phone: string | null; notes: string | null; status: string | null } | null;
@@ -357,6 +358,7 @@ export default function CleanerJobsList({ token, lang = "en" }: { token: string;
     {loading ? <div className="grid min-h-32 place-items-center text-burgundy"><Loader2 className="h-7 w-7 animate-spin" /></div> : jobs.length === 0 ? <div className="mt-6 rounded-2xl border border-dashed border-burgundy/20 bg-cream p-5 text-sm leading-7 text-ink/65">{text.noOffers}</div> : <div className="mt-6 grid gap-5">{jobs.map((job) => {
       const booking = job.booking;
       if (!booking) return null;
+      const supplies = recordedSupplies(booking.notes);
       const isOffer = !["accepted", "declined", "confirmed", "completed", "cancelled"].includes(job.assignment.status);
       const isUpdating = updatingId === job.assignment.id;
       const googleUrl = googleCalendarUrl(booking, lang);
@@ -370,6 +372,7 @@ export default function CleanerJobsList({ token, lang = "en" }: { token: string;
           <div className="rounded-[1.5rem] bg-porcelain p-4 text-sm font-bold text-ink"><p className="flex items-start gap-2"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" /> <span>{formatDate(booking.preferred_date, lang)}</span></p><p className="mt-2 rounded-full bg-cream px-3 py-2 text-xs uppercase tracking-[.12em] text-ink/60">{translateValue(booking.time_window, lang) || text.flexible}</p></div>
         </div>
 
+        {offersSupplies(booking.service) && <p className="mt-3"><strong>{suppliesCopy[lang].title}</strong> · {supplies ? suppliesProvider(supplies, lang) : (lang === "sv" ? "Kontrollera med admin" : "Check with admin")}</p>}
         <div className="mt-5 flex flex-wrap gap-2">
           {isOffer && <button type="button" disabled={isUpdating} onClick={() => respond(job.assignment.id, "accepted")} className="inline-flex items-center gap-2 rounded-full bg-green-100 px-5 py-3 text-xs font-black uppercase tracking-[.12em] text-green-800 ring-1 ring-green-200 disabled:opacity-50">{isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{text.available}</button>}
           {isOffer && <button type="button" disabled={isUpdating} onClick={() => respond(job.assignment.id, "declined")} className="inline-flex items-center gap-2 rounded-full bg-red-100 px-5 py-3 text-xs font-black uppercase tracking-[.12em] text-red-800 ring-1 ring-red-200 disabled:opacity-50">{isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}{text.notAvailable}</button>}

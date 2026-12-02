@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import SuppliesCards from "./components/SuppliesCards";
+import { isSuppliesChoice, offersSupplies, suppliesCopy, suppliesSelectionError, type SuppliesChoice } from "./lib/cleaningSupplies";
 import { useId, useMemo, useState } from "react";
 import { ArrowRight, Calculator, CheckCircle2, ChevronDown } from "lucide-react";
 import {
@@ -119,6 +121,7 @@ function englishFactor(factor: string) {
 }
 
 function buildRequestHref(values: {
+  supplies: SuppliesChoice | "";
   locale: BookingPricingLocale;
   service: Service;
   area?: string;
@@ -149,6 +152,7 @@ function buildRequestHref(values: {
 }) {
   const params = new URLSearchParams();
   params.set("estimate", "1");
+  if (offersSupplies(values.service) && values.supplies) params.set("supplies", values.supplies);
   params.set("service", values.service);
   if (values.area) params.set("area", values.area);
   params.set("customerType", values.customerType);
@@ -299,6 +303,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [service, setService] = useState<Service>(initialService);
   const [customerType, setCustomerType] = useState<CustomerType>(serviceAllowsRut(initialService) ? "Privatperson" : "Företag");
+  const [supplies, setSupplies] = useState<SuppliesChoice | "">("");
   const [sqm, setSqm] = useState("");
   const [rooms, setRooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
@@ -337,14 +342,16 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   const showAddOns = !showOfficeFields;
   const visibleAddOns = service === "Fönsterputs" ? addOnOptions.filter((item) => item.value !== "Fönsterputs") : addOnOptions;
   const sizeValid = isInRange(sqm, 10, 500);
-  const detailsReady = sizeValid
+  const suppliesError = suppliesSelectionError(service, { supplies }, locale);
+  const detailsReady = sizeValid && !suppliesError
     && (showOfficeFields ? isInRange(officeVisits, 1) && isInRange(officeToilets, 0) : isInRange(rooms, 1, 20) && isInRange(bathrooms, 1, 10))
     && (!showWindowFields || isInRange(windows, 1))
     && (showOfficeFields || !floor || isInRange(floor, 0, 60));
-  const result = useMemo(() => estimatePrice({ service, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
+  const result = useMemo(() => estimatePrice({ service, supplies: isSuppliesChoice(supplies) ? supplies : undefined, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, supplies, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
 
   function setSelectedService(nextService: Service) {
     setService(nextService);
+    setSupplies("");
     if (!serviceAllowsRut(nextService)) {
       setCustomerType("Företag");
       setRutRequested(false);
@@ -367,7 +374,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   if (result.dateSurchargePercent > 0) factors.push(`${result.monthly ? t.singleVisitSurcharge : t.dateSurcharge} +${result.dateSurchargePercent} %`);
   const customerTypeLabel = optionLabel(customerTypeOptions.find((item) => item.value === customerType) || customerTypeOptions[0], locale);
   const hoursValue = result.hours ? locale === "en" ? result.hours.toFixed(1) : result.hours.toFixed(1).replace(".", ",") : "";
-  const requestHref = buildRequestHref({ locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
+  const requestHref = buildRequestHref({ supplies, locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
   const missingDetails = locale === "en"
     ? "Enter a size from 10 to 500 m² and fill in the other details for your service to see an estimate."
     : "Ange en storlek på 10–500 kvm och fyll i övriga uppgifter för tjänsten för att se en prisindikation.";
@@ -404,15 +411,17 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
           <OptionSelect label={t.weekend} value={weekend} options={yesNoOptions} locale={locale} onChange={(value) => setWeekend(value as YesNo)} />
           {showAddOns && <div><p className="mb-2 text-sm font-bold">{t.addOns}</p><div className="grid gap-2 sm:grid-cols-2">{visibleAddOns.map((item) => <button type="button" key={item.value} aria-pressed={selectedAddOns.includes(item.value)} onClick={() => toggleAddOn(item.value)} className={`rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedAddOns.includes(item.value) ? "border-gold bg-gold text-night" : "border-porcelain/15 bg-porcelain/[.06] text-porcelain"}`}>{optionLabel(item, locale)}</button>)}</div></div>}
         </div>
+        {offersSupplies(service) && <SuppliesCards lang={locale} value={supplies} onChange={setSupplies} />}
         {rutEligible ? <label className="flex items-start gap-3 rounded-2xl border border-gold/15 bg-gold/[.08] p-4 text-sm font-bold"><input type="checkbox" checked={rutRequested} onChange={(event) => setRutRequested(event.target.checked)} className="mt-1 h-5 w-5" /><span>{t.showRut}<br /><span className="font-normal text-porcelain/65">{t.rutHelp}</span></span></label> : <p className="rounded-2xl border border-porcelain/12 bg-porcelain/[.06] p-4 text-sm font-bold text-porcelain/72">{t.noRut}</p>}
       </div>
       {detailsReady ? (
         <div className="mt-7 rounded-[2rem] bg-burgundy p-6 text-porcelain"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><p className="text-xs font-black uppercase tracking-[.28em] text-gold">{title}</p><span className={riskBadgeClass(result.riskLevel)}>{riskText(result.riskLevel, locale)}</span></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><p className="text-sm text-porcelain/75">{t.beforeRut}</p><p className="display mt-1 text-4xl font-bold">{formatSek(result.beforeRut)}</p></div><div><p className="text-sm text-porcelain/75">{result.monthly ? t.monthly : useRut ? t.afterRut : t.noRutPrice}</p><p className="display mt-1 text-4xl font-bold text-gold">{formatSek(result.afterRut)}{result.monthly ? locale === "en" ? "/month" : "/mån" : ""}</p></div></div>
+          {offersSupplies(service) && <p className="mt-3 text-sm">{suppliesCopy[locale].fee}: {formatSek(result.suppliesFee)} ({suppliesCopy[locale].terms})</p>}
           <div className="mt-4"><Link href={requestHref} data-site-analytics-event="booking_cta_click" className="inline-flex w-full items-center justify-center rounded-full bg-gold px-5 py-3 text-center text-sm font-black uppercase tracking-[.12em] text-ink sm:w-auto">{t.cta} <ArrowRight className="ml-2 h-4 w-4" /></Link></div>
           {result.hours && <p className="mt-4 inline-flex rounded-full bg-porcelain/10 px-4 py-2 text-sm font-bold text-gold">{t.time} {hoursValue} {t.timeSuffix}{result.monthly ? ` ${t.perVisit}` : ""}</p>}<div className="mt-5 flex flex-wrap gap-2">{factors.map((factor) => <span key={factor} className="rounded-full bg-porcelain/10 px-3 py-1 text-xs font-bold text-porcelain/80">{factor}</span>)}</div><p className="mt-5 text-sm leading-7 text-porcelain/75">{note}</p><p className="mt-3 text-xs leading-6 text-porcelain/60">{t.customerLine}: {customerTypeLabel}. {t.rut}: {useRut ? locale === "en" ? "Yes" : "Ja" : locale === "en" ? "No" : "Nej"}. {t.addOnsBeforeRut}: {formatSek(result.addOnsBeforeRut)}. {t.postalLine}: {postalCode || (locale === "en" ? "not entered" : "ej angivet")}. {t.estimateNote}</p>
         </div>
       ) : (
-        <p role="status" className="mt-7 rounded-2xl border border-gold/25 bg-gold/10 p-4 text-sm text-porcelain/85">{missingDetails}</p>
+        <p role="status" className="mt-7 rounded-2xl border border-gold/25 bg-gold/10 p-4 text-sm text-porcelain/85">{suppliesError || missingDetails}</p>
       )}
       <div className="mt-5 grid gap-3 text-sm text-porcelain/72 md:grid-cols-3">{t.bullets.map((item) => <p key={item} className="flex gap-2 rounded-2xl border border-porcelain/12 bg-porcelain/[.06] p-4"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-gold" /> {item}</p>)}</div>
     </section>
