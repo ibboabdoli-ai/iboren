@@ -64,6 +64,9 @@ test("private ID access through real Auth, Storage, RLS and the booking site's s
   const doc = await action(employee, owner.token, { action: "beginDocument", side: "front", mimeType: "image/png", sizeBytes: image.length });
   const upload = await fetch(doc.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/png", "x-upsert": "false", "Cache-Control": "max-age=0" }, body: image });
   assert.ok(upload.ok, "signed upload returned " + upload.status);
+  await action(adminPath, admin.token, { action: "setRemoteId", employeeId: owner.employeeId, requested: false });
+  await action(employee, owner.token, { action: "completeDocument", documentId: doc.id }, 409);
+  await action(adminPath, admin.token, { action: "setRemoteId", employeeId: owner.employeeId, requested: true });
   await action(employee, owner.token, { action: "completeDocument", documentId: doc.id });
   const preview = { action: "previewDocument", documentId: doc.id };
   for (const link of [await action(employee, owner.token, preview), await action(adminPath, admin.token, { ...preview, employeeId: owner.employeeId })]) {
