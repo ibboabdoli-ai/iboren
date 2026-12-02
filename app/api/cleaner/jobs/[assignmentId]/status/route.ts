@@ -1,3 +1,4 @@
+import { isUuid } from "../../../../../lib/onboarding/model";
 import { swedishDayType } from "../../../../../lib/bookingDate";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -98,7 +99,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ as
   if (status === "completed" && assignment.status !== "confirmed" && !canManageAny) return NextResponse.json({ ok: false, message: "Only confirmed jobs can be marked completed." }, { status: 400 });
 
   const tier = typeof body?.workDate === "string" && swedishDayType(body.workDate);
-  if (status === "accepted" && (!isOwnAssignment || !tier || !body?.wageVersion || body.offerUpdatedAt !== assignment.updated_at)) {
+  if (status === "accepted" && (!isOwnAssignment || !tier || !isUuid(body?.wageVersion) || body?.offerUpdatedAt !== assignment.updated_at)) {
     return NextResponse.json({ ok: false, message: "Refresh the offer to review the current wage." }, { status: 409 });
   }
   const mutation = status === "accepted"

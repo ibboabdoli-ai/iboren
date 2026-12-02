@@ -13,7 +13,7 @@ hook.deregister();
 
 test("proposals need explicit approval, individual pay terms and a valid date", () => {
   const valid = { ...proposedWages, effective_from: "2026-12-01", pay_frequency: "weekly", pay_terms: "Each Friday", approved: true };
-  for (const change of [{approved:false},{effective_from:"2026-02-31"},{weekday:0},{holiday_percent:10},{pay_terms:""},{pay_frequency:""}]) {
+  for (const change of [{approved:false},{effective_from:"2026-02-31"},{weekday:0},{holiday_percent:10},{pay_terms:""},{pay_frequency:""},{pay_frequency:["weekly"]}]) {
     assert.equal(approvedSettings({...valid,...change}), null);
   }
   assert.equal(approvedSettings({...valid, sunday:198}).sunday,198);

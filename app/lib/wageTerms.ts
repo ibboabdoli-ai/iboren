@@ -1,18 +1,34 @@
 import { parseBookingDate } from "./bookingDate";
 
-export const proposedWages = {weekday:170,saturday:185,sunday:195,holiday:220,holiday_percent:12};
+export const proposedWages = { weekday: 170, saturday: 185, sunday: 195, holiday: 220, holiday_percent: 12 };
 export type WageTier = "weekday" | "saturday" | "sunday" | "holiday";
-export type WageSettings = typeof proposedWages & {effective_from:string;pay_frequency:"weekly"|"monthly";pay_terms:string};
-export type WageVersion = WageSettings & {id:string};
-export type OfferWage = {version:string;date:string;tier:WageTier;hourly:number;holidayPercent:number;frequency:string;payTerms:string};
+export type WageSettings = typeof proposedWages & {
+  effective_from: string;
+  pay_frequency: "weekly" | "monthly";
+  pay_terms: string;
+};
+export type WageVersion = WageSettings & { id: string };
+export type OfferWage = {
+  version: string;
+  date: string;
+  tier: WageTier;
+  hourly: number;
+  holidayPercent: number;
+  frequency: WageSettings["pay_frequency"];
+  payTerms: string;
+};
+
+function validRate(value: unknown): value is number {
+  return typeof value === "number" && value > 0 && value < 100_000_000 &&
+    /^\d+(\.\d{1,2})?$/.test(String(value));
+}
 
 export function approvedSettings(value: Record<string, unknown>): WageSettings | null {
-  const validRate = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0 && n < 100000000 && /^\d+(\.\d{1,2})?$/.test(String(n));
-  if (value.approved !== true || !Object.keys(proposedWages).every(key => validRate(value[key])) ||
-      Number(value.holiday_percent) < 12 || Number(value.holiday_percent) > 100 ||
-      typeof value.effective_from !== "string" || !parseBookingDate(value.effective_from) ||
-      !["weekly","monthly"].includes(String(value.pay_frequency)) || typeof value.pay_terms !== "string" ||
-      value.pay_terms.trim().length < 4 || value.pay_terms.trim().length > 250) return null;
-  return {weekday:Number(value.weekday),saturday:Number(value.saturday),sunday:Number(value.sunday),holiday:Number(value.holiday),
-    holiday_percent:Number(value.holiday_percent),effective_from:value.effective_from,pay_frequency:value.pay_frequency as WageSettings["pay_frequency"],pay_terms:value.pay_terms.trim()};
+  const { approved, weekday, saturday, sunday, holiday, holiday_percent, effective_from, pay_frequency, pay_terms } = value;
+  if (approved !== true || !validRate(weekday) || !validRate(saturday) || !validRate(sunday) || !validRate(holiday)) return null;
+  if (!validRate(holiday_percent) || holiday_percent < 12 || holiday_percent > 100) return null;
+  if (typeof effective_from !== "string" || !parseBookingDate(effective_from)) return null;
+  if (pay_frequency !== "weekly" && pay_frequency !== "monthly") return null;
+  if (typeof pay_terms !== "string" || pay_terms.trim().length < 4 || pay_terms.trim().length > 250) return null;
+  return { weekday, saturday, sunday, holiday, holiday_percent, effective_from, pay_frequency, pay_terms: pay_terms.trim() };
 }
