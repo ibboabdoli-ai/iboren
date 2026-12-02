@@ -105,6 +105,7 @@ const valueMap: Record<string, string> = {
   "Engång": "One-time",
   "Varje vecka": "Every week",
   "Varannan vecka": "Every other week",
+  "Var fjärde vecka": "Every four weeks",
   "Varje månad": "Every month",
   "Morgon": "Morning",
   "Förmiddag": "Late morning",

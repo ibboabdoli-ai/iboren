@@ -1,3 +1,4 @@
+import { getRecurringPlan } from "../../lib/recurringPlan";
 import { NextResponse } from "next/server";
 import { createClient, User } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
@@ -62,7 +63,6 @@ type NormalizedBookingPayload = {
 
 type AuthContext = { user: User; token: string };
 type SaveBookingResult = { id: string; bookingNumber: string | null; duplicate: boolean; date: string };
-type RecurringPlan = { count: number; stepDays?: number; stepMonths?: number; label: string };
 type EmailDeliveryResult = "sent" | "failed" | "timeout" | "not_configured";
 
 class DuplicateBookingError extends Error {
@@ -100,6 +100,7 @@ const englishLabels: Record<string, string> = {
   Engång: "One-time",
   "Varje vecka": "Every week",
   "Varannan vecka": "Every other week",
+  "Var fjärde vecka": "Every four weeks",
   "Varje månad": "Every month",
   Morgon: "Morning",
   Förmiddag: "Late morning",
@@ -218,18 +219,11 @@ function validateBookingPayload(payload: NormalizedBookingPayload, language: Lan
   if (isPastBookingDate(bookingDate)) throw new BookingValidationError(message(language, "Datum kan inte vara bakåt i tiden.", "Date cannot be in the past."));
 }
 
-function getRecurringPlan(frequency: string): RecurringPlan {
-  const clean = frequency.toLowerCase().trim();
-  if (["varje vecka", "every week", "weekly"].includes(clean)) return { count: 8, stepDays: 7, label: "weekly" };
-  if (["varannan vecka", "every other week", "biweekly", "bi-weekly"].includes(clean)) return { count: 6, stepDays: 14, label: "every_other_week" };
-  if (["varje månad", "every month", "monthly"].includes(clean)) return { count: 6, stepMonths: 1, label: "monthly" };
-  return { count: 1, label: "one_time" };
-}
-
 function buildVisitDates(startDate: string, frequency: string) {
   const start = parseBookingDate(startDate);
   if (!start) return [startDate];
   const plan = getRecurringPlan(frequency);
+  if (!plan) return [startDate];
   const dates: string[] = [];
   for (let index = 0; index < plan.count; index += 1) {
     if (plan.stepMonths) dates.push(formatDate(addMonths(start, index * plan.stepMonths)));

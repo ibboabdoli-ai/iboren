@@ -74,7 +74,8 @@ function addWindowHours(text: string, service: string) {
   const oneSide = textHas(text, ["endast insida", "endast utsida", "inside only", "outside only"]);
   if (!windows) return 1;
   const perWindow = bothSides ? 0.1 : oneSide ? 0.065 : 0.085;
-  return Math.max(0.75, Math.min(4.5, windows * perWindow));
+  const hours = Math.max(0.75, windows * perWindow);
+  return isWindowService ? hours : Math.min(4.5, hours);
 }
 
 function addBalconyGlassHours(text: string) {
@@ -128,7 +129,10 @@ export function estimateBookingWorkload(input: BookingWorkloadInput | null): Boo
 
   let hours = base + extras;
   if (service.includes("flytt") || service.includes("moving")) hours = Math.max(hours, size > 0 ? size / 18 : 4);
-  if (service.includes("fönster") || service.includes("window")) hours = Math.max(2, size > 0 ? size / 40 : 2);
+  if (service.includes("fönster") || service.includes("window")) {
+    const hasWindowCount = parseNumberAfter(text, ["antal fönster", "number of windows"]);
+    hours = Math.max(2, extras, hasWindowCount ? 0 : size / 40);
+  }
 
   const estimatedHours = roundHalf(hours);
   const suggestedCleaners = estimatedHours <= 4 ? 1 : estimatedHours <= 8 ? 2 : estimatedHours <= 12 ? 3 : Math.min(20, Math.ceil(estimatedHours / 4));

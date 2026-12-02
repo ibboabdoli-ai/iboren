@@ -1,4 +1,5 @@
 import {
+  allowsBalconyGlass,
   estimatePrice,
   formatSek,
   normalizePricingAddOn,
@@ -92,6 +93,7 @@ export type BookingFormSummaryLabels = {
   beforeRut: string;
   afterRut: string;
   dateSurcharge: string;
+  singleVisitSurcharge: string;
   estimatedTime: string;
   yes: string;
   no: string;
@@ -129,6 +131,7 @@ export const bookingFormSummaryLabels: Record<BookingFormLanguage, BookingFormSu
     balconyGlass: "Inglasad balkong",
     beforeRut: "Före RUT",
     afterRut: "Efter RUT",
+    singleVisitSurcharge: "Tillägg för ett besök på valt datum",
     dateSurcharge: "Tillägg för valt datum",
     estimatedTime: "Uppskattad tid",
     yes: "Ja",
@@ -165,6 +168,7 @@ export const bookingFormSummaryLabels: Record<BookingFormLanguage, BookingFormSu
     balconyGlass: "Balcony glass",
     beforeRut: "Before RUT",
     afterRut: "After RUT",
+    singleVisitSurcharge: "Surcharge for one visit on the selected date",
     dateSurcharge: "Surcharge for selected date",
     estimatedTime: "Estimated time",
     yes: "Yes",
@@ -238,7 +242,7 @@ export function bookingFormVisibility(draft: BookingFormDraft): BookingFormVisib
     isOffice,
     showMoveFields: normalizedService === "Flyttstädning",
     showWindowFields: normalizedService === "Fönsterputs" || normalizedAddOns.includes("Fönsterputs"),
-    showBalconyFields: normalizedAddOns.includes("Balkong"),
+    showBalconyFields: allowsBalconyGlass(normalizedService, normalizedAddOns),
     showAddOns: !isOffice,
     rutEligible: !isOfficeBooking(draft) && !isOffice
   };
@@ -296,7 +300,7 @@ export function buildBookingPricingInput(draft: BookingFormDraft): PricingEstima
     weekend: normalizePricingYesNo(draft.weekend),
     date: draft.date,
     windowSide: normalizeBookingWindowSide(draft.windowSide),
-    balconyGlass: normalizeBookingBalconyGlass(draft.balconyGlass),
+    balconyGlass: visibility.showBalconyFields ? normalizeBookingBalconyGlass(draft.balconyGlass) : "Nej",
     kitchen: normalizePricingYesNo(draft.kitchen),
     selectedAddOns: visibility.showAddOns ? normalizeBookingAddOns(draft.extras).filter((item) => service !== "Fönsterputs" || item !== "Fönsterputs") : [],
     useRut: draft.rutRequested && visibility.rutEligible
@@ -350,7 +354,7 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
     language === "sv" ? "--- Prisindikation ---" : "--- Price indication ---",
     `${labels.beforeRut}: ${formatSek(estimate.beforeRut)}`,
     `${labels.afterRut}: ${formatSek(estimate.afterRut)}`,
-    estimate.dateSurchargePercent ? `${labels.dateSurcharge}: +${estimate.dateSurchargePercent} %` : "",
+    estimate.dateSurchargePercent ? `${estimate.monthly ? labels.singleVisitSurcharge : labels.dateSurcharge}: +${estimate.dateSurchargePercent} %` : "",
     `${labels.estimatedTime}: ${formatBookingHours(estimate.hours, language, estimate.monthly)}`,
     "",
     language === "sv" ? "--- Kundens önskemål ---" : "--- Customer notes ---",
@@ -369,6 +373,7 @@ const bookingDetailFields = [
 export function bookingDetailsForSubmission(draft: BookingFormDraft) {
   return {
     ...Object.fromEntries(bookingDetailFields.map((field) => [field, draft[field]])),
+    balconyGlass: bookingFormVisibility(draft).showBalconyFields ? draft.balconyGlass : "",
     extras: draft.extras,
     notes: draft.notes
   };

@@ -178,7 +178,7 @@ const options = {
   sv: {
     services: ["Hemstädning", "Flyttstädning", "Storstädning", "Kontorsstädning", "Fönsterputs"],
     types: ["Lägenhet", "Villa", "Radhus", "Kontor", "Annat"],
-    freqs: ["Engång", "Varje vecka", "Varannan vecka", "Varje månad"],
+    freqs: ["Engång", "Varje vecka", "Varannan vecka", "Var fjärde vecka", "Varje månad"],
     times: ["Morgon", "Förmiddag", "Eftermiddag", "Kväll", "Flexibel"],
     extras: ["Fönsterputs", "Ugn", "Kyl/frys", "Balkong", "Grovstädning", "Skåp/lådor", "Garage"],
     customerTypes: ["Privatperson", "Företag"],
@@ -191,7 +191,7 @@ const options = {
   en: {
     services: ["Home cleaning", "Move-out cleaning", "Deep cleaning", "Office cleaning", "Window cleaning"],
     types: ["Apartment", "House", "Townhouse", "Office", "Other"],
-    freqs: ["One-time", "Every week", "Every other week", "Every month"],
+    freqs: ["One-time", "Every week", "Every other week", "Every four weeks", "Every month"],
     times: ["Morning", "Late morning", "Afternoon", "Evening", "Flexible"],
     extras: ["Window cleaning", "Oven", "Fridge/freezer", "Balcony", "Deep cleaning", "Cabinets/drawers", "Garage"],
     customerTypes: ["Private customer", "Company"],
@@ -249,6 +249,7 @@ function translateEstimateValue(value: string, language: Lang) {
     Engång: "One-time",
     "Varje vecka": "Every week",
     "Varannan vecka": "Every other week",
+    "Var fjärde vecka": "Every four weeks",
     "Varje månad": "Every month",
     Ja: "Yes",
     Nej: "No",
@@ -540,7 +541,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                     {formatSek(estimate.afterRut)}{estimate.monthly && t.perMonth}
                   </p>
                   {estimate.dateSurchargePercent > 0 && (
-                    <p className="mt-1 text-sm text-porcelain/80">{bookingFormSummaryLabels[language].dateSurcharge} (+{estimate.dateSurchargePercent} %)</p>
+                    <p className="mt-1 text-sm text-porcelain/80">{bookingFormSummaryLabels[language][estimate.monthly ? 'singleVisitSurcharge' : 'dateSurcharge']} (+{estimate.dateSurchargePercent} %)</p>
                   )}
                 </div>
               )}
@@ -556,7 +557,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                 <>
                   <p><b>{t.beforeRut}:</b> {formatSek(estimate.beforeRut)}</p>
                   <p><b>{t.afterRut}:</b> {formatSek(estimate.afterRut)}</p>
-                  {estimate.dateSurchargePercent > 0 && <p>{bookingFormSummaryLabels[language].dateSurcharge} (+{estimate.dateSurchargePercent} %)</p>}
+                  {estimate.dateSurchargePercent > 0 && <p>{bookingFormSummaryLabels[language][estimate.monthly ? 'singleVisitSurcharge' : 'dateSurcharge']} (+{estimate.dateSurchargePercent} %)</p>}
                   <p><b>{t.timeEstimate}:</b> {timeEstimate}</p>
                   <p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p>
                   <p className="text-porcelain/55">{t.priceNote}</p>

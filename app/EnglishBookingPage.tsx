@@ -66,6 +66,7 @@ const frequencyOptions: Option[] = [
   { value: "Engång", label: "One-time" },
   { value: "Varje vecka", label: "Every week" },
   { value: "Varannan vecka", label: "Every other week" },
+  { value: "Var fjärde vecka", label: "Every four weeks" },
   { value: "Varje månad", label: "Every month" }
 ];
 

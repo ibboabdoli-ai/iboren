@@ -1,5 +1,7 @@
 "use client";
 
+import { getRecurringPlan } from "../lib/recurringPlan";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
@@ -155,9 +157,7 @@ function getRecurringInfo(booking: AdminBooking) {
   const match = notes.match(/Visit:\s*(\d+)\s*of\s*(\d+)/i);
   if (match) return { current: Number(match[1]), total: Number(match[2]) };
 
-  const frequency = (booking.frequency || "").toLowerCase();
-  const recurringFrequency = ["varje vecka", "every week", "varannan vecka", "every other week", "varje månad", "every month", "weekly", "biweekly", "monthly"];
-  if (recurringFrequency.includes(frequency)) return { current: null, total: null };
+  if (getRecurringPlan(booking.frequency)) return { current: null, total: null };
 
   return null;
 }
