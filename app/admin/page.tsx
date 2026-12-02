@@ -375,7 +375,7 @@ export default function AdminPage() {
           </div>
           <label className="flex items-center justify-between gap-2 text-sm font-bold text-burgundy sm:hidden">
             Arbetsflöde
-            <select value={workflowFilter} onChange={(event) => setWorkflowFilter(event.target.value as WorkflowFilter)} className="min-w-0 rounded-xl border border-burgundy/20 bg-cream px-3">
+            <select aria-label="Välj arbetsflöde" value={workflowFilter} onChange={(event) => setWorkflowFilter(event.target.value as WorkflowFilter)} className="min-w-0 rounded-xl border border-burgundy/20 bg-cream px-3">
               {workflowStats.map(({ id, label, count }) => <option key={id} value={id}>{label} ({count})</option>)}
             </select>
           </label>
