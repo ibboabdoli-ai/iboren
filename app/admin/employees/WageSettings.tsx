@@ -25,9 +25,9 @@ export default function WageSettings({ employeeId, api }: { employeeId: string; 
     setBusy(true);
     setMessage("");
     try {
-      const row = await api<WageVersion>("", {        
+      const row = await api<WageVersion>("", {
 action: "approveWages", employeeId, ...rates, effective_from: form.get("effective_from"),
-        pay_frequency: form.get("pay_frequency"), pay_terms: form.get("pay_terms"), approved: form.has("approved")      
+        pay_frequency: form.get("pay_frequency"), pay_terms: form.get("pay_terms"), approved: form.has("approved")
 });
       setLast(row);
       setMessage("Löneversionen har godkänts.");

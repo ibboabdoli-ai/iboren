@@ -15,8 +15,8 @@ export async function offerWage(db: SupabaseClient, assignment: { id: string; em
     .eq("employee_id", assignment.employee_id).eq("assignment_id", assignment.id).order("accepted_at", { ascending: false }).limit(1)
     .maybeSingle<{ wage_id: string; work_date: string; tier: WageTier; hourly: number; employee_wage_versions: Pick<WageVersion, "holiday_percent" | "pay_frequency" | "pay_terms"> }>();
   if (error) throw error;
-  return data && {    
+  return data && {
 version: data.wage_id, date: data.work_date, tier: data.tier, hourly: data.hourly, holidayPercent: data.employee_wage_versions.holiday_percent,
-    frequency: data.employee_wage_versions.pay_frequency, payTerms: data.employee_wage_versions.pay_terms  
+    frequency: data.employee_wage_versions.pay_frequency, payTerms: data.employee_wage_versions.pay_terms
 };
 }
