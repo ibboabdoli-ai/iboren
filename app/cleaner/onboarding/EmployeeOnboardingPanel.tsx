@@ -84,6 +84,7 @@ function EmployeeWorkspace({ api }: { api: OnboardingApi }) {
   if (!data) return <p role={initialMessage ? "alert" : "status"} className={panelClass}>{initialMessage || "Laddar din personalprofil…"}</p>;
   return (
     <div className="space-y-4">
+      {(data.remoteIdRequested || data.documents.length > 0) && <IdentityDocuments docs={data.documents} api={api} uploadEnabled={data.uploadEnabled} refresh={async () => { await refresh(); }} />}
       <section className={panelClass} aria-labelledby="profile-title">
         <h2 id="profile-title" className="text-xl font-bold text-burgundy">Personaluppgifter</h2>
         <p className="mt-2 text-sm text-ink/80">Uppgifterna används för personaladministration och löneutbetalning. De visas för dig och behöriga administratörer.</p>
@@ -113,7 +114,6 @@ function EmployeeWorkspace({ api }: { api: OnboardingApi }) {
         </form>
       </section>
 
-      {data.profile && (data.remoteIdRequested || data.documents.length > 0) && <IdentityDocuments docs={data.documents} api={api} uploadEnabled={data.uploadEnabled} refresh={async () => { await refresh(); }} />}
 
       <section className={panelClass} aria-labelledby="contract-title">
         <h2 className="text-xl font-bold text-burgundy" id="contract-title">Anställningsavtal</h2>

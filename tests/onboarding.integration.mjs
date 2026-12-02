@@ -82,20 +82,19 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     await call(employees, owner, undefined, 403);
     await call(retention, "invalid-secret", {}, 401);
     await self("saveProfile", { profile: { ...details, personalNumber: "invalid" } }, 400);
-    await self("saveProfile", { profile: details });
     await call(employee, other, { action: "saveProfile", profile: { ...details, legalName: "Annan Testperson", email: other.email } });
-    const adminView = await call(detail, admin);
-    assert.equal(adminView.profile.legalName, details.legalName);
-    const { employerName, employerNumber, employerAddress, workplaces } = terms;
-    assert.deepEqual(adminView.employerDefaults, { employerName, employerNumber, employerAddress, workplaces });
-    assert.ok(!("employerDefaults" in await call(employee, owner)));
     assert.equal((await call(employee, other)).employeeId, otherEmployee);
     assert.equal((await call(employee, owner)).uploadEnabled, false);
     await self("beginDocument", { side: "front", mimeType: "image/png", sizeBytes: png.length }, 503);
     await call(retention, retentionSecret, {});
     assert.equal((await call(employee, owner)).uploadEnabled, false);
+    // Older employee records may still resolve through the authenticated cleaner's verified email.
+    await fixture.db.query("update public.employees set user_id = null where id = $1", [ownerEmployee]);
     await asAdmin("setRemoteId", { requested: true });
-    assert.equal((await call(employee, owner)).uploadEnabled, true);
+    const firstVisit = await call(employee, owner);
+    assert.equal(firstVisit.profile, null);
+    assert.equal(firstVisit.uploadEnabled, true);
+    assert.equal((await call(employee, other)).uploadEnabled, false);
 
     await self("beginDocument", { side: "front", mimeType: "image/png", sizeBytes: 5242881 }, 400);
     async function upload(bytes) {
@@ -129,6 +128,19 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     assert.equal(fixture.files.size, 0);
     const final = await upload(png);
     await self("completeDocument", { documentId: final.id });
+    const beforeDetails = await call(employee, owner);
+    assert.equal(beforeDetails.profile, null);
+    const binding = await fixture.db.query("select owner_user_id from public.employee_onboarding_profiles where employee_id = $1", [ownerEmployee]);
+    assert.equal(binding.rows[0].owner_user_id, owner.id);
+    assert.ok(beforeDetails.documents.some(row => row.id === final.id));
+    await asAdmin("issueContract", { terms, reviewed: true }, 409);
+    await self("saveProfile", { profile: details });
+    const adminView = await call(detail, admin);
+    assert.equal(adminView.profile.legalName, details.legalName);
+    const { employerName, employerNumber, employerAddress, workplaces } = terms;
+    assert.deepEqual(adminView.employerDefaults, { employerName, employerNumber, employerAddress, workplaces });
+    assert.ok(!("employerDefaults" in await call(employee, owner)));
+    assert.ok(adminView.documents.some(row => row.id === final.id));
     const beforeReview = await call(detail, admin);
     await asAdmin("verifyIdentity", { updatedAt: beforeReview.updatedAt, method: "document", confirmed: true, documentIds: [second.id] }, 409);
     await asAdmin("verifyIdentity", { updatedAt: beforeReview.updatedAt, method: "document", confirmed: true, documentIds: [final.id] });
