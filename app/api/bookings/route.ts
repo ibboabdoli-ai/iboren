@@ -1,3 +1,4 @@
+import { submittedCountError } from "../../lib/bookingCounts";
 import { getRecurringPlan } from "../../lib/recurringPlan";
 import { NextResponse } from "next/server";
 import { createClient, User } from "@supabase/supabase-js";
@@ -402,6 +403,8 @@ export async function POST(request: Request) {
     const service = firstFilled(json.service);
     const payload: NormalizedBookingPayload = { service, area: firstFilled(json.area), address: firstFilled(json.address), size: firstFilled(json.size, json.sizeSqm, json.size_sqm), frequency: firstFilled(json.frequency) || "Engång", date: firstFilled(json.date, json.preferredDate, json.preferred_date), timeWindow: firstFilled(json.timeWindow, json.time, json.time_window) || "Flexibel", name: firstFilled(json.name, json.customerName, json.customer_name), email: firstFilled(json.email, json.customerEmail, json.customer_email), phone: firstFilled(json.phone, json.customerPhone, json.customer_phone), notes: firstFilled(json.notes), customerType, rutRequested: normalizeRutRequested(json.rutRequested, customerType, service) };
 
+    const countError = submittedCountError(payload.service, json.bookingDetails, language);
+    if (countError) throw new BookingValidationError(countError);
     payload.notes = buildSubmittedBookingNotes(payload, json.bookingDetails, language);
     const missing = required.filter((key) => !payload[key]);
     if (missing.length) {
