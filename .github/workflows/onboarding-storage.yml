@@ -1,5 +1,7 @@
 name: Private employee document access
 on:
+  push:
+    branches: [codex/employee-onboarding]
   pull_request:
     paths:
       - "app/**/onboarding/**"
@@ -13,6 +15,7 @@ permissions:
 
 jobs:
   storage:
+    if: github.event_name == 'push' || github.head_ref != 'codex/employee-onboarding'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:

@@ -106,6 +106,9 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     await self("previewDocument", { documentId: first.id }, 404);
     await self("completeDocument", { documentId: first.id });
     await call(employee, other, { action: "previewDocument", documentId: first.id }, 404);
+    const ownerPreview = await self("previewDocument", { documentId: first.id });
+    assert.deepEqual(Buffer.from(await (await fetch(ownerPreview.url)).arrayBuffer()), png);
+    await call(employee, other, { action: "deleteDocument", documentId: first.id }, 404);
     const preview = await asAdmin("previewDocument", { documentId: first.id });
     assert.ok(preview.expiresIn <= 60);
     assert.equal((await fetch(preview.url)).status, 200);
