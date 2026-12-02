@@ -85,6 +85,8 @@ const copy = {
     message: "Meddelande",
     summary: "Sammanfattning",
     estimate: "Prisindikation",
+    withoutRut: "Utan RUT",
+    perMonth: "/mån",
     beforeRut: "Före RUT",
     afterRut: "Efter RUT",
     timeEstimate: "Uppskattad tid",
@@ -153,6 +155,8 @@ const copy = {
     message: "Message",
     summary: "Summary",
     estimate: "Price indication",
+    withoutRut: "Without RUT",
+    perMonth: "/month",
     beforeRut: "Before RUT",
     afterRut: "After RUT",
     timeEstimate: "Estimated time",
@@ -529,6 +533,17 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               <div className="grid gap-4 sm:grid-cols-2"><Field required label={t.name} value={draft.name} onChange={(value) => setField("name", value)} placeholder={t.placeholders.name} /><Field required type="email" label={t.email} value={isLoggedIn ? accountEmail || draft.email : draft.email} onChange={(value) => setField("email", value)} placeholder={t.placeholders.email} /></div>
               <Field required type="tel" label={t.phone} value={draft.phone} onChange={(value) => setField("phone", value)} placeholder={t.placeholders.phone} />
               <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{t.message}</span><textarea value={draft.notes} onChange={(event) => setField("notes", event.target.value)} className="min-h-28 w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-porcelain outline-none placeholder:text-porcelain/35 transition focus:border-gold focus:ring-2 focus:ring-gold/25" placeholder={t.placeholders.notes} /></label>
+              {hasSize && (
+                <div className="rounded-2xl border border-gold/25 bg-gold/[.07] p-4">
+                  <p className="text-sm font-bold text-porcelain">{t.estimate} · {estimate.rutDeduction > 0 ? t.afterRut : t.withoutRut}</p>
+                  <p className="mt-1 text-2xl font-bold text-gold">
+                    {formatSek(estimate.afterRut)}{estimate.monthly && t.perMonth}
+                  </p>
+                  {estimate.dateSurchargePercent > 0 && (
+                    <p className="mt-1 text-sm text-porcelain/80">{bookingFormSummaryLabels[language].dateSurcharge} (+{estimate.dateSurchargePercent} %)</p>
+                  )}
+                </div>
+              )}
               <button disabled={status === "loading"} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
               {message && <p className={`rounded-2xl px-4 py-3 text-sm ${status === "success" ? "bg-green-100 text-green-800" : status === "error" ? "bg-red-100 text-red-800" : "bg-gold/10 text-gold"}`}>{message}</p>}
             </div>
