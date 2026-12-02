@@ -1,3 +1,4 @@
+import { submittedCountError } from "../../lib/bookingCounts";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
@@ -360,6 +361,8 @@ export async function POST(request: Request) {
     }
 
     const payload = normalizePayload(json);
+    const countError = submittedCountError(payload.service, json.bookingDetails, language);
+    if (countError) throw new PublicBookingValidationError(countError);
     payload.notes = buildSubmittedBookingNotes(payload, json.bookingDetails, language);
     const missing = required.filter((key) => !payload[key]);
     if (missing.length) {

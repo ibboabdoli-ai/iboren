@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { LocateFixed } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
+import { bookingCountError } from "./lib/bookingCounts";
 import { formatSek } from "./lib/pricingCalculator";
 import { parseBookingDate } from "./lib/bookingDate";
 import { trackSiteEvent } from "./lib/analytics";
@@ -93,6 +94,7 @@ const copy = {
     moms: "Alla priser visas inklusive moms för privatpersoner.",
     companyMoms: "Priser för företag visas inklusive moms. RUT gäller inte företag.",
     priceNote: "Samma prislogik som huvudkalkylatorn används. Slutligt pris bekräftas efter förfrågan.",
+    estimateRequiresCounts: "Ange ett giltigt antal rum och badrum för att se priset.",
     estimateRequiresSize: "Ange en storlek på 10–500 kvm för att se en prisindikation.",
     searchAddress: "Sök adress",
     searchAddressHint: "Skriv eller välj adress i adressfältet.",
@@ -163,6 +165,7 @@ const copy = {
     moms: "Prices are shown including VAT for private customers.",
     companyMoms: "Prices for companies are shown including VAT. RUT does not apply to companies.",
     priceNote: "The same price logic as the main calculator is used. Final price is confirmed after the request.",
+    estimateRequiresCounts: "Enter valid room and bathroom counts to see your price.",
     estimateRequiresSize: "Enter a size from 10 to 500 m² to see a price indication.",
     searchAddress: "Search address",
     searchAddressHint: "Type or choose the address in the address field.",
@@ -295,8 +298,8 @@ function applyEstimateQueryToDraft(current: Draft, language: Lang): Draft {
   if (frequency) next.frequency = frequency;
   if (value("postalCode")) next.postalCode = value("postalCode");
   if (value("size")) next.size = value("size").replace(/[^0-9]/g, "");
-  if (value("rooms")) next.rooms = value("rooms").replace(/[^0-9]/g, "");
-  if (value("bathrooms")) next.bathrooms = value("bathrooms").replace(/[^0-9]/g, "");
+  if (value("rooms")) next.rooms = value("rooms");
+  if (value("bathrooms")) next.bathrooms = value("bathrooms");
   if (value("officeVisits")) next.officeVisits = value("officeVisits").replace(/[^0-9]/g, "");
   if (value("officeToilets")) next.officeToilets = value("officeToilets").replace(/[^0-9]/g, "");
   if (value("kitchen")) next.kitchen = translateEstimateValue(value("kitchen"), language);
@@ -336,6 +339,24 @@ function Field({ id, label, value, onChange, placeholder, type = "text", require
   return <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{label}{required ? " *" : ""}</span><input ref={inputRef} id={id} required={required} type={type} value={value} onChange={(e) => onChange(e.target.value)} onClick={openDatePicker} onKeyDown={(event) => { if (type === "date" && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openDatePicker(); } }} placeholder={placeholder} className="w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-base font-bold text-porcelain outline-none placeholder:text-porcelain/35 transition focus:border-gold focus:ring-2 focus:ring-gold/25" /></label>;
 }
 
+function CountField({ label, value, error, onChange, placeholder }: {
+  label: string; value: string; error: string; onChange: (value: string) => void; placeholder: string;
+}) {
+  const id = useId();
+  const [touched, setTouched] = useState(false);
+  const showError = Boolean(error && (value || touched));
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-black text-porcelain/75">{label} *</label>
+      <input id={id} required inputMode="numeric" value={value} placeholder={placeholder}
+        onChange={(event) => { setTouched(true); onChange(event.target.value); }} onBlur={() => setTouched(true)}
+        aria-invalid={showError} aria-describedby={showError ? id + "-error" : undefined}
+        className="w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-base font-bold text-porcelain outline-none placeholder:text-porcelain/35 focus:border-gold aria-[invalid=true]:border-red-300" />
+      <p id={id + "-error"} aria-live="polite" className="text-sm text-red-200">{showError ? error : ""}</p>
+    </div>
+  );
+}
+
 function Select({ label, value, options: selectOptions, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {
   return <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{label}</span><select value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-base font-bold text-porcelain outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/25">{selectOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>;
 }
@@ -351,6 +372,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
   const [draft, setDraft] = useState<Draft>(() => base(language));
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [formRevision, setFormRevision] = useState(0);
   const bookingStartTracked = useRef(false);
   const isLoggedIn = Boolean(authToken);
   const visibility = useMemo(() => bookingFormVisibility(draft), [draft]);
@@ -358,8 +380,12 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
   const estimate = summaryResult.estimate;
   const summary = summaryResult.text;
   const timeEstimate = formatBookingHours(estimate.hours, language, estimate.monthly);
+  const roomsError = visibility.isOffice ? "" : bookingCountError("rooms", draft.rooms, language);
+  const bathroomsError = visibility.isOffice ? "" : bookingCountError("bathrooms", draft.bathrooms, language);
+  const countsValid = !roomsError && !bathroomsError;
   const size = Number(draft.size);
   const hasSize = Number.isInteger(size) && size >= 10 && size <= 500;
+  const showEstimate = hasSize && countsValid;
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -476,6 +502,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!countsValid) return;
     if (!hasCompleteName(draft.name)) {
       setStatus("error");
       setMessage(language === "sv" ? "Ange både förnamn och efternamn." : "Enter both first and last name.");
@@ -498,6 +525,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
       trackSiteEvent("booking_request_submitted");
       setStatus("success");
       setMessage(json.message || t.success);
+      setFormRevision((revision) => revision + 1);
       setDraft((current) => ({ ...base(language), name: isLoggedIn ? current.name : "", email: isLoggedIn ? accountEmail : "" }));
     } catch (error) {
       setStatus("error");
@@ -507,7 +535,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
 
   const formAndSummary = (
         <section className={variant === "embedded" ? "grid w-full min-w-0 gap-5" : "grid gap-5 xl:grid-cols-[1fr_.75fr]"}>
-          <form onSubmit={submit} onFocusCapture={trackBookingStart} className="w-full min-w-0 rounded-[2rem] border border-white/10 bg-[#252420] p-5 shadow-luxe md:p-7">
+          <form key={formRevision} onSubmit={submit} onFocusCapture={trackBookingStart} className="w-full min-w-0 rounded-[2rem] border border-white/10 bg-[#252420] p-5 shadow-luxe md:p-7">
             <input value={draft.website} onChange={(event) => setField("website", event.target.value)} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
             <div className="mb-7 flex items-start justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-[.32em] text-gold">{t.section}</p><h2 className="display mt-2 text-3xl font-normal uppercase text-gold md:text-4xl">{t.formTitle}</h2></div><span className="rounded-full border border-gold/30 px-4 py-2 text-xs font-black uppercase tracking-[.18em] text-gold">{t.draftBadge}</span></div>
             <div className="grid gap-5">
@@ -515,8 +543,8 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               <div className={`grid gap-4 ${visibility.rutEligible ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}><Select label={t.customerType} value={draft.customerType} options={o.customerTypes} onChange={(value) => setField("customerType", value)}/>{visibility.rutEligible && <Select label={t.rut} value={draft.rutRequested ? t.yes : t.no} options={[t.yes, t.no]} onChange={(value) => setField("rutRequested", value === t.yes)} />}</div>
               <div className="grid gap-4 sm:grid-cols-3"><Field required label={t.area} value={draft.area} onChange={(value) => setField("area", value)} placeholder={t.placeholders.area} /><Field label={t.postalCode} value={draft.postalCode} onChange={(value) => setField("postalCode", value.slice(0, 12))} placeholder={t.placeholders.postalCode} /><Field required label={t.size} value={draft.size} onChange={(value) => setField("size", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.size} /></div>
               <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-end gap-3"><Field id="booking-address" required label={t.address} value={draft.address} onChange={(value) => setField("address", value)} placeholder={t.placeholders.address} /><button type="button" onClick={useCurrentLocationAddress} aria-label={t.searchAddress} title={t.searchAddress} className="grid h-[58px] place-items-center rounded-2xl border border-gold/35 bg-transparent text-gold transition hover:bg-gold hover:text-ink"><LocateFixed className="h-5 w-5" /></button></div>
-              <div className="rounded-[1.75rem] border border-gold/15 bg-[#181917] p-5"><p className="mb-5 text-xs font-black uppercase tracking-[.32em] text-gold">{t.objectDetails}</p><div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Select label={t.propertyType} value={draft.propertyType} options={o.types} onChange={(value) => setField("propertyType", value)} />{!visibility.isOffice && <Field label={t.rooms} value={draft.rooms} onChange={(value) => setField("rooms", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.rooms} />}</div>
-              {!visibility.isOffice && <div className="grid gap-4 sm:grid-cols-2"><Field label={t.bathrooms} value={draft.bathrooms} onChange={(value) => setField("bathrooms", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.bathrooms} /><Select label={t.pets} value={draft.pets} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("pets", value)} /></div>}
+              <div className="rounded-[1.75rem] border border-gold/15 bg-[#181917] p-5"><p className="mb-5 text-xs font-black uppercase tracking-[.32em] text-gold">{t.objectDetails}</p><div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Select label={t.propertyType} value={draft.propertyType} options={o.types} onChange={(value) => setField("propertyType", value)} />{!visibility.isOffice && <CountField label={t.rooms} value={draft.rooms} error={roomsError} onChange={(value) => setField("rooms", value)} placeholder={t.placeholders.rooms} />}</div>
+              {!visibility.isOffice && <div className="grid gap-4 sm:grid-cols-2"><CountField label={t.bathrooms} value={draft.bathrooms} error={bathroomsError} onChange={(value) => setField("bathrooms", value)} placeholder={t.placeholders.bathrooms} /><Select label={t.pets} value={draft.pets} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("pets", value)} /></div>}
               {visibility.isOffice && <div className="grid gap-4 sm:grid-cols-3">
                 <Field label={labels.officeVisits} value={draft.officeVisits} onChange={(value) => setField("officeVisits", value.replace(/[^0-9]/g, ""))} placeholder="1" />
                 <Field label={labels.officeToilets} value={draft.officeToilets} onChange={(value) => setField("officeToilets", value.replace(/[^0-9]/g, ""))} placeholder="1" />
@@ -534,7 +562,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               <div className="grid gap-4 sm:grid-cols-2"><Field required label={t.name} value={draft.name} onChange={(value) => setField("name", value)} placeholder={t.placeholders.name} /><Field required type="email" label={t.email} value={isLoggedIn ? accountEmail || draft.email : draft.email} onChange={(value) => setField("email", value)} placeholder={t.placeholders.email} /></div>
               <Field required type="tel" label={t.phone} value={draft.phone} onChange={(value) => setField("phone", value)} placeholder={t.placeholders.phone} />
               <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{t.message}</span><textarea value={draft.notes} onChange={(event) => setField("notes", event.target.value)} className="min-h-28 w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-porcelain outline-none placeholder:text-porcelain/35 transition focus:border-gold focus:ring-2 focus:ring-gold/25" placeholder={t.placeholders.notes} /></label>
-              {hasSize && (
+              {showEstimate && (
                 <div className="rounded-2xl border border-gold/25 bg-gold/[.07] p-4">
                   <p className="text-sm font-bold text-porcelain">{t.estimate} · {estimate.rutDeduction > 0 ? t.afterRut : t.withoutRut}</p>
                   <p className="mt-1 text-2xl font-bold text-gold">
@@ -545,7 +573,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                   )}
                 </div>
               )}
-              <button disabled={status === "loading"} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
+              <button disabled={status === "loading" || !countsValid} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
               {message && <p className={`rounded-2xl px-4 py-3 text-sm ${status === "success" ? "bg-green-100 text-green-800" : status === "error" ? "bg-red-100 text-red-800" : "bg-gold/10 text-gold"}`}>{message}</p>}
             </div>
           </form>
@@ -553,7 +581,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
             <p className="text-xs font-black uppercase tracking-[.32em] text-gold">{t.summary}</p>
             <h2 className="display mt-2 text-3xl font-normal uppercase text-gold">{t.estimate}</h2>
             <div className="mt-5 grid gap-3 rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm text-porcelain/80">
-              {hasSize ? (
+              {showEstimate ? (
                 <>
                   <p><b>{t.beforeRut}:</b> {formatSek(estimate.beforeRut)}</p>
                   <p><b>{t.afterRut}:</b> {formatSek(estimate.afterRut)}</p>
@@ -562,9 +590,9 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                   <p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p>
                   <p className="text-porcelain/55">{t.priceNote}</p>
                 </>
-              ) : <p>{t.estimateRequiresSize}</p>}
+              ) : <p>{hasSize ? t.estimateRequiresCounts : t.estimateRequiresSize}</p>}
             </div>
-            {hasSize && <pre className="mt-5 max-h-[520px] overflow-auto whitespace-pre-wrap rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm leading-7 text-porcelain/70">{summary}</pre>}
+            {showEstimate && <pre className="mt-5 max-h-[520px] overflow-auto whitespace-pre-wrap rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm leading-7 text-porcelain/70">{summary}</pre>}
           </aside>
         </section>
   );
