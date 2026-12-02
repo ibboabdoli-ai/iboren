@@ -1,3 +1,4 @@
+import { swedishDayType } from "../../../../../lib/bookingDate";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createReviewInvitation, sendReviewInvitation } from "../../../../../lib/reviews";
@@ -81,7 +82,7 @@ async function syncBookingCompleted(supabase: AdminClient, bookingId: string) {
 export async function PATCH(request: Request, { params }: { params: Promise<{ assignmentId: string }> }) {
   const staff = await verifyStaff(request);
   if (!staff.ok) return NextResponse.json({ ok: false, message: staff.message }, { status: staff.status });
-  const body = await request.json().catch(() => null) as { status?: string; note?: string } | null;
+  const body = await request.json().catch(() => null) as { status?: string; note?: string; wageVersion?: string; workDate?: string; offerUpdatedAt?: string } | null;
   const status = normalizeStatus(body?.status);
   const note = cleanText(body?.note, 500) || null;
   if (!status) return NextResponse.json({ ok: false, message: "Status must be accepted, declined or completed." }, { status: 400 });
@@ -96,10 +97,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ as
   if (assignment.status === "cancelled") return NextResponse.json({ ok: false, message: "This assignment has been cancelled." }, { status: 409 });
   if (status === "completed" && assignment.status !== "confirmed" && !canManageAny) return NextResponse.json({ ok: false, message: "Only confirmed jobs can be marked completed." }, { status: 400 });
 
-  const { data: updatedAssignment, error: updateError } = await staff.supabase.from("booking_assignments")
+  const tier = typeof body?.workDate === "string" && swedishDayType(body.workDate);
+  if (status === "accepted" && (!isOwnAssignment || !tier || !body?.wageVersion || body.offerUpdatedAt !== assignment.updated_at)) {
+    return NextResponse.json({ ok: false, message: "Refresh the offer to review the current wage." }, { status: 409 });
+  }
+  const mutation = status === "accepted"
+    ? staff.supabase.rpc("accept_waged_offer", {
+      p_assignment: assignment.id, p_employee: staff.employee.id, p_updated: assignment.updated_at,
+      p_version: body?.wageVersion, p_date: body?.workDate, p_tier: tier, p_note: note,
+    })
+    : staff.supabase.from("booking_assignments")
     .update({ status, note: note ?? assignment.note, updated_at: new Date().toISOString() })
-    .eq("id", assignment.id).eq("status", assignment.status).eq("updated_at", assignment.updated_at)
-    .select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").maybeSingle<AssignmentRow>();
+    .eq("id", assignment.id).eq("status", assignment.status).eq("updated_at", assignment.updated_at);
+  const { data: updatedAssignment, error: updateError } = await mutation.select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").maybeSingle<AssignmentRow>();
+  if (updateError?.code === "P0001") return NextResponse.json({ ok: false, message: "The offer has changed. Refresh your jobs." }, { status: 409 });
   if (updateError) return NextResponse.json({ ok: false, message: updateError.message }, { status: 500 });
   if (!updatedAssignment) return NextResponse.json({ ok: false, message: "This assignment has changed. Refresh your jobs." }, { status: 409 });
 

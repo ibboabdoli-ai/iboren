@@ -38,9 +38,9 @@ function easterSunday(year: number) {
   return date;
 }
 
-export function bookingDateSurcharge(value: string) {
+export function swedishDayType(value: string) {
   const date = parseBookingDate(value);
-  if (!date) return 0;
+  if (!date) return null;
 
   const dayOfWeek = date.getUTCDay();
   const monthDay = value.slice(5);
@@ -49,8 +49,13 @@ export function bookingDateSurcharge(value: string) {
   // ordinary Sundays have their own tier.
   const isMidsummerDay = dayOfWeek === 6 && monthDay >= "06-20" && monthDay <= "06-26";
   const isAllSaintsDay = dayOfWeek === 6 && monthDay >= "10-31" && monthDay <= "11-06";
-  if (fixedSwedishHolidays.has(monthDay) || easterHolidayOffsets.has(daysFromEaster) || isMidsummerDay || isAllSaintsDay) return 50;
-  if (dayOfWeek === 0) return 30;
-  if (dayOfWeek === 6) return 20;
-  return 0;
+  if (fixedSwedishHolidays.has(monthDay) || easterHolidayOffsets.has(daysFromEaster) || isMidsummerDay || isAllSaintsDay) return "holiday";
+  if (dayOfWeek === 0) return "sunday";
+  if (dayOfWeek === 6) return "saturday";
+  return "weekday";
+}
+
+export function bookingDateSurcharge(value: string) {
+  const day = swedishDayType(value);
+  return day ? { holiday: 50, sunday: 30, saturday: 20, weekday: 0 }[day] : 0;
 }

@@ -1,3 +1,4 @@
+import { offerWage } from "../../../lib/offerWage";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -48,6 +49,7 @@ async function verifyStaff(request: Request) {
   if (!roleRow?.active || !isStaffRole(roleRow.role)) return { ok: false as const, status: 403, message: "Staff access required." };
   const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, name, phone, role, active").eq("user_id", user.id).maybeSingle<EmployeeRow>();
   if (employeeError) return { ok: false as const, status: 500, message: employeeError.message };
+  if (employee && !employee.active) return { ok: false as const, status: 403, message: "Active employee required." };
   if (employee?.id) return { ok: true as const, supabase, user, email, role: roleRow.role as StaffRole, employee };
   const { data: createdEmployee, error: createError } = await supabase.from("employees").insert({ user_id: user.id, email, name: metadataName(user), role: roleRow.role, active: true, has_car: false, max_hours_per_day: 8 }).select("id, email, name, phone, role, active").single<EmployeeRow>();
   if (createError) return { ok: false as const, status: 500, message: createError.message };
@@ -156,5 +158,9 @@ export async function GET(request: Request) {
     .map((assignment) => ({ assignment, booking: bookings.get(assignment.booking_id) || null, employee: employees.get(assignment.employee_id) || null }))
     .filter((job) => Boolean(job.booking));
 
-  return NextResponse.json({ ok: true, role: staff.role, employee: staff.employee, jobs, bookings: [] });
+  const offers = await Promise.all(jobs.map(async job => ({
+    ...job,
+    wage: await offerWage(staff.supabase, job.assignment, job.booking?.preferred_date ?? null).catch(() => null),
+  })));
+  return NextResponse.json({ ok: true, role: staff.role, employee: staff.employee, jobs: offers, bookings: [] });
 }

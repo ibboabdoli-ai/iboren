@@ -7,7 +7,10 @@ import CleanerTimeEntryForm from "./CleanerTimeEntryForm";
 type Lang = "sv" | "en";
 type OfferStatus = "accepted" | "declined" | "completed";
 import { offersSupplies, recordedSupplies, suppliesCopy, suppliesProvider } from "../lib/cleaningSupplies";
+import type { OfferWage } from "../lib/wageTerms";
+
 type Job = {
+  wage?: OfferWage | null;
   assignment: { id: string; booking_id: string; employee_id: string; status: string; note: string | null; created_at: string; updated_at: string };
   booking: { id: string; service: string; area: string; address: string | null; size_sqm: number | null; frequency: string | null; preferred_date: string | null; time_window: string | null; customer_name: string; customer_phone: string | null; notes: string | null; status: string | null } | null;
   employee: { id: string; email: string; name: string; phone: string | null } | null;
@@ -303,7 +306,9 @@ export default function CleanerJobsList({ token, lang = "en" }: { token: string;
     setUpdatingId(assignmentId);
     setMessage("");
     try {
-      const response = await fetch(`/api/cleaner/jobs/${assignmentId}/status`, { method: "PATCH", headers: headers(true), body: JSON.stringify({ status }) });
+      const offer = jobs.find(job => job.assignment.id === assignmentId);
+      const acceptance = status === "accepted" ? { wageVersion: offer?.wage?.version, workDate: offer?.wage?.date, offerUpdatedAt: offer?.assignment.updated_at } : {};
+      const response = await fetch(`/api/cleaner/jobs/${assignmentId}/status`, { method: "PATCH", headers: headers(true), body: JSON.stringify({ status, ...acceptance }) });
       const result = await response.json().catch(() => null) as StatusResponse | null;
       if (!response.ok || !result?.ok || !result.assignment) throw new Error(result?.message || text.updateError);
       setJobs((current) => current.map((job) => job.assignment.id === assignmentId ? { ...job, assignment: { ...job.assignment, ...result.assignment } } : job));
@@ -373,8 +378,15 @@ export default function CleanerJobsList({ token, lang = "en" }: { token: string;
         </div>
 
         {offersSupplies(booking.service) && <p className="mt-3"><strong>{suppliesCopy[lang].title}</strong> · {supplies ? suppliesProvider(supplies, lang) : (lang === "sv" ? "Kontrollera med admin" : "Check with admin")}</p>}
+        <div className="mt-4 rounded-xl bg-porcelain p-4">
+          {job.wage ? <>
+            <strong>{lang === "sv" ? "Bruttolön" : "Gross pay"} · {job.wage.hourly} SEK/h</strong>
+            <p>{lang === "sv" ? "Semester enligt procentregeln när den gäller" : "Additional holiday pay where applicable"} · {job.wage.holidayPercent}%</p>
+            <p>{job.wage.frequency === "weekly" ? (lang === "sv" ? "Veckolön" : "Weekly wages") : (lang === "sv" ? "Månadslön" : "Monthly wages")} · {job.wage.payTerms}</p>
+          </> : isOffer ? (lang === "sv" ? "Invänta godkända lönevillkor innan du tackar ja." : "Approved wage terms are required before you can accept.") : (lang === "sv" ? "Inga sparade lönevillkor för detta uppdrag." : "No recorded wage terms for this assignment.")}
+        </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          {isOffer && <button type="button" disabled={isUpdating} onClick={() => respond(job.assignment.id, "accepted")} className="inline-flex items-center gap-2 rounded-full bg-green-100 px-5 py-3 text-xs font-black uppercase tracking-[.12em] text-green-800 ring-1 ring-green-200 disabled:opacity-50">{isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{text.available}</button>}
+          {isOffer && <button type="button" disabled={isUpdating || !job.wage} onClick={() => respond(job.assignment.id, "accepted")} className="inline-flex items-center gap-2 rounded-full bg-green-100 px-5 py-3 text-xs font-black uppercase tracking-[.12em] text-green-800 ring-1 ring-green-200 disabled:opacity-50">{isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{text.available}</button>}
           {isOffer && <button type="button" disabled={isUpdating} onClick={() => respond(job.assignment.id, "declined")} className="inline-flex items-center gap-2 rounded-full bg-red-100 px-5 py-3 text-xs font-black uppercase tracking-[.12em] text-red-800 ring-1 ring-red-200 disabled:opacity-50">{isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}{text.notAvailable}</button>}
           {job.assignment.status === "accepted" && <span className="rounded-full bg-green-100 px-5 py-3 text-xs font-black uppercase tracking-[.12em] text-green-800 ring-1 ring-green-200">{text.waiting}</span>}
           {job.assignment.status === "confirmed" && <button type="button" disabled={isUpdating} onClick={() => respond(job.assignment.id, "completed")} className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-xs font-black uppercase tracking-[.12em] text-porcelain ring-1 ring-ink/15 disabled:opacity-50">{isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{text.markCompleted}</button>}
