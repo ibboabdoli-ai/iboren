@@ -5,8 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
 import { getBookingWorkflow, getWorkflowStats, type AdminWorkflowBooking, type PriorityLabel } from "../adminWorkflow";
 
-const adminEmails = ["ibbo.abdoli@gmail.com"];
-
 type AdminPublicRequest = {
   id: string;
   external_id: string;
@@ -97,11 +95,10 @@ export default function AdminOperationsPage() {
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [publicRequestsLoading, setPublicRequestsLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [bookings, setBookings] = useState<AdminWorkflowBooking[]>([]);
   const [publicRequests, setPublicRequests] = useState<AdminPublicRequest[]>([]);
   const [message, setMessage] = useState("");
-
-  const isAdmin = Boolean(user?.email && adminEmails.includes(user.email.toLowerCase()));
 
   const rows = useMemo(() => bookings.map((booking) => ({ booking, workflow: getBookingWorkflow(booking) })), [bookings]);
   const bookingStats = useMemo(() => getWorkflowStats(bookings), [bookings]);
@@ -170,6 +167,16 @@ export default function AdminOperationsPage() {
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       setUser(data.user ?? null);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (token) {
+        try {
+          const response = await fetch("/api/me/role", { headers: { Authorization: `Bearer ${token}` } });
+          const roleData = response.ok ? await response.json() : null;
+          if (!cancelled) setIsAdmin(roleData?.role === "admin" && roleData?.active === true);
+        } catch { /* Keep access closed when the role check fails. */ }
+      }
+      if (cancelled) return;
       setLoading(false);
     }
     void init();
@@ -204,18 +211,18 @@ export default function AdminOperationsPage() {
           <p className="mt-4 max-w-2xl leading-8 text-porcelain/72">Operativ vy för vad som behöver beslut nu. Publika förfrågningar visas här innan de konverteras till bokning.</p>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            ["Today jobs", stats.todayJobs],
-            ["New requests", stats.newRequests],
-            ["Need action", stats.needAction],
-            ["Unassigned jobs", stats.unassignedJobs],
-            ["Time reports", stats.timeReportsWaitingApproval],
-            ["Problems", stats.problems]
+            ["Dagens jobb", stats.todayJobs],
+            ["Nya förfrågningar", stats.newRequests],
+            ["Att göra", stats.needAction],
+            ["Jobb utan personal", stats.unassignedJobs],
+            ["Tidrapporter", stats.timeReportsWaitingApproval],
+            ["Problem", stats.problems]
           ].map(([label, count]) => (
-            <div key={label} className="rounded-[1.35rem] bg-porcelain p-4 shadow-sm ring-1 ring-burgundy/10">
+            <div key={label} className="min-w-0 rounded-xl bg-porcelain p-3 shadow-sm ring-1 ring-burgundy/10">
               <p className="text-[10px] font-black uppercase tracking-[.18em] text-ink/45">{label}</p>
-              <p className="display mt-3 text-4xl font-bold text-burgundy">{count}</p>
+              <p className="mt-1 text-2xl font-bold text-burgundy">{count}</p>
             </div>
           ))}
         </div>

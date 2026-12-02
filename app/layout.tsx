@@ -10,11 +10,10 @@ import PwaManifestSwitcher from "./PwaManifestSwitcher";
 import PublicBookingRequestEnhancer from "./PublicBookingRequestEnhancer";
 import PublicBookingRequestLink from "./PublicBookingRequestLink";
 import AdminBookingNotesFormatter from "./AdminBookingNotesFormatter";
-import AdminOperationsQuickLink from "./AdminOperationsQuickLink";
 import ProfileAccessLinks from "./ProfileAccessLinks";
+import PublicSiteChat from "./PublicSiteChat";
 import BookingNumberUiEnhancer from "./BookingNumberUiEnhancer";
 import DocumentLanguage from "./DocumentLanguage";
-import CustomerChat from "./CustomerChat";
 import SiteAnalyticsTracker from "./components/analytics/SiteAnalyticsTracker";
 import ThemeProvider from "./components/theme/ThemeProvider";
 import "./globals.css";
@@ -111,11 +110,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PublicBookingRequestEnhancer />
           <PublicBookingRequestLink />
           <AdminBookingNotesFormatter />
-          <AdminOperationsQuickLink />
           <ProfileAccessLinks />
           <BookingNumberUiEnhancer />
           {children}
-          <CustomerChat />
+          <PublicSiteChat />
         </ThemeProvider>
       </body>
     </html>

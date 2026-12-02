@@ -59,7 +59,7 @@ async function verifyStaff(request: Request) {
   const email = user?.email?.toLowerCase() || "";
   if (error || !user || !email) return { ok: false as const, status: 401, message: "Invalid session." };
 
-  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", user.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
 
   const roleRow = (roleRows || [])[0];
@@ -68,7 +68,7 @@ async function verifyStaff(request: Request) {
   const { data: employee, error: employeeError } = await supabase
     .from("employees")
     .select("id, email, name, phone, role, active")
-    .eq("email", email)
+    .eq("user_id", user.id)
     .maybeSingle<EmployeeRow>();
 
   if (employeeError) return { ok: false as const, status: 500, message: employeeError.message };

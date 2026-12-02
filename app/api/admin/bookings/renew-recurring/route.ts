@@ -1,9 +1,8 @@
+import { getRecurringPlan, type Plan } from "../../../../lib/recurringPlan";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
-
-const recurringFrequencies = ["varje vecka", "every week", "weekly", "varannan vecka", "every other week", "biweekly", "bi-weekly", "varje månad", "every month", "monthly"];
 
 type RenewPayload = { bookingIds?: unknown };
 type BookingRow = {
@@ -23,17 +22,11 @@ type BookingRow = {
   status: string | null;
 };
 
-type Plan = { count: number; stepDays?: number; stepMonths?: number; label: string };
-
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return null;
   return createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
 }
 
 function cleanText(value: unknown, max = 3000) {
@@ -63,13 +56,6 @@ function addMonths(date: Date, months: number) {
   return next;
 }
 
-function getPlan(frequency: string | null): Plan | null {
-  const value = cleanText(frequency).toLowerCase();
-  if (["varje vecka", "every week", "weekly"].includes(value)) return { count: 8, stepDays: 7, label: "weekly" };
-  if (["varannan vecka", "every other week", "biweekly", "bi-weekly"].includes(value)) return { count: 6, stepDays: 14, label: "every_other_week" };
-  if (["varje månad", "every month", "monthly"].includes(value)) return { count: 6, stepMonths: 1, label: "monthly" };
-  return null;
-}
 
 function buildNextDates(lastDate: string, plan: Plan) {
   const base = parseDate(lastDate);
@@ -92,7 +78,7 @@ function visitNumber(booking: BookingRow) {
 }
 
 function isRecurring(frequency: string | null) {
-  return recurringFrequencies.includes(cleanText(frequency).toLowerCase());
+  return Boolean(getRecurringPlan(frequency));
 }
 
 async function verifyAdmin(request: Request) {
@@ -106,12 +92,12 @@ async function verifyAdmin(request: Request) {
   const email = data.user?.email?.toLowerCase();
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
 
-  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
 
   const isAdminByRole = Boolean((roles || []).find((row) => row.active && row.role === "admin"));
-  const isAdminByEnv = getAdminEmails().includes(email);
-  if (!isAdminByRole && !isAdminByEnv) return { ok: false as const, status: 403, message: "Admin access required." };
+
+  if (!isAdminByRole) return { ok: false as const, status: 403, message: "Admin access required." };
   return { ok: true as const, supabase };
 }
 
@@ -135,7 +121,7 @@ export async function POST(request: Request) {
 
   const sorted = [...bookings].sort((a, b) => String(a.preferred_date || "").localeCompare(String(b.preferred_date || "")));
   const template = sorted[sorted.length - 1];
-  const plan = getPlan(template.frequency);
+  const plan = getRecurringPlan(template.frequency);
   if (!plan || !template.preferred_date) return NextResponse.json({ ok: false, message: "Unsupported recurring frequency." }, { status: 400 });
 
   const nextDates = buildNextDates(template.preferred_date, plan);

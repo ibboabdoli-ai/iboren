@@ -5,11 +5,13 @@ import Link from "next/link";
 import { LocateFixed } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import { formatSek } from "./lib/pricingCalculator";
+import { parseBookingDate } from "./lib/bookingDate";
 import { trackSiteEvent } from "./lib/analytics";
 import { readQuoteContext } from "./lib/quoteRequest";
 import {
   applyBookingServiceSideEffects,
   bookingFormVisibility,
+  bookingDetailsForSubmission,
   bookingFormSummaryLabels,
   buildBookingSummary,
   createBookingFormDraft,
@@ -42,7 +44,6 @@ const copy = {
     loggedInAs: "Inloggad som",
     profileLink: "Gå till min profil",
     review: "Din förfrågan granskas manuellt innan den blir en bokning.",
-    loggedInReview: "Din förfrågan sparas på din profil. Iboren bekräftar alltid tid och pris innan förfrågan blir bindande.",
     langLabel: "EN",
     langHref: "/en/boka-utan-konto",
     section: "Steg 1 / Förfrågan",
@@ -84,6 +85,8 @@ const copy = {
     message: "Meddelande",
     summary: "Sammanfattning",
     estimate: "Prisindikation",
+    withoutRut: "Utan RUT",
+    perMonth: "/mån",
     beforeRut: "Före RUT",
     afterRut: "Efter RUT",
     timeEstimate: "Uppskattad tid",
@@ -111,7 +114,6 @@ const copy = {
     loggedInAs: "Logged in as",
     profileLink: "Go to my profile",
     review: "Your request is reviewed manually before it becomes a booking.",
-    loggedInReview: "Your request is saved to your profile. Iboren always confirms time and price before the request becomes binding.",
     langLabel: "SV",
     langHref: "/boka-utan-konto",
     section: "Step 1 / Request",
@@ -153,6 +155,8 @@ const copy = {
     message: "Message",
     summary: "Summary",
     estimate: "Price indication",
+    withoutRut: "Without RUT",
+    perMonth: "/month",
     beforeRut: "Before RUT",
     afterRut: "After RUT",
     timeEstimate: "Estimated time",
@@ -174,7 +178,7 @@ const options = {
   sv: {
     services: ["Hemstädning", "Flyttstädning", "Storstädning", "Kontorsstädning", "Fönsterputs"],
     types: ["Lägenhet", "Villa", "Radhus", "Kontor", "Annat"],
-    freqs: ["Engång", "Varje vecka", "Varannan vecka", "Varje månad"],
+    freqs: ["Engång", "Varje vecka", "Varannan vecka", "Var fjärde vecka", "Varje månad"],
     times: ["Morgon", "Förmiddag", "Eftermiddag", "Kväll", "Flexibel"],
     extras: ["Fönsterputs", "Ugn", "Kyl/frys", "Balkong", "Grovstädning", "Skåp/lådor", "Garage"],
     customerTypes: ["Privatperson", "Företag"],
@@ -187,7 +191,7 @@ const options = {
   en: {
     services: ["Home cleaning", "Move-out cleaning", "Deep cleaning", "Office cleaning", "Window cleaning"],
     types: ["Apartment", "House", "Townhouse", "Office", "Other"],
-    freqs: ["One-time", "Every week", "Every other week", "Every month"],
+    freqs: ["One-time", "Every week", "Every other week", "Every four weeks", "Every month"],
     times: ["Morning", "Late morning", "Afternoon", "Evening", "Flexible"],
     extras: ["Window cleaning", "Oven", "Fridge/freezer", "Balcony", "Deep cleaning", "Cabinets/drawers", "Garage"],
     customerTypes: ["Private customer", "Company"],
@@ -245,6 +249,7 @@ function translateEstimateValue(value: string, language: Lang) {
     Engång: "One-time",
     "Varje vecka": "Every week",
     "Varannan vecka": "Every other week",
+    "Var fjärde vecka": "Every four weeks",
     "Varje månad": "Every month",
     Ja: "Yes",
     Nej: "No",
@@ -278,6 +283,8 @@ function applyEstimateQueryToDraft(current: Draft, language: Lang): Draft {
 
   const value = (key: string) => params.get(key)?.trim() || "";
   let next: Draft = { ...current };
+  const { area } = readQuoteContext(params, language);
+  if (area) next.area = area;
 
   const service = translateEstimateValue(value("service"), language);
   const customerType = translateEstimateValue(value("customerType"), language);
@@ -303,6 +310,7 @@ function applyEstimateQueryToDraft(current: Draft, language: Lang): Draft {
   if (value("access")) next.access = translateEstimateValue(value("access"), language);
   if (value("shortNotice")) next.shortNotice = translateEstimateValue(value("shortNotice"), language);
   if (value("weekend")) next.weekend = translateEstimateValue(value("weekend"), language);
+  if (parseBookingDate(value("date"))) next.date = value("date");
   if (value("windowSide")) next.windowSide = translateEstimateValue(value("windowSide"), language);
   if (value("balconyGlass")) next.balconyGlass = translateEstimateValue(value("balconyGlass"), language);
   if (value("extras")) next.extras = splitEstimateExtras(value("extras"), language);
@@ -483,7 +491,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
       const response = await fetch(endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify({ service: draft.service, area: canonicalArea, address: draft.address, size: draft.size, frequency: draft.frequency, date: draft.date, timeWindow: draft.timeWindow, name: draft.name, email: isLoggedIn ? accountEmail || draft.email : draft.email, phone: draft.phone, notes: summary, customerType: draft.customerType, rutRequested: draft.rutRequested, language, website: draft.website })
+        body: JSON.stringify({ service: draft.service, area: canonicalArea, address: draft.address, size: draft.size, frequency: draft.frequency, date: draft.date, timeWindow: draft.timeWindow, name: draft.name, email: isLoggedIn ? accountEmail || draft.email : draft.email, phone: draft.phone, notes: summary, bookingDetails: bookingDetailsForSubmission(draft), customerType: draft.customerType, rutRequested: draft.rutRequested, language, website: draft.website })
       });
       const json = await response.json().catch(() => null) as { ok?: boolean; message?: string } | null;
       if (!response.ok || !json?.ok) throw new Error(json?.message || "Error");
@@ -526,6 +534,17 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               <div className="grid gap-4 sm:grid-cols-2"><Field required label={t.name} value={draft.name} onChange={(value) => setField("name", value)} placeholder={t.placeholders.name} /><Field required type="email" label={t.email} value={isLoggedIn ? accountEmail || draft.email : draft.email} onChange={(value) => setField("email", value)} placeholder={t.placeholders.email} /></div>
               <Field required type="tel" label={t.phone} value={draft.phone} onChange={(value) => setField("phone", value)} placeholder={t.placeholders.phone} />
               <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{t.message}</span><textarea value={draft.notes} onChange={(event) => setField("notes", event.target.value)} className="min-h-28 w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-porcelain outline-none placeholder:text-porcelain/35 transition focus:border-gold focus:ring-2 focus:ring-gold/25" placeholder={t.placeholders.notes} /></label>
+              {hasSize && (
+                <div className="rounded-2xl border border-gold/25 bg-gold/[.07] p-4">
+                  <p className="text-sm font-bold text-porcelain">{t.estimate} · {estimate.rutDeduction > 0 ? t.afterRut : t.withoutRut}</p>
+                  <p className="mt-1 text-2xl font-bold text-gold">
+                    {formatSek(estimate.afterRut)}{estimate.monthly && t.perMonth}
+                  </p>
+                  {estimate.dateSurchargePercent > 0 && (
+                    <p className="mt-1 text-sm text-porcelain/80">{bookingFormSummaryLabels[language][estimate.monthly ? 'singleVisitSurcharge' : 'dateSurcharge']} (+{estimate.dateSurchargePercent} %)</p>
+                  )}
+                </div>
+              )}
               <button disabled={status === "loading"} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
               {message && <p className={`rounded-2xl px-4 py-3 text-sm ${status === "success" ? "bg-green-100 text-green-800" : status === "error" ? "bg-red-100 text-red-800" : "bg-gold/10 text-gold"}`}>{message}</p>}
             </div>
@@ -538,6 +557,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                 <>
                   <p><b>{t.beforeRut}:</b> {formatSek(estimate.beforeRut)}</p>
                   <p><b>{t.afterRut}:</b> {formatSek(estimate.afterRut)}</p>
+                  {estimate.dateSurchargePercent > 0 && <p>{bookingFormSummaryLabels[language][estimate.monthly ? 'singleVisitSurcharge' : 'dateSurcharge']} (+{estimate.dateSurchargePercent} %)</p>}
                   <p><b>{t.timeEstimate}:</b> {timeEstimate}</p>
                   <p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p>
                   <p className="text-porcelain/55">{t.priceNote}</p>
@@ -566,7 +586,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
           <p className="mt-5 max-w-3xl rounded-2xl border border-gold/25 bg-gold/10 px-4 py-3 text-sm font-bold text-gold">{t.binding}</p>
           <div className="mt-5 grid gap-2 text-sm text-porcelain/65">
             {isLoggedIn ? <p>{t.loggedInAs} <b className="text-porcelain">{accountEmail}</b>. <Link href={language === "sv" ? "/profile" : "/en/profile"} className="font-bold text-gold underline">{t.profileLink}</Link>.</p> : <p>{t.login} <Link href={language === "sv" ? "/login" : "/en/login"} className="font-bold text-gold underline">{t.loginLink}</Link>.</p>}
-            <p>{isLoggedIn ? t.loggedInReview : t.review}</p>
+            <p>{t.review}</p>
           </div>
         </section>
 

@@ -36,7 +36,7 @@ export const frequencyOptions: BookingPricingOption<PricingFrequency>[] = [
   { value: "Engång", sv: "Engång", en: "One-time" },
   { value: "Varje vecka", sv: "Varje vecka", en: "Every week" },
   { value: "Varannan vecka", sv: "Varannan vecka", en: "Every other week" },
-  { value: "Var fjärde vecka", sv: "Var fjärde vecka", en: "Every month" }
+  { value: "Var fjärde vecka", sv: "Var fjärde vecka", en: "Every four weeks" }
 ];
 
 export const conditionOptions: BookingPricingOption<PricingCondition>[] = [

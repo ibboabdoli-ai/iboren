@@ -41,7 +41,7 @@ before update on public.user_roles
 for each row execute function public.set_updated_at();
 
 -- Internal helper used by RLS policies.
--- It reads the current user's role by auth user id or JWT email.
+-- It reads the current user's role only by their immutable auth user id.
 create or replace function public.current_user_role()
 returns text
 language sql
@@ -52,11 +52,7 @@ as $$
   select ur.role
   from public.user_roles ur
   where ur.active = true
-    and (
-      ur.user_id = auth.uid()
-      or lower(ur.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-    )
-  order by case when ur.user_id = auth.uid() then 0 else 1 end
+    and ur.user_id = auth.uid()
   limit 1
 $$;
 
@@ -178,7 +174,6 @@ create policy "Users can read their own role"
   on public.user_roles for select
   using (
     user_id = auth.uid()
-    or lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     or public.has_internal_role(array['admin', 'supervisor'])
   );
 
@@ -194,7 +189,6 @@ create policy "Employees can read own employee row and managers can read all"
   on public.employees for select
   using (
     user_id = auth.uid()
-    or lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     or public.has_internal_role(array['admin', 'supervisor'])
   );
 
@@ -213,7 +207,6 @@ create policy "Employees and managers can read availability"
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   );
 
@@ -225,7 +218,6 @@ create policy "Employees can manage own availability and managers can manage all
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   )
   with check (
@@ -233,7 +225,6 @@ create policy "Employees can manage own availability and managers can manage all
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   );
 
@@ -246,7 +237,6 @@ create policy "Employees and managers can read skills"
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   );
 
@@ -258,7 +248,6 @@ create policy "Employees can manage own skills and managers can manage all"
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   )
   with check (
@@ -266,7 +255,6 @@ create policy "Employees can manage own skills and managers can manage all"
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   );
 
@@ -279,7 +267,6 @@ create policy "Employees and managers can read areas"
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   );
 
@@ -291,7 +278,6 @@ create policy "Employees can manage own areas and managers can manage all"
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   )
   with check (
@@ -299,7 +285,6 @@ create policy "Employees can manage own areas and managers can manage all"
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   );
 
@@ -312,7 +297,6 @@ create policy "Managers can read all assignments and employees can read own assi
     or employee_id in (
       select e.id from public.employees e
       where e.user_id = auth.uid()
-         or lower(e.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     )
   );
 
@@ -322,7 +306,8 @@ create policy "Managers can create and update assignments"
   using (public.has_internal_role(array['admin', 'supervisor']))
   with check (public.has_internal_role(array['admin', 'supervisor']));
 
--- Optional seed for first admin. Works before user_id is known by matching JWT email.
+-- Optional pending seed for first admin. It grants no access until user_id is
+-- linked to a verified auth account by an administrator.
 insert into public.user_roles (email, role, active)
 select 'ibbo.abdoli@gmail.com', 'admin', true
 where not exists (

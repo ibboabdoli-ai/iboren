@@ -7,7 +7,7 @@ on:
 
 jobs:
   validate:
-    name: Lint, typecheck and build
+    name: Test, lint, typecheck and build
     runs-on: ubuntu-latest
 
     steps:
@@ -28,8 +28,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Employee onboarding tests
-        run: node --test tests/onboarding.test.mjs
+      - name: Regression and employee onboarding tests
+        run: npm test
 
       - name: Build
         run: npm run build

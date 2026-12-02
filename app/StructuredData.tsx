@@ -1,3 +1,5 @@
+import { businessPhone, googleMapsUrl } from "./lib/businessContact";
+
 const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -5,7 +7,8 @@ const organizationSchema = {
   name: "Iboren",
   url: "https://iboren.se/",
   email: "hej@iboren.se",
-  telephone: "+46760354141",
+  telephone: businessPhone.href.slice(4),
+  sameAs: [googleMapsUrl],
   logo: "https://iboren.se/logo.svg",
   image: "https://iboren.se/og-image.png",
   description: "Städfirma för hem och företag i Södertälje och Stockholm.",

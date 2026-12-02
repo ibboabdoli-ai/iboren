@@ -29,7 +29,7 @@ const englishLabels: Record<string, string> = {
   "Varje vecka": "Every week",
   "Varannan vecka": "Every other week",
   "Varje månad": "Every month",
-  "Var fjärde vecka": "Every month",
+  "Var fjärde vecka": "Every four weeks",
   Morgon: "Morning",
   Förmiddag: "Late morning",
   Eftermiddag: "Afternoon",

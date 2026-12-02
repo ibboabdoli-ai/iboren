@@ -39,13 +39,6 @@ function normalizeRole(value: unknown): UserRole {
   return VALID_ROLES.includes(role as UserRole) ? role as UserRole : "customer";
 }
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
 export async function GET(request: Request) {
   const token = getToken(request);
   if (!token) return NextResponse.json({ ok: false, message: "Missing access token." }, { status: 401 });
@@ -62,18 +55,15 @@ export async function GET(request: Request) {
   const { data: roleRows, error: roleError } = await supabase
     .from("user_roles")
     .select("role, active, email, user_id")
-    .or(`user_id.eq.${user.id},email.ilike.${email}`)
-    .limit(2);
+    .eq("user_id", user.id)
+    .limit(1);
 
   if (roleError) return NextResponse.json({ ok: false, message: roleError.message }, { status: 500 });
 
   const rows = (roleRows || []) as UserRoleRow[];
-  const exactUserRole = rows.find((row) => row.active && row.user_id === user.id);
-  const emailRole = rows.find((row) => row.active && row.email.toLowerCase() === email);
-  const row = exactUserRole || emailRole;
-  const adminByEnv = getAdminEmails().includes(email);
-  const role = adminByEnv ? "admin" : row ? normalizeRole(row.role) : "customer";
-  const active = adminByEnv || (row ? Boolean(row.active) : role === "customer");
+  const row = rows.find((candidate) => candidate.user_id === user.id);
+  const role = row?.active ? normalizeRole(row.role) : "customer";
+  const active = row ? Boolean(row.active) : true;
 
   return NextResponse.json({
     ok: true,
@@ -81,6 +71,6 @@ export async function GET(request: Request) {
     active,
     email,
     userId: user.id,
-    source: row ? row.user_id === user.id ? "user_roles.user_id" : "user_roles.email" : adminByEnv ? "ADMIN_EMAILS" : "default"
+    source: row ? "user_roles.user_id" : "default"
   });
 }

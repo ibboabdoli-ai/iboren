@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Loader2, RefreshCw, Save, ShieldCheck, UsersRound, XCircle } from "lucide-react";
+import { Loader2, RefreshCw, Save, ShieldCheck, XCircle } from "lucide-react";
+import styles from "./admin.module.css";
 
 type Role = "admin" | "supervisor" | "cleaner" | "customer";
 
@@ -149,23 +150,12 @@ export default function AdminRoleManager({ getToken }: { getToken: () => Promise
   }, []);
 
   return (
-    <details className="mt-6 rounded-[2rem] bg-porcelain p-5 shadow-soft md:p-7">
-      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <div className="mb-4 grid h-12 w-12 place-items-center rounded-full bg-gold text-ink"><UsersRound size={22} /></div>
-            <p className="text-xs font-black uppercase tracking-[.25em] text-burgundy">Staff access</p>
-            <h2 className="display mt-2 text-4xl font-bold text-burgundy">User & staff roles</h2>
-            <p className="mt-3 max-w-2xl leading-7 text-ink/65">Collapsed to keep the admin dashboard compact. Open to add or edit cleaners, supervisors and admins.</p>
-          </div>
-          <div className="flex w-fit flex-col gap-2 rounded-2xl bg-cream px-4 py-3 text-sm font-black text-burgundy ring-1 ring-burgundy/10">
-            <span>{rolesList.length} roles</span>
-            <span className="text-xs uppercase tracking-[.16em] text-ink/50">Open / close</span>
-          </div>
-        </div>
+    <details id="staff-access" className={styles.workspaceDisclosure}>
+      <summary>
+        Användare och roller <span className="ml-2 text-sm font-medium text-ink/70">{rolesList.length} roller</span>
       </summary>
 
-      <div className="mt-6 border-t border-burgundy/10 pt-6">
+      <div className="border-t border-burgundy/10 p-3 sm:p-4">
         <div className="flex justify-end">
           <button onClick={loadRoles} className="inline-flex items-center justify-center gap-2 rounded-full bg-cream px-5 py-3 text-sm font-bold text-burgundy">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}

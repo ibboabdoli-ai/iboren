@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { isOnboardingPage } from "./lib/onboarding/paths";
+import { isAdminPath } from "./lib/adminPath";
 
 const svToEn: Record<string, string> = {
   "/": "/en",
@@ -88,7 +90,7 @@ function getNavItems(isEnglish: boolean) {
     ? [
         ["Services", "/en#services"],
         ["Prices", "/en/prices"],
-        ["Request", "/en#booking"],
+        ["Request", "/en/boka-utan-konto"],
         ["Work with us", "/en/jobs"],
         ["About", "/en/about"],
         ["Contact", "mailto:hej@iboren.se"]
@@ -96,7 +98,7 @@ function getNavItems(isEnglish: boolean) {
     : [
         ["Tjänster", "/#services"],
         ["Priser", "/priser"],
-        ["Boka", "/#booking"],
+        ["Förfrågan", "/boka-utan-konto"],
         ["Jobba hos oss", "/jobba-hos-oss"],
         ["Om oss", "/om-oss"],
         ["Kontakt", "mailto:hej@iboren.se"]
@@ -272,6 +274,54 @@ function ensureSafeNavStyles() {
       }
     }
 
+    @media (min-width: 768px) and (max-width: 1279px) {
+      #iboren-global-nav .iboren-fallback-cta { display: none !important; }
+      #iboren-global-nav .iboren-menu-button {
+        display: inline-grid !important;
+        place-items: center;
+        width: 2.8rem;
+        height: 2.8rem;
+        border: 1px solid rgba(212, 165, 116, .35);
+        border-radius: 999px;
+        color: var(--gold);
+      }
+
+      #iboren-global-nav .iboren-menu-line,
+      #iboren-global-nav .iboren-menu-line::before,
+      #iboren-global-nav .iboren-menu-line::after {
+        display: block;
+        width: 1rem;
+        height: 2px;
+        background: currentColor;
+        content: "";
+      }
+
+      #iboren-global-nav .iboren-menu-line { position: relative; }
+      #iboren-global-nav .iboren-menu-line::before { position: absolute; top: -.35rem; }
+      #iboren-global-nav .iboren-menu-line::after { position: absolute; top: .35rem; }
+      #iboren-global-menu {
+        border-top: 1px solid rgba(212, 165, 116, .12);
+        background: rgba(2, 5, 4, .98);
+        padding: .75rem 1rem;
+      }
+      #iboren-global-menu .iboren-mobile-menu-inner {
+        width: min(100%, 30rem);
+        margin-inline: auto;
+        display: grid;
+        gap: .4rem;
+      }
+      #iboren-global-menu a {
+        display: flex;
+        justify-content: space-between;
+        min-height: 2.8rem;
+        padding: .7rem 1rem;
+        border-radius: .75rem;
+        color: var(--porcelain);
+        background: rgba(255, 253, 248, .045);
+      }
+      #iboren-global-menu .iboren-mobile-menu-cta { background: var(--gold); color: var(--night); }
+    }
+
     @media (max-width: 380px) {
       header[data-iboren-sticky-nav="1"] .iboren-header-logo-link,
       #iboren-global-nav .iboren-header-logo-link {
@@ -339,9 +389,6 @@ function bindGlobalMenu() {
     link.addEventListener("click", closeGlobalMenu);
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeGlobalMenu();
-  });
 }
 
 function createFallbackHeader() {
@@ -349,7 +396,7 @@ function createFallbackHeader() {
 
   const { isEnglish, svHref, enHref } = getLanguageState();
   const navItems = getNavItems(isEnglish);
-  const requestHref = isEnglish ? "/en#booking" : "/#booking";
+  const requestHref = isEnglish ? "/en/boka-utan-konto" : "/boka-utan-konto";
   const loginHref = isEnglish ? "/en/login" : "/login";
 
   const header = document.createElement("header");
@@ -364,7 +411,7 @@ function createFallbackHeader() {
   header.innerHTML = `
     <nav class="luxe-container flex min-h-20 items-center justify-between gap-6 py-3">
       <a href="${isEnglish ? "/en" : "/"}" class="iboren-header-logo-link shrink-0">${logoHtml(isEnglish)}</a>
-      <div class="hidden items-center gap-6 text-sm font-bold text-porcelain/72 md:flex">
+      <div class="hidden items-center gap-6 text-sm font-bold text-porcelain/72 xl:flex">
         ${navItems.map(([label, href]) => `<a href="${href}" class="hover:text-gold">${label}</a>`).join("")}
       </div>
       <div class="iboren-fallback-actions flex items-center gap-3 text-sm font-black uppercase tracking-[.12em]">
@@ -388,7 +435,7 @@ function createFallbackHeader() {
 }
 
 function applyGlobalNavigationFixes() {
-  if (isOnboardingPage(window.location.pathname) || document.querySelector("[data-onboarding-page]")) return;
+  if (isAdminPath(window.location.pathname) || isOnboardingPage(window.location.pathname)) return;
   ensureSafeNavStyles();
   createFallbackHeader();
   stabilizeExistingHeader();
@@ -397,12 +444,25 @@ function applyGlobalNavigationFixes() {
 }
 
 export default function HeaderLogo() {
+  const pathname = usePathname();
+
   useEffect(() => {
+    if (!pathname || isAdminPath(pathname) || isOnboardingPage(pathname)) return;
+
+    function closeMenuOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") closeGlobalMenu();
+    }
+
     applyGlobalNavigationFixes();
     const observer = new MutationObserver(applyGlobalNavigationFixes);
     observer.observe(document.documentElement, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, []);
+    document.addEventListener("keydown", closeMenuOnEscape);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("keydown", closeMenuOnEscape);
+      document.getElementById("iboren-global-nav")?.remove();
+    };
+  }, [pathname]);
 
   return null;
 }

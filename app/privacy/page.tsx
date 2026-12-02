@@ -30,22 +30,26 @@ const sections = [
   },
   {
     title: "6. E-post och leverantörer",
-    body: "Iboren använder externa tekniska leverantörer för webbhosting, databas, autentisering och e-postutskick. Exempel på kategorier är hostingplattform, databas/auth-tjänst och e-postleverantör. Dessa används för att webbplatsen, inloggning och bokningsmejl ska fungera."
+    body: "Iboren använder Vercel för webbhosting, Supabase för databas och inloggning samt Resend för e-postutskick. Uppgifter som behövs för en förfrågan eller ett konto behandlas av dessa leverantörer för att tjänsten ska fungera."
   },
   {
-    title: "7. Lagringstid",
+    title: "7. Webbchatt och webbstatistik",
+    body: "När du väljer att öppna chatten laddas en chattwidget från Proffera. Om du skriver i chatten kan leverantören behandla ditt meddelande och tekniska anslutningsuppgifter. Webbplatsen registrerar också sidvisningar och vissa klick på pris- och bokningslänkar som händelser med sidväg och språk. Händelserna innehåller inte namn, e-post eller bokningens fritext."
+  },
+  {
+    title: "8. Lagringstid",
     body: "Bokningsuppgifter och uppgifter kopplade till prisindikationen sparas så länge de behövs för att hantera bokningen, kundkontakt, uppföljning, administration, förbättring av prisunderlag och eventuell dokumentation. Om du vill få dina uppgifter raderade kan du kontakta oss. Vissa uppgifter kan behöva sparas längre om det krävs för bokföring, säkerhet eller rättsliga krav."
   },
   {
-    title: "8. Dina rättigheter",
+    title: "9. Dina rättigheter",
     body: "Du kan begära information om vilka personuppgifter som behandlas, begära rättelse av felaktiga uppgifter, begära radering när det är möjligt, invända mot viss behandling och begära begränsning av behandling. Kontakta hej@iboren.se för sådana ärenden."
   },
   {
-    title: "9. Säkerhet",
+    title: "10. Säkerhet",
     body: "Vi arbetar med åtkomstkontroll, inloggning, serverbaserad behörighetskontroll och begränsad adminåtkomst för att skydda bokningsdata. Endast behöriga användare ska kunna se och hantera relevanta uppgifter."
   },
   {
-    title: "10. Ändringar",
+    title: "11. Ändringar",
     body: "Den här policyn kan uppdateras när webbplatsen, tjänsterna eller leverantörerna ändras. Den senaste versionen publiceras på denna sida."
   }
 ];
@@ -57,7 +61,7 @@ export default function PrivacyPage() {
         <Link href="/" className="text-sm font-semibold text-burgundy">← Tillbaka till startsidan</Link>
         <p className="eyebrow mt-10">Iboren · Juridiskt</p>
         <h1 className="display mt-4 break-words text-4xl font-bold leading-[0.95] text-burgundy sm:text-5xl md:text-7xl">Integritetspolicy</h1>
-        <p className="mt-5 text-sm font-semibold text-ink/50">Senast uppdaterad: 13 juli 2026</p>
+        <p className="mt-5 text-sm font-semibold text-ink/50">Senast uppdaterad: 1 december 2026</p>
         <div className="mt-8 rounded-2xl border border-burgundy/10 bg-cream p-5 text-sm leading-7 text-ink/65">
           Denna sida beskriver hur Iboren behandlar personuppgifter i samband med webbplatsen, prisberäknaren, konto, bokningsförfrågningar och e-postkommunikation.
         </div>

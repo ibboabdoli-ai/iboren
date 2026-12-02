@@ -28,13 +28,6 @@ function getAdminClient() {
   return createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
 function getToken(request: Request) {
   const header = request.headers.get(HEADER_NAME.toLowerCase()) || "";
   return header.toLowerCase().startsWith(`${TOKEN_WORD.toLowerCase()} `)
@@ -74,14 +67,14 @@ async function verifyAdmin(request: Request) {
   const { data: roles, error: roleError } = await supabase
     .from("user_roles")
     .select("role, active")
-    .eq("email", email)
+    .eq("user_id", data.user.id)
     .limit(1);
 
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
 
   const isAdminByRole = Boolean((roles || []).find((row) => row.active && row.role === "admin"));
-  const isAdminByEnv = getAdminEmails().includes(email);
-  if (!isAdminByRole && !isAdminByEnv) return { ok: false as const, status: 403, message: "Admin access required." };
+
+  if (!isAdminByRole) return { ok: false as const, status: 403, message: "Admin access required." };
 
   return { ok: true as const, supabase, user, email };
 }
@@ -107,6 +100,20 @@ export async function GET(request: Request) {
   return NextResponse.json({ ok: true, roles: roles || [], employees: employees || [] });
 }
 
+async function findVerifiedUserId(supabase: NonNullable<ReturnType<typeof getAdminClient>>, email: string) {
+  const matches: string[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    for (const user of data.users) {
+      if (user.email?.toLowerCase() === email && user.email_confirmed_at) matches.push(user.id);
+    }
+    if (data.users.length < 1000) break;
+    if (page === 20) throw new Error("Account lookup limit reached.");
+  }
+  return matches.length === 1 ? matches[0] : null;
+}
+
 export async function POST(request: Request) {
   const admin = await verifyAdmin(request);
   if (!admin.ok) return NextResponse.json({ ok: false, message: admin.message }, { status: admin.status });
@@ -122,6 +129,9 @@ export async function POST(request: Request) {
 
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ ok: false, message: "Valid email is required." }, { status: 400 });
 
+  const userId = await findVerifiedUserId(admin.supabase, email).catch(() => null);
+  if (!userId) return NextResponse.json({ ok: false, message: "Employee must have one verified account before a role can be assigned." }, { status: 409 });
+
   const { data: existingRole, error: roleLookupError } = await admin.supabase
     .from("user_roles")
     .select("id")
@@ -130,7 +140,7 @@ export async function POST(request: Request) {
 
   if (roleLookupError) return NextResponse.json({ ok: false, message: roleLookupError.message }, { status: 500 });
 
-  const roleRow = { email, role, active, updated_at: new Date().toISOString() };
+  const roleRow = { user_id: userId, email, role, active, updated_at: new Date().toISOString() };
   const roleQuery = existingRole?.id
     ? admin.supabase.from("user_roles").update(roleRow).eq("id", existingRole.id).select("id, user_id, email, role, active, created_at, updated_at").single()
     : admin.supabase.from("user_roles").insert(roleRow).select("id, user_id, email, role, active, created_at, updated_at").single();
@@ -150,6 +160,7 @@ export async function POST(request: Request) {
 
   if (isStaffRole(role)) {
     const employeeRow = {
+      user_id: userId,
       email,
       name,
       phone,

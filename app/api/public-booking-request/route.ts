@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
 import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
+import { buildSubmittedBookingNotes } from "../../lib/bookingFormModel";
 import { checkPersistentRateLimit, getClientIp } from "../../lib/rateLimit";
 import { buildPublicRequestAdminEmail, buildPublicRequestCustomerEmail, buildPublicRequestCustomerEmailHtml } from "../../lib/publicRequestEmailText";
 
@@ -41,6 +42,7 @@ type PublicBookingPayload = {
   customerPhone?: string;
   customer_phone?: string;
   notes?: string;
+  bookingDetails?: unknown;
   customerType?: string;
   rutRequested?: boolean | string;
   language?: string;
@@ -95,6 +97,7 @@ const englishLabels: Record<string, string> = {
   Engång: "One-time",
   "Varje vecka": "Every week",
   "Varannan vecka": "Every other week",
+  "Var fjärde vecka": "Every four weeks",
   "Varje månad": "Every month",
   Morgon: "Morning",
   Förmiddag: "Late morning",
@@ -310,7 +313,6 @@ async function sendBookingEmails(params: { payload: NormalizedPublicBooking; id:
 
   if (!emailConfig.configured) {
     console.warn("IBOREN_PUBLIC_REQUEST_EMAIL_NOT_CONFIGURED", { requestId: params.id, bookingNumber: params.bookingNumber, hasApiKey: Boolean(emailConfig.apiKey), hasFromEmail: Boolean(emailConfig.fromEmail) });
-    if (process.env.NODE_ENV !== "production") console.info("IBOREN_PUBLIC_BOOKING_REQUEST", adminText);
     return { adminSent: false, customerSent: false, configured: false };
   }
 
@@ -358,6 +360,7 @@ export async function POST(request: Request) {
     }
 
     const payload = normalizePayload(json);
+    payload.notes = buildSubmittedBookingNotes(payload, json.bookingDetails, language);
     const missing = required.filter((key) => !payload[key]);
     if (missing.length) {
       const readableMissing = missing.map((key) => requiredLabels[key] || key).join(", ");

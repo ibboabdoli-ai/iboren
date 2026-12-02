@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import PriceCalculator from "../PriceCalculator";
 import RutInfo from "../RutInfo";
+import { readPricingContext } from "../lib/quoteRequest";
 
 export const metadata = publicPageMetadata("/priser", {
   title: "Priser städning Södertälje & Stockholm | Iboren",
@@ -33,7 +34,8 @@ const serviceLinks = [
   { label: "Jobba hos oss", href: "/jobba-hos-oss" }
 ];
 
-export default function PriserPage() {
+export default async function PriserPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const context = readPricingContext(await searchParams);
   return (
     <main className="price-page-dark min-h-screen">
       <section className="price-page-hero relative overflow-hidden py-20 md:py-28">
@@ -51,7 +53,7 @@ export default function PriserPage() {
             </div>
           </div>
 
-          <PriceCalculator />
+          <PriceCalculator key={JSON.stringify(context)} {...context} />
         </div>
       </section>
 

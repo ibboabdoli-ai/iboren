@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ArrowRight, Calculator, CheckCircle2 } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { ArrowRight, Calculator, CheckCircle2, ChevronDown } from "lucide-react";
 import {
+  allowsBalconyGlass,
   estimatePrice,
   formatSek,
   type PricingAccess as Access,
@@ -120,6 +121,7 @@ function englishFactor(factor: string) {
 function buildRequestHref(values: {
   locale: BookingPricingLocale;
   service: Service;
+  area?: string;
   customerType: CustomerType;
   sqm: string;
   rooms: string;
@@ -139,6 +141,7 @@ function buildRequestHref(values: {
   access: Access;
   shortNotice: YesNo;
   weekend: YesNo;
+  date: string;
   windowSide: WindowSide;
   balconyGlass: BalconyGlass;
   rutRequested: boolean;
@@ -147,6 +150,7 @@ function buildRequestHref(values: {
   const params = new URLSearchParams();
   params.set("estimate", "1");
   params.set("service", values.service);
+  if (values.area) params.set("area", values.area);
   params.set("customerType", values.customerType);
   params.set("size", values.sqm);
   params.set("rooms", values.rooms);
@@ -168,8 +172,9 @@ function buildRequestHref(values: {
   params.set("access", values.access);
   params.set("shortNotice", values.shortNotice);
   params.set("weekend", values.weekend);
+  if (values.date) params.set("date", values.date);
   params.set("windowSide", values.windowSide);
-  params.set("balconyGlass", values.balconyGlass);
+  if (allowsBalconyGlass(values.service, values.selectedAddOns)) params.set("balconyGlass", values.balconyGlass);
   params.set("rut", values.rutRequested ? "Ja" : "Nej");
   if (values.selectedAddOns.length) params.set("extras", values.selectedAddOns.join("|"));
   return `${values.locale === "en" ? "/en/boka-utan-konto" : "/boka-utan-konto"}?${params.toString()}`;
@@ -203,6 +208,10 @@ const ui = {
     officeToilets: "Antal toaletter",
     kitchen: "Kök/pentry",
     weekend: "Helg/kväll",
+    date: "Önskat datum (valfritt)",
+    singleVisitSurcharge: "Tillägg för ett besök på valt datum",
+    dateSurcharge: "Tillägg för valt datum",
+    optionalDetails: "Tillval och fler prisuppgifter",
     addOns: "Tillval",
     showRut: "Visa pris med RUT-avdrag",
     rutHelp: "Gäller endast om kunden uppfyller Skatteverkets villkor.",
@@ -228,6 +237,7 @@ const ui = {
   },
   en: {
     id: "price-calculator",
+    optionalDetails: "Add-ons and other price options",
     eyebrow: "Calculator",
     heading: "Get estimate",
     intro: "Detailed price estimate. Final price is always confirmed before booking.",
@@ -253,6 +263,9 @@ const ui = {
     officeToilets: "Number of toilets",
     kitchen: "Kitchen/pantry",
     weekend: "Weekend/evening",
+    date: "Preferred date (optional)",
+    singleVisitSurcharge: "Surcharge for one visit on the selected date",
+    dateSurcharge: "Surcharge for selected date",
     addOns: "Add-ons",
     showRut: "Show price with RUT deduction",
     rutHelp: "Only applies when the customer fulfils the RUT conditions.",
@@ -278,10 +291,14 @@ const ui = {
   }
 } as const;
 
-export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPricingLocale }) {
+type Props = { locale?: BookingPricingLocale; initialService?: Service; area?: string };
+
+export default function PriceCalculator({ locale = "sv", initialService = "Hemstädning", area }: Props) {
   const t = ui[locale];
-  const [service, setService] = useState<Service>("Hemstädning");
-  const [customerType, setCustomerType] = useState<CustomerType>("Privatperson");
+  const optionsId = useId();
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [service, setService] = useState<Service>(initialService);
+  const [customerType, setCustomerType] = useState<CustomerType>(serviceAllowsRut(initialService) ? "Privatperson" : "Företag");
   const [sqm, setSqm] = useState("");
   const [rooms, setRooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
@@ -299,10 +316,11 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
   const [access, setAccess] = useState<Access>("Normal");
   const [shortNotice, setShortNotice] = useState<YesNo>("Nej");
   const [weekend, setWeekend] = useState<YesNo>("Nej");
+  const [date, setDate] = useState("");
   const [windowSide, setWindowSide] = useState<WindowSide>("Båda sidor");
-  const [balconyGlass, setBalconyGlass] = useState<BalconyGlass>("Nej");
+  const [selectedGlass, setBalconyGlass] = useState<BalconyGlass>("Nej");
   const [kitchen, setKitchen] = useState<YesNo>("Ja");
-  const [rutRequested, setRutRequested] = useState(true);
+  const [rutRequested, setRutRequested] = useState(serviceAllowsRut(initialService));
   const [selectedAddOns, setSelectedAddOns] = useState<AddOn[]>([]);
 
   const rutEligible = customerType === "Privatperson" && serviceAllowsRut(service);
@@ -314,6 +332,8 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
     return service === "Fönsterputs" ? selectedAddOns.filter((item) => item !== "Fönsterputs") : selectedAddOns;
   }, [service, selectedAddOns]);
   const showWindowFields = service === "Fönsterputs" || applicableAddOns.includes("Fönsterputs");
+  const showBalconyGlass = allowsBalconyGlass(service, applicableAddOns);
+  const balconyGlass = showBalconyGlass ? selectedGlass : "Nej";
   const showAddOns = !showOfficeFields;
   const visibleAddOns = service === "Fönsterputs" ? addOnOptions.filter((item) => item.value !== "Fönsterputs") : addOnOptions;
   const sizeValid = isInRange(sqm, 10, 500);
@@ -321,7 +341,7 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
     && (showOfficeFields ? isInRange(officeVisits, 1) && isInRange(officeToilets, 0) : isInRange(rooms, 1, 20) && isInRange(bathrooms, 1, 10))
     && (!showWindowFields || isInRange(windows, 1))
     && (showOfficeFields || !floor || isInRange(floor, 0, 60));
-  const result = useMemo(() => estimatePrice({ service, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
+  const result = useMemo(() => estimatePrice({ service, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
 
   function setSelectedService(nextService: Service) {
     setService(nextService);
@@ -343,33 +363,54 @@ export default function PriceCalculator({ locale = "sv" }: { locale?: BookingPri
 
   const title = locale === "en" ? englishTitle(result.title) : result.title;
   const note = locale === "en" ? englishNote(result.note) : result.note;
-  const factors = locale === "en" ? result.factors.map(englishFactor) : result.factors;
+  const factors = locale === "en" ? result.factors.map(englishFactor) : [...result.factors];
+  if (result.dateSurchargePercent > 0) factors.push(`${result.monthly ? t.singleVisitSurcharge : t.dateSurcharge} +${result.dateSurchargePercent} %`);
   const customerTypeLabel = optionLabel(customerTypeOptions.find((item) => item.value === customerType) || customerTypeOptions[0], locale);
   const hoursValue = result.hours ? locale === "en" ? result.hours.toFixed(1) : result.hours.toFixed(1).replace(".", ",") : "";
-  const requestHref = buildRequestHref({ locale, service, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
+  const requestHref = buildRequestHref({ locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
   const missingDetails = locale === "en"
     ? "Enter a size from 10 to 500 m² and fill in the other details for your service to see an estimate."
     : "Ange en storlek på 10–500 kvm och fyll i övriga uppgifter för tjänsten för att se en prisindikation.";
 
   return (
-    <section className="rounded-[2rem] border border-gold/20 bg-[#151815] p-6 text-porcelain shadow-[0_28px_90px_rgba(0,0,0,.28)] md:p-8" id={t.id}>
+    <section className="scroll-mt-24 rounded-[2rem] border border-gold/20 bg-[#151815] p-6 text-porcelain shadow-[0_28px_90px_rgba(0,0,0,.28)] md:p-8" id={t.id}>
       <div className="mb-7 flex items-center justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-[.28em] text-gold">{t.eyebrow}</p><h2 className="display mt-2 text-4xl font-bold text-porcelain">{t.heading}</h2><p className="mt-2 text-sm leading-6 text-porcelain/65">{t.intro}</p></div><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gold text-night"><Calculator /></div></div>
       <div className="grid gap-4">
+        {area && <p className="text-sm font-bold text-gold">{locale === "en" ? "Area" : "Område"}: {area}</p>}
         <OptionSelect label={t.service} value={service} options={serviceOptions} locale={locale} onChange={(value) => setSelectedService(value as Service)} />
         <OptionButtons label={t.customerType} options={customerTypeOptions} value={customerType} locale={locale} onChange={(value) => setSelectedCustomerType(value as CustomerType)} />
         <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.size} value={sqm} onChange={setSqm} />{!showOfficeFields && <NumberField label={t.rooms} value={rooms} onChange={setRooms} />}{!showOfficeFields && <NumberField label={t.bathrooms} value={bathrooms} onChange={setBathrooms} />}</div>
         <div className="grid gap-4 sm:grid-cols-2">{!showOfficeFields && <OptionSelect label={t.frequency} value={frequency} options={frequencyOptions} locale={locale} onChange={(value) => setFrequency(value as Frequency)} />}<label className="block"><span className="mb-2 block text-sm font-bold">{t.postalCode}</span><input value={postalCode} onChange={(event) => setPostalCode(event.target.value.slice(0, 12))} className="w-full rounded-2xl border border-porcelain/15 bg-night px-4 py-4 text-porcelain outline-none transition focus:border-gold" placeholder="151 46" /></label></div>
-        <div className="grid gap-4 sm:grid-cols-2"><OptionSelect label={t.condition} value={condition} options={conditionOptions} locale={locale} onChange={(value) => setCondition(value as Condition)} />{showMoveFields && <OptionSelect label={t.moveStatus} value={furnished} options={furnishedOptions} locale={locale} onChange={(value) => setFurnished(value as Furnished)} />}</div>
-        {!showOfficeFields && <div className="grid gap-4 sm:grid-cols-3"><OptionSelect label={t.pets} value={pets} options={yesNoOptions} locale={locale} onChange={(value) => setPets(value as YesNo)} /><NumberField label={t.floor} value={floor} onChange={setFloor} /><OptionSelect label={t.elevator} value={elevator} options={yesNoOptions} locale={locale} onChange={(value) => setElevator(value as YesNo)} /></div>}
-        <div className="grid gap-4 sm:grid-cols-3"><OptionSelect label={t.parking} value={parking} options={yesNoOptions} locale={locale} onChange={(value) => setParking(value as YesNo)} /><OptionSelect label={t.access} value={access} options={accessOptions} locale={locale} onChange={(value) => setAccess(value as Access)} /><OptionSelect label={t.shortNotice} value={shortNotice} options={yesNoOptions} locale={locale} onChange={(value) => setShortNotice(value as YesNo)} /></div>
-        {showWindowFields && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.windows} value={windows} onChange={setWindows} /><OptionSelect label={t.windowSide} value={windowSide} options={windowSideOptions} locale={locale} onChange={(value) => setWindowSide(value as WindowSide)} /><OptionSelect label={t.balconyGlass} value={balconyGlass} options={balconyGlassOptions} locale={locale} onChange={(value) => setBalconyGlass(value as BalconyGlass)} /></div>}
+        {showBalconyGlass && <div className="grid gap-4 sm:grid-cols-3">{showWindowFields && <><NumberField label={t.windows} value={windows} onChange={setWindows} /><OptionSelect label={t.windowSide} value={windowSide} options={windowSideOptions} locale={locale} onChange={(value) => setWindowSide(value as WindowSide)} /></>}<OptionSelect label={t.balconyGlass} value={balconyGlass} options={balconyGlassOptions} locale={locale} onChange={(value) => setBalconyGlass(value as BalconyGlass)} /></div>}
         {showOfficeFields && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.officeVisits} value={officeVisits} onChange={setOfficeVisits} /><NumberField label={t.officeToilets} value={officeToilets} onChange={setOfficeToilets} /><OptionSelect label={t.kitchen} value={kitchen} options={yesNoOptions} locale={locale} onChange={(value) => setKitchen(value as YesNo)} /></div>}
-        <OptionSelect label={t.weekend} value={weekend} options={yesNoOptions} locale={locale} onChange={(value) => setWeekend(value as YesNo)} />
-        {showAddOns && <div><p className="mb-2 text-sm font-bold">{t.addOns}</p><div className="grid gap-2 sm:grid-cols-2">{visibleAddOns.map((item) => <button type="button" key={item.value} onClick={() => toggleAddOn(item.value)} className={`rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedAddOns.includes(item.value) ? "border-gold bg-gold text-night" : "border-porcelain/15 bg-porcelain/[.06] text-porcelain"}`}>{optionLabel(item, locale)}</button>)}</div></div>}
+        <label className="block">
+          <span className="mb-2 block text-sm font-bold">{t.date}</span>
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-full rounded-2xl border border-porcelain/15 bg-night px-4 py-4 text-porcelain outline-none transition focus:border-gold [color-scheme:dark]" />
+        </label>
+        <button
+          type="button"
+          aria-expanded={optionsOpen}
+          aria-controls={optionsId}
+          onClick={() => setOptionsOpen((open) => !open)}
+          className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-gold/35 px-4 py-3 text-left text-sm font-bold text-gold md:hidden"
+        >
+          {t.optionalDetails}
+          <ChevronDown aria-hidden="true" size={18} className={optionsOpen ? "rotate-180" : ""} />
+        </button>
+        <div id={optionsId} className={`${optionsOpen ? "grid" : "hidden"} gap-4 md:grid`}>
+          <div className="grid gap-4 sm:grid-cols-2"><OptionSelect label={t.condition} value={condition} options={conditionOptions} locale={locale} onChange={(value) => setCondition(value as Condition)} />{showMoveFields && <OptionSelect label={t.moveStatus} value={furnished} options={furnishedOptions} locale={locale} onChange={(value) => setFurnished(value as Furnished)} />}</div>
+          {!showOfficeFields && <div className="grid gap-4 sm:grid-cols-3"><OptionSelect label={t.pets} value={pets} options={yesNoOptions} locale={locale} onChange={(value) => setPets(value as YesNo)} /><NumberField label={t.floor} value={floor} onChange={setFloor} /><OptionSelect label={t.elevator} value={elevator} options={yesNoOptions} locale={locale} onChange={(value) => setElevator(value as YesNo)} /></div>}
+          <div className="grid gap-4 sm:grid-cols-3"><OptionSelect label={t.parking} value={parking} options={yesNoOptions} locale={locale} onChange={(value) => setParking(value as YesNo)} /><OptionSelect label={t.access} value={access} options={accessOptions} locale={locale} onChange={(value) => setAccess(value as Access)} /><OptionSelect label={t.shortNotice} value={shortNotice} options={yesNoOptions} locale={locale} onChange={(value) => setShortNotice(value as YesNo)} /></div>
+          <OptionSelect label={t.weekend} value={weekend} options={yesNoOptions} locale={locale} onChange={(value) => setWeekend(value as YesNo)} />
+          {showAddOns && <div><p className="mb-2 text-sm font-bold">{t.addOns}</p><div className="grid gap-2 sm:grid-cols-2">{visibleAddOns.map((item) => <button type="button" key={item.value} aria-pressed={selectedAddOns.includes(item.value)} onClick={() => toggleAddOn(item.value)} className={`rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedAddOns.includes(item.value) ? "border-gold bg-gold text-night" : "border-porcelain/15 bg-porcelain/[.06] text-porcelain"}`}>{optionLabel(item, locale)}</button>)}</div></div>}
+        </div>
         {rutEligible ? <label className="flex items-start gap-3 rounded-2xl border border-gold/15 bg-gold/[.08] p-4 text-sm font-bold"><input type="checkbox" checked={rutRequested} onChange={(event) => setRutRequested(event.target.checked)} className="mt-1 h-5 w-5" /><span>{t.showRut}<br /><span className="font-normal text-porcelain/65">{t.rutHelp}</span></span></label> : <p className="rounded-2xl border border-porcelain/12 bg-porcelain/[.06] p-4 text-sm font-bold text-porcelain/72">{t.noRut}</p>}
       </div>
       {detailsReady ? (
-        <div className="mt-7 rounded-[2rem] bg-burgundy p-6 text-porcelain"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><p className="text-xs font-black uppercase tracking-[.28em] text-gold">{title}</p><span className={riskBadgeClass(result.riskLevel)}>{riskText(result.riskLevel, locale)}</span></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><p className="text-sm text-porcelain/75">{t.beforeRut}</p><p className="display mt-1 text-4xl font-bold">{formatSek(result.beforeRut)}</p></div><div><p className="text-sm text-porcelain/75">{result.monthly ? t.monthly : useRut ? t.afterRut : t.noRutPrice}</p><p className="display mt-1 text-4xl font-bold text-gold">{formatSek(result.afterRut)}{result.monthly ? locale === "en" ? "/month" : "/mån" : ""}</p></div></div>{result.hours && <p className="mt-4 inline-flex rounded-full bg-porcelain/10 px-4 py-2 text-sm font-bold text-gold">{t.time} {hoursValue} {t.timeSuffix}{result.monthly ? ` ${t.perVisit}` : ""}</p>}<div className="mt-5 flex flex-wrap gap-2">{factors.map((factor) => <span key={factor} className="rounded-full bg-porcelain/10 px-3 py-1 text-xs font-bold text-porcelain/80">{factor}</span>)}</div><p className="mt-5 text-sm leading-7 text-porcelain/75">{note}</p><p className="mt-3 text-xs leading-6 text-porcelain/60">{t.customerLine}: {customerTypeLabel}. {t.rut}: {useRut ? locale === "en" ? "Yes" : "Ja" : locale === "en" ? "No" : "Nej"}. {t.addOnsBeforeRut}: {formatSek(result.addOnsBeforeRut)}. {t.postalLine}: {postalCode || (locale === "en" ? "not entered" : "ej angivet")}. {t.estimateNote}</p><div className="mt-6"><Link href={requestHref} data-site-analytics-event="booking_cta_click" className="inline-flex w-full items-center justify-center rounded-full bg-gold px-5 py-3 text-center text-sm font-black uppercase tracking-[.12em] text-ink sm:w-auto">{t.cta} <ArrowRight className="ml-2 h-4 w-4" /></Link></div></div>
+        <div className="mt-7 rounded-[2rem] bg-burgundy p-6 text-porcelain"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><p className="text-xs font-black uppercase tracking-[.28em] text-gold">{title}</p><span className={riskBadgeClass(result.riskLevel)}>{riskText(result.riskLevel, locale)}</span></div><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><p className="text-sm text-porcelain/75">{t.beforeRut}</p><p className="display mt-1 text-4xl font-bold">{formatSek(result.beforeRut)}</p></div><div><p className="text-sm text-porcelain/75">{result.monthly ? t.monthly : useRut ? t.afterRut : t.noRutPrice}</p><p className="display mt-1 text-4xl font-bold text-gold">{formatSek(result.afterRut)}{result.monthly ? locale === "en" ? "/month" : "/mån" : ""}</p></div></div>
+          <div className="mt-4"><Link href={requestHref} data-site-analytics-event="booking_cta_click" className="inline-flex w-full items-center justify-center rounded-full bg-gold px-5 py-3 text-center text-sm font-black uppercase tracking-[.12em] text-ink sm:w-auto">{t.cta} <ArrowRight className="ml-2 h-4 w-4" /></Link></div>
+          {result.hours && <p className="mt-4 inline-flex rounded-full bg-porcelain/10 px-4 py-2 text-sm font-bold text-gold">{t.time} {hoursValue} {t.timeSuffix}{result.monthly ? ` ${t.perVisit}` : ""}</p>}<div className="mt-5 flex flex-wrap gap-2">{factors.map((factor) => <span key={factor} className="rounded-full bg-porcelain/10 px-3 py-1 text-xs font-bold text-porcelain/80">{factor}</span>)}</div><p className="mt-5 text-sm leading-7 text-porcelain/75">{note}</p><p className="mt-3 text-xs leading-6 text-porcelain/60">{t.customerLine}: {customerTypeLabel}. {t.rut}: {useRut ? locale === "en" ? "Yes" : "Ja" : locale === "en" ? "No" : "Nej"}. {t.addOnsBeforeRut}: {formatSek(result.addOnsBeforeRut)}. {t.postalLine}: {postalCode || (locale === "en" ? "not entered" : "ej angivet")}. {t.estimateNote}</p>
+        </div>
       ) : (
         <p role="status" className="mt-7 rounded-2xl border border-gold/25 bg-gold/10 p-4 text-sm text-porcelain/85">{missingDetails}</p>
       )}

@@ -25,10 +25,6 @@ function getAdminClient() {
 
 type AdminClient = NonNullable<ReturnType<typeof getAdminClient>>;
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
-}
-
 function getToken(request: Request) {
   const header = request.headers.get(HEADER_NAME.toLowerCase()) || "";
   return header.toLowerCase().startsWith(`${TOKEN_WORD.toLowerCase()} `) ? header.slice(TOKEN_WORD.length + 1).trim() : "";
@@ -106,7 +102,6 @@ async function sendCleanerEmail(params: { toEmail: string; subject: string; text
   const toEmail = params.toEmail.trim().toLowerCase();
   if (!isValidEmail(toEmail)) return { sent: false, skipped: true, reason: "invalid_cleaner_email" };
   if (!resendApiKey) {
-    console.info("IBOREN_CLEANER_EMAIL", { to: toEmail, subject: params.subject, text: params.text });
     return { sent: false, skipped: true, reason: "missing_resend_api_key" };
   }
   const emailResult = await Promise.race([sendEmail({ apiKey: resendApiKey, from: fromEmail, to: toEmail, replyTo, subject: params.subject, text: params.text, html: params.html }), wait(EMAIL_WAIT_LIMIT_MS)]);
@@ -133,11 +128,11 @@ async function verifyAdmin(request: Request) {
   const user = data.user;
   const email = user?.email?.toLowerCase() || "";
   if (error || !user || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
   const isAdminByRole = Boolean((roles || []).find((row) => row.active && row.role === "admin"));
-  const isAdminByEnv = getAdminEmails().includes(email);
-  if (!isAdminByRole && !isAdminByEnv) return { ok: false as const, status: 403, message: "Admin access required." };
+
+  if (!isAdminByRole) return { ok: false as const, status: 403, message: "Admin access required." };
   return { ok: true as const, supabase, user };
 }
 

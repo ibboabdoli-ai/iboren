@@ -1,7 +1,9 @@
+import { getRecurringPlan } from "../../lib/recurringPlan";
 import { NextResponse } from "next/server";
 import { createClient, User } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
 import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
+import { buildSubmittedBookingNotes } from "../../lib/bookingFormModel";
 import { publicRequestSnapshotLines } from "../../lib/publicRequestEmailSnapshot";
 import { brandedTextEmail } from "../../lib/email/html";
 
@@ -37,6 +39,7 @@ type BookingPayload = {
   customerPhone?: string;
   customer_phone?: string;
   notes?: string;
+  bookingDetails?: unknown;
   customerType?: string;
   rutRequested?: boolean | string;
   language?: string;
@@ -60,7 +63,6 @@ type NormalizedBookingPayload = {
 
 type AuthContext = { user: User; token: string };
 type SaveBookingResult = { id: string; bookingNumber: string | null; duplicate: boolean; date: string };
-type RecurringPlan = { count: number; stepDays?: number; stepMonths?: number; label: string };
 type EmailDeliveryResult = "sent" | "failed" | "timeout" | "not_configured";
 
 class DuplicateBookingError extends Error {
@@ -98,6 +100,7 @@ const englishLabels: Record<string, string> = {
   Engång: "One-time",
   "Varje vecka": "Every week",
   "Varannan vecka": "Every other week",
+  "Var fjärde vecka": "Every four weeks",
   "Varje månad": "Every month",
   Morgon: "Morning",
   Förmiddag: "Late morning",
@@ -216,18 +219,11 @@ function validateBookingPayload(payload: NormalizedBookingPayload, language: Lan
   if (isPastBookingDate(bookingDate)) throw new BookingValidationError(message(language, "Datum kan inte vara bakåt i tiden.", "Date cannot be in the past."));
 }
 
-function getRecurringPlan(frequency: string): RecurringPlan {
-  const clean = frequency.toLowerCase().trim();
-  if (["varje vecka", "every week", "weekly"].includes(clean)) return { count: 8, stepDays: 7, label: "weekly" };
-  if (["varannan vecka", "every other week", "biweekly", "bi-weekly"].includes(clean)) return { count: 6, stepDays: 14, label: "every_other_week" };
-  if (["varje månad", "every month", "monthly"].includes(clean)) return { count: 6, stepMonths: 1, label: "monthly" };
-  return { count: 1, label: "one_time" };
-}
-
 function buildVisitDates(startDate: string, frequency: string) {
   const start = parseBookingDate(startDate);
   if (!start) return [startDate];
   const plan = getRecurringPlan(frequency);
+  if (!plan) return [startDate];
   const dates: string[] = [];
   for (let index = 0; index < plan.count; index += 1) {
     if (plan.stepMonths) dates.push(formatDate(addMonths(start, index * plan.stepMonths)));
@@ -236,8 +232,9 @@ function buildVisitDates(startDate: string, frequency: string) {
   return dates;
 }
 
-function withVisitDate(payload: NormalizedBookingPayload, date: string, visitIndex: number, visitCount: number) {
-  const recurringText = visitCount > 1 ? [payload.notes || "", "", "--- Recurring visit ---", `Visit: ${visitIndex + 1} of ${visitCount}`, `Original start date: ${payload.date}`, `Frequency: ${payload.frequency}`].join("\n").trim() : payload.notes;
+function withVisitDate(payload: NormalizedBookingPayload, date: string, visitIndex: number, visitCount: number, details: unknown, language: Language) {
+  const notes = date === payload.date ? payload.notes : buildSubmittedBookingNotes({ ...payload, date }, details, language);
+  const recurringText = visitCount > 1 ? [notes, "", "--- Recurring visit ---", `Visit: ${visitIndex + 1} of ${visitCount}`, `Original start date: ${payload.date}`, `Frequency: ${payload.frequency}`].join("\n").trim() : notes;
   return { ...payload, date, notes: recurringText };
 }
 
@@ -337,8 +334,10 @@ async function createBookingNumber(payload: NormalizedBookingPayload) {
 }
 
 async function saveBooking(payload: NormalizedBookingPayload, auth: AuthContext, language: Language): Promise<SaveBookingResult> {
-  const supabase = getSupabase(auth.token);
-  if (!supabase) throw new Error("Supabase saknas.");
+  // The caller has already been authenticated by getAuthContext. Keep booking
+  // writes behind this validated server route, never a browser table grant.
+  const supabase = getAdminClient();
+  if (!supabase) throw new Error("Supabase service role saknas.");
   const size = Number.parseInt(payload.size, 10);
   const sizeSqm = Number.isFinite(size) ? size : null;
   const { data: existing, error: lookupError } = await supabase.from("bookings").select("id, booking_number").eq("user_id", auth.user.id).eq("service", payload.service).eq("address", payload.address).eq("preferred_date", payload.date).eq("size_sqm", sizeSqm).eq("frequency", payload.frequency).eq("time_window", payload.timeWindow).eq("customer_email", payload.email).neq("status", "cancelled").limit(1).maybeSingle<{ id: string; booking_number: string | null }>();
@@ -354,11 +353,14 @@ async function saveBooking(payload: NormalizedBookingPayload, auth: AuthContext,
   return { id: data.id, bookingNumber: data.booking_number || bookingNumber, duplicate: false, date: payload.date };
 }
 
-async function saveRecurringBookings(payload: NormalizedBookingPayload, auth: AuthContext, language: Language) {
+async function saveRecurringBookings(payload: NormalizedBookingPayload, auth: AuthContext, language: Language, details: unknown) {
   const dates = buildVisitDates(payload.date, payload.frequency);
   const results: SaveBookingResult[] = [];
   try {
-    for (let index = 0; index < dates.length; index += 1) results.push(await saveBooking(withVisitDate(payload, dates[index], index, dates.length), auth, language));
+    for (let index = 0; index < dates.length; index += 1) {
+      const visit = withVisitDate(payload, dates[index], index, dates.length, details, language);
+      results.push(await saveBooking(visit, auth, language));
+    }
   } catch (error) {
     const createdIds = results.filter((result) => !result.duplicate).map((result) => result.id);
     const adminClient = getAdminClient();
@@ -400,6 +402,7 @@ export async function POST(request: Request) {
     const service = firstFilled(json.service);
     const payload: NormalizedBookingPayload = { service, area: firstFilled(json.area), address: firstFilled(json.address), size: firstFilled(json.size, json.sizeSqm, json.size_sqm), frequency: firstFilled(json.frequency) || "Engång", date: firstFilled(json.date, json.preferredDate, json.preferred_date), timeWindow: firstFilled(json.timeWindow, json.time, json.time_window) || "Flexibel", name: firstFilled(json.name, json.customerName, json.customer_name), email: firstFilled(json.email, json.customerEmail, json.customer_email), phone: firstFilled(json.phone, json.customerPhone, json.customer_phone), notes: firstFilled(json.notes), customerType, rutRequested: normalizeRutRequested(json.rutRequested, customerType, service) };
 
+    payload.notes = buildSubmittedBookingNotes(payload, json.bookingDetails, language);
     const missing = required.filter((key) => !payload[key]);
     if (missing.length) {
       const readableMissing = missing.map((key) => requiredLabels[key] || key).join(", ");
@@ -414,7 +417,7 @@ export async function POST(request: Request) {
     if (!/^\S+@\S+\.\S+$/.test(payload.email)) return NextResponse.json({ ok: false, message: "Invalid email address." }, { status: 400 });
     if (auth.user.email && payload.email.toLowerCase() !== auth.user.email.toLowerCase()) return NextResponse.json({ ok: false, message: language === "en" ? "The booking email must match your logged-in account." : "Bokningens e-post måste matcha ditt inloggade konto." }, { status: 403 });
 
-    const bookingSet = await saveRecurringBookings(payload, auth, language);
+    const bookingSet = await saveRecurringBookings(payload, auth, language, json.bookingDetails);
     if (!bookingSet.created.length && bookingSet.first?.duplicate) return NextResponse.json({ ok: false, duplicate: true, bookingId: bookingSet.first.id, bookingNumber: bookingSet.first.bookingNumber, message: language === "en" ? "This booking already exists. Change the date, time or details if you want to create a new booking." : "Den här bokningen finns redan. Ändra datum, tid eller uppgifter om du vill skapa en ny bokning." }, { status: 409 });
 
     const recurring = { total: bookingSet.results.length, dates: bookingSet.dates };

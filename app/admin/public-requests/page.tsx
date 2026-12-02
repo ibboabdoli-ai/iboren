@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
 import { ArrowLeft, CheckCircle2, Loader2, RefreshCw, Search, XCircle } from "lucide-react";
+import styles from "../admin.module.css";
 
 type PublicRequest = {
   id: string;
@@ -32,7 +33,6 @@ type PublicRequest = {
 };
 
 const statuses = ["all", "new", "reviewed", "rejected", "converted"];
-const adminEmails = ["ibbo.abdoli@gmail.com"];
 
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -82,13 +82,12 @@ export default function AdminPublicRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [requests, setRequests] = useState<PublicRequest[]>([]);
   const [filter, setFilter] = useState("new");
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-
-  const isAdmin = Boolean(user?.email && adminEmails.includes(user.email.toLowerCase()));
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -114,7 +113,7 @@ export default function AdminPublicRequestsPage() {
     try {
       const token = await getToken();
       if (!token) throw new Error("Du behöver logga in igen.");
-      const response = await fetch("/api/admin/public-requests", { headers: { Authorization: `Bearer ${token}` } });
+      const response = await fetch("/api/admin/public-requests", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message || "Kunde inte hämta publika förfrågningar.");
       setRequests(result.requests || []);
@@ -191,6 +190,16 @@ export default function AdminPublicRequestsPage() {
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       setUser(data.user ?? null);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (token) {
+        try {
+          const response = await fetch("/api/me/role", { headers: { Authorization: `Bearer ${token}` } });
+          const roleData = response.ok ? await response.json() : null;
+          if (!cancelled) setIsAdmin(roleData?.role === "admin" && roleData?.active === true);
+        } catch { /* Keep access closed when the role check fails. */ }
+      }
+      if (cancelled) return;
       setLoading(false);
     }
     void init();
@@ -212,48 +221,48 @@ export default function AdminPublicRequestsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-cream py-12 text-ink md:py-16">
+    <main className={`min-h-screen bg-cream text-ink ${styles.workspacePage}`}>
       <section className="luxe-container">
-        <Link href="/admin" className="mb-8 inline-flex items-center gap-2 text-sm font-bold text-burgundy"><ArrowLeft size={17} /> Tillbaka till admin</Link>
-        <div className="rounded-[2.5rem] bg-burgundy p-7 text-porcelain shadow-luxe md:p-9">
-          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.32em] text-gold">Iboren Admin</p>
-              <h1 className="display mt-3 text-5xl font-bold leading-[.9] md:text-7xl">Public requests</h1>
-              <p className="mt-5 max-w-2xl leading-8 text-porcelain/70">Förfrågningar utan konto. De är inte bekräftade bokningar förrän du manuellt bekräftar dem.</p>
-            </div>
-            <button onClick={loadRequests} className="inline-flex items-center justify-center gap-2 rounded-full bg-porcelain px-5 py-3 text-sm font-bold text-burgundy">
+        <header className={`bg-burgundy text-porcelain ${styles.workspaceHeading}`}>
+          <div className="min-w-0">
+            <h1>Förfrågningar</h1>
+            <p className="mt-2 text-sm leading-6 text-porcelain/85">Förfrågningar utan konto blir bokningar när du bekräftar dem.</p>
+          </div>
+          <div className={styles.workspaceActions}>
+            <button type="button" onClick={loadRequests} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-porcelain px-3 py-2 text-sm font-bold text-burgundy">
               {requestsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               Uppdatera
             </button>
           </div>
-        </div>
+        </header>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {counts.map(({ status, count }) => (
-            <button key={status} onClick={() => setFilter(status)} className={`rounded-[1.4rem] border p-4 text-left transition hover:-translate-y-0.5 ${filter === status ? "border-burgundy bg-burgundy text-porcelain shadow-soft" : "border-burgundy/10 bg-porcelain text-ink shadow-sm"}`}>
-              <p className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[.18em] ${filter === status ? "bg-gold text-ink" : statusClass(status)}`}>{status === "all" ? "Alla" : statusLabel(status)}</p>
-              <p className="display mt-5 text-4xl font-bold">{count}</p>
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-6 rounded-[2rem] bg-porcelain p-5 shadow-soft md:p-7">
+        <div className={`mt-3 ${styles.filterPanel}`}>
           <label className="relative block">
-            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/55" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} className="w-full rounded-2xl border border-burgundy/10 bg-cream py-3 pl-11 pr-4 text-sm font-semibold text-ink outline-none focus:border-burgundy/40" placeholder="Sök namn, email, telefon, adress, stad, tjänst, bokningsnummer..." />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/70" aria-hidden="true" />
+            <input aria-label="Sök publika förfrågningar" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök namn, email, telefon, adress, stad, tjänst, bokningsnummer..." />
           </label>
+          <div className={styles.filterGroup} role="group" aria-labelledby="request-status-label">
+            <span id="request-status-label" className={styles.filterLabel}>Status</span>
+            {counts.map(({ status, count }) => (
+              <button type="button" key={status} onClick={() => setFilter(status)} aria-pressed={filter === status} className={styles.filterChoice}>
+                <span>{status === "all" ? "Alla" : statusLabel(status)}</span><span className={styles.filterCount}>{count}</span>
+              </button>
+            ))}
+          </div>
+          <p role="status" className="text-sm font-semibold text-ink/70">{filteredRequests.length} av {requests.length} förfrågningar</p>
+        </div>
 
-          {message && <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-burgundy/10 p-4 text-sm font-bold text-burgundy sm:flex-row sm:items-center sm:justify-between"><span>{message}</span>{message.includes("/admin") && <Link href="/admin" className="rounded-full bg-burgundy px-4 py-2 text-center text-xs uppercase tracking-[.16em] text-porcelain">Open admin</Link>}</div>}
+        <div className="mt-3">
+          {message && <div role="status" className="mb-3 flex flex-col gap-2 rounded-xl bg-burgundy/10 p-3 text-sm font-bold text-burgundy sm:flex-row sm:items-center sm:justify-between"><span>{message}</span>{message.includes("/admin") && <Link href="/admin" className="rounded-full bg-burgundy px-4 py-2 text-center text-xs uppercase tracking-[.16em] text-porcelain">Öppna bokningar</Link>}</div>}
 
-          <div className="mt-6 grid gap-4">
+          <div className="grid gap-3" aria-busy={requestsLoading}>
             {requestsLoading ? <div className="grid min-h-40 place-items-center text-burgundy"><Loader2 className="h-7 w-7 animate-spin" /></div> : filteredRequests.length === 0 ? <div className="rounded-[2rem] border border-dashed border-burgundy/20 bg-cream p-6 text-ink/65">Inga publika förfrågningar matchar filter/sökning.</div> : filteredRequests.map((request) => {
               const currentStatus = request.status || "new";
               const isUpdating = updatingId === request.id;
               const reference = requestReference(request);
               return (
-                <article key={request.id} className="rounded-[2rem] border border-burgundy/10 bg-cream p-5 shadow-sm">
-                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                <article key={request.id} className={`rounded-2xl border border-burgundy/15 bg-porcelain p-4 ${styles.requestCard}`}>
+                  <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={`rounded-full px-3 py-1 text-xs font-black uppercase tracking-[.18em] ${statusClass(currentStatus)}`}>{statusLabel(currentStatus)}</span>
@@ -261,10 +270,10 @@ export default function AdminPublicRequestsPage() {
                         <span className="rounded-full bg-porcelain px-3 py-1 text-xs font-bold text-ink/60">{request.language || "sv"}</span>
                         <span className="rounded-full bg-porcelain px-3 py-1 text-xs font-bold text-ink/60">{formatCreated(request.created_at)}</span>
                       </div>
-                      <h2 className="display mt-4 text-3xl font-bold text-burgundy">{request.service} · {request.area}</h2>
-                      {request.external_id && request.booking_number && <p className="mt-2 text-xs font-bold text-ink/45">Förfrågnings-ID: {request.external_id}</p>}
-                      {request.converted_booking_id && <div className="mt-3 flex flex-col gap-2 rounded-2xl bg-green-100 px-4 py-3 text-sm font-bold text-green-800 sm:flex-row sm:items-center sm:justify-between"><span>{request.booking_number ? `Bokningsnummer: ${request.booking_number}` : `Booking ID: ${request.converted_booking_id}`}</span><Link href="/admin" className="rounded-full bg-green-700 px-4 py-2 text-center text-xs uppercase tracking-[.16em] text-white">Open booking dashboard</Link></div>}
-                      <div className="mt-4 grid gap-2 text-sm leading-6 text-ink/75 sm:grid-cols-2 lg:grid-cols-3">
+                      <h2 className="mt-2 break-words text-xl font-bold text-burgundy">{request.service} · {request.area}</h2>
+                      {request.external_id && request.booking_number && <p className="mt-1 break-words text-xs font-semibold text-ink/70">Förfrågnings-ID: {request.external_id}</p>}
+                      {request.converted_booking_id && <div className="mt-3 flex flex-col gap-2 rounded-2xl bg-green-100 px-4 py-3 text-sm font-bold text-green-800 sm:flex-row sm:items-center sm:justify-between"><span>{request.booking_number ? `Bokningsnummer: ${request.booking_number}` : `Booking ID: ${request.converted_booking_id}`}</span><Link href="/admin" className="rounded-full bg-green-700 px-4 py-2 text-center text-xs uppercase tracking-[.16em] text-white">Öppna bokningar</Link></div>}
+                      <div className="mt-3 grid gap-x-4 gap-y-1 break-words text-sm leading-5 text-ink/80 sm:grid-cols-2 xl:grid-cols-3">
                         <p><b>Kund:</b> {request.customer_name}</p>
                         <p><b>E-post:</b> {request.customer_email}</p>
                         <p><b>Telefon:</b> {request.customer_phone || "-"}</p>
@@ -277,10 +286,10 @@ export default function AdminPublicRequestsPage() {
                       </div>
                       {request.notes && <pre className="mt-4 max-h-72 overflow-auto whitespace-pre-wrap rounded-2xl border border-burgundy/10 bg-porcelain p-4 text-xs leading-6 text-ink/70">{request.notes}</pre>}
                     </div>
-                    <div className="grid gap-2 sm:grid-cols-2 xl:min-w-56 xl:grid-cols-1">
-                      <button disabled={isUpdating || currentStatus === "reviewed" || currentStatus === "converted"} onClick={() => updateRequest(request.id, "reviewed")} className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-100 px-4 py-3 text-sm font-bold text-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><CheckCircle2 size={16} /> Mark reviewed</button>
-                      <button disabled={isUpdating || currentStatus === "rejected" || currentStatus === "converted"} onClick={() => updateRequest(request.id, "rejected")} className="inline-flex items-center justify-center gap-2 rounded-full bg-red-100 px-4 py-3 text-sm font-bold text-red-800 disabled:cursor-not-allowed disabled:opacity-50"><XCircle size={16} /> Reject</button>
-                      <button disabled={isUpdating || currentStatus === "converted" || currentStatus === "rejected"} onClick={() => convertRequest(request.id)} className="inline-flex items-center justify-center gap-2 rounded-full bg-green-100 px-4 py-3 text-sm font-bold text-green-800 disabled:cursor-not-allowed disabled:opacity-50"><CheckCircle2 size={16} /> Convert to booking</button>
+                    <div className="flex flex-wrap gap-2 lg:w-44 lg:flex-col lg:items-stretch">
+                      <button disabled={isUpdating || currentStatus === "reviewed" || currentStatus === "converted"} onClick={() => updateRequest(request.id, "reviewed")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-100 px-3 py-2 text-sm font-bold text-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><CheckCircle2 size={16} /> Markera granskad</button>
+                      <button disabled={isUpdating || currentStatus === "rejected" || currentStatus === "converted"} onClick={() => updateRequest(request.id, "rejected")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-100 px-3 py-2 text-sm font-bold text-red-800 disabled:cursor-not-allowed disabled:opacity-50"><XCircle size={16} /> Avvisa</button>
+                      <button disabled={isUpdating || currentStatus === "converted" || currentStatus === "rejected"} onClick={() => convertRequest(request.id)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-green-100 px-3 py-2 text-sm font-bold text-green-800 disabled:cursor-not-allowed disabled:opacity-50"><CheckCircle2 size={16} /> Skapa bokning</button>
                       {currentStatus === "rejected" && <p className="rounded-2xl bg-red-50 px-3 py-2 text-xs font-bold leading-5 text-red-800">Avvisad: ändra status innan konvertering.</p>}
                       {currentStatus === "converted" && <p className="rounded-2xl bg-green-50 px-3 py-2 text-xs font-bold leading-5 text-green-800">Redan konverterad. Ingen ny bokning skapas.</p>}
                     </div>

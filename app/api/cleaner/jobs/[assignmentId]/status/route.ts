@@ -41,11 +41,11 @@ async function verifyStaff(request: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   const email = data.user?.email?.toLowerCase() || "";
   if (error || !email) return { ok: false as const, status: 401, message: "Invalid session." };
-  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("email", email).limit(1);
+  const { data: roleRows, error: roleError } = await supabase.from("user_roles").select("role, active").eq("user_id", data.user?.id).limit(1);
   if (roleError) return { ok: false as const, status: 500, message: roleError.message };
   const roleRow = (roleRows || [])[0];
   if (!roleRow?.active || !isStaffRole(roleRow.role)) return { ok: false as const, status: 403, message: "Staff access required." };
-  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, name, phone, role, active").eq("email", email).maybeSingle<EmployeeRow>();
+  const { data: employee, error: employeeError } = await supabase.from("employees").select("id, email, name, phone, role, active").eq("user_id", data.user?.id).maybeSingle<EmployeeRow>();
   if (employeeError) return { ok: false as const, status: 500, message: employeeError.message };
   if (!employee?.id || !employee.active) return { ok: false as const, status: 403, message: "Active employee record required." };
   return { ok: true as const, supabase, role: roleRow.role as StaffRole, employee };
@@ -93,10 +93,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ as
   const isOwnAssignment = assignment.employee_id === staff.employee.id;
   const canManageAny = staff.role === "admin" || staff.role === "supervisor";
   if (!isOwnAssignment && !canManageAny) return NextResponse.json({ ok: false, message: "You can only update your own assignment." }, { status: 403 });
+  if (assignment.status === "cancelled") return NextResponse.json({ ok: false, message: "This assignment has been cancelled." }, { status: 409 });
   if (status === "completed" && assignment.status !== "confirmed" && !canManageAny) return NextResponse.json({ ok: false, message: "Only confirmed jobs can be marked completed." }, { status: 400 });
 
-  const { data: updatedAssignment, error: updateError } = await staff.supabase.from("booking_assignments").update({ status, note: note ?? assignment.note, updated_at: new Date().toISOString() }).eq("id", assignment.id).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>();
+  const { data: updatedAssignment, error: updateError } = await staff.supabase.from("booking_assignments")
+    .update({ status, note: note ?? assignment.note, updated_at: new Date().toISOString() })
+    .eq("id", assignment.id).eq("status", assignment.status).eq("updated_at", assignment.updated_at)
+    .select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").maybeSingle<AssignmentRow>();
   if (updateError) return NextResponse.json({ ok: false, message: updateError.message }, { status: 500 });
+  if (!updatedAssignment) return NextResponse.json({ ok: false, message: "This assignment has changed. Refresh your jobs." }, { status: 409 });
 
   let bookingCompleted = false;
   if (status === "completed") {

@@ -23,16 +23,17 @@ type AdminBooking = {
   customer_phone: string | null;
   notes: string | null;
   admin_notes: string | null;
+  cleaners_needed: number;
   status: string | null;
   created_at: string;
 };
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "ibbo.abdoli@gmail.com")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
+type StaffStatus = {
+  required: number;
+  confirmed: number;
+  accepted: number;
+  offered: number;
+};
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -68,12 +69,12 @@ async function verifyAdmin(request: Request) {
   const { data: roles, error: roleError } = await supabase
     .from("user_roles")
     .select("role, active")
-    .or(`user_id.eq.${data.user.id},email.ilike.${email}`)
+    .eq("user_id", data.user.id)
     .limit(2);
   if (roleError) return { ok: false as const, status: 500, message: "Kunde inte kontrollera adminåtkomst." };
   const isAdminByRole = Boolean((roles || []).find((row) => row.active && row.role === "admin"));
 
-  if (!getAdminEmails().includes(email) && !isAdminByRole) {
+  if (!isAdminByRole) {
     return { ok: false as const, status: 403, message: "Adminåtkomst krävs." };
   }
 
@@ -143,7 +144,7 @@ export async function GET(request: Request) {
 
   let query = admin.supabase
     .from("bookings")
-    .select("id, booking_number, user_id, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, notes, admin_notes, status, created_at", { count: "exact" })
+    .select("id, booking_number, user_id, service, area, address, size_sqm, frequency, preferred_date, time_window, customer_name, customer_email, customer_phone, notes, admin_notes, cleaners_needed, status, created_at", { count: "exact" })
     .order("created_at", { ascending: false })
     .range(from, to);
 
@@ -160,10 +161,45 @@ export async function GET(request: Request) {
 
   const rawBookings = (data ?? []) as AdminBooking[];
   const collapsed = collapseDuplicateBookings(rawBookings);
+  const bookingIds = collapsed.bookings.map((booking) => booking.id);
+  const staffByBooking = new Map<string, Omit<StaffStatus, "required">>();
+  let staffStatusAvailable = true;
+
+  if (bookingIds.length) {
+    for (let offset = 0; offset < bookingIds.length; offset += 100) {
+      const { data: assignments, error: assignmentError } = await admin.supabase
+        .from("booking_assignments")
+        .select("booking_id, status")
+        .in("booking_id", bookingIds.slice(offset, offset + 100))
+        .in("status", ["assigned", "accepted", "confirmed", "completed"]);
+
+      if (assignmentError) {
+        staffStatusAvailable = false;
+        console.warn("IBOREN_ADMIN_BOOKING_STAFF_STATUS_FAILED", { code: assignmentError.code });
+        break;
+      }
+
+      for (const assignment of assignments || []) {
+        const current = staffByBooking.get(assignment.booking_id) || { confirmed: 0, accepted: 0, offered: 0 };
+        if (assignment.status === "confirmed" || assignment.status === "completed") current.confirmed += 1;
+        if (assignment.status === "accepted") current.accepted += 1;
+        if (assignment.status === "assigned") current.offered += 1;
+        staffByBooking.set(assignment.booking_id, current);
+      }
+    }
+  }
 
   return NextResponse.json({
     ok: true,
-    bookings: collapsed.bookings,
+    bookings: collapsed.bookings.map((booking) => {
+      const staff = staffByBooking.get(booking.id);
+      return {
+        ...booking,
+        staff_status: staffStatusAvailable
+          ? { required: Math.max(booking.cleaners_needed || 1, 1), confirmed: staff?.confirmed || 0, accepted: staff?.accepted || 0, offered: staff?.offered || 0 }
+          : null
+      };
+    }),
     rawCount: count ?? rawBookings.length,
     duplicateCount: collapsed.duplicateCount,
     statuses: allowedStatuses,
