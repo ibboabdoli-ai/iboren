@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchAdminRecords } from "../lib/fetchAdminRecords";
+
 import { getRecurringPlan } from "../lib/recurringPlan";
 
 import Link from "next/link";
@@ -109,25 +111,6 @@ function bookingReference(booking: Pick<AdminBooking, "id" | "booking_number">) 
   return { label: "Boknings-ID", value: booking.id ? booking.id.slice(0, 8).toUpperCase() : "—" };
 }
 
-function searchableText(booking: AdminBooking) {
-  return [
-    booking.booking_number,
-    booking.id,
-    booking.service,
-    booking.area,
-    booking.address,
-    booking.customer_name,
-    booking.customer_email,
-    booking.customer_phone,
-    booking.preferred_date,
-    booking.frequency,
-    booking.time_window,
-    booking.notes,
-    booking.admin_notes,
-    statusLabel(booking.status)
-  ].filter(Boolean).join(" ").toLowerCase();
-}
-
 function parseBookingDate(value: string | null) {
   if (!value) return null;
   const date = new Date(`${value}T12:00:00`);
@@ -196,12 +179,10 @@ export default function AdminPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const filteredBookings = useMemo(() => {
-    const query = search.trim().toLowerCase();
     const filtered = bookings.filter((booking) => {
       const workflowOk = workflowMatches(booking, workflowFilter);
       const statusOk = filter === "all" || (booking.status || "new") === filter;
-      const searchOk = !query || searchableText(booking).includes(query);
-      return workflowOk && statusOk && searchOk;
+      return workflowOk && statusOk;
     });
 
     return [...filtered].sort((a, b) => {
@@ -210,7 +191,7 @@ export default function AdminPage() {
       if (sortMode === "customer") return a.customer_name.localeCompare(b.customer_name, "sv");
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [bookings, filter, workflowFilter, search, sortMode]);
+  }, [bookings, filter, workflowFilter, sortMode]);
 
   const quickStats = useMemo(() => statuses.map((status) => ({ status, count: statusCount(bookings, status) })), [bookings]);
   const workflowStats = useMemo(() => workflowFilters.map((item) => ({ ...item, count: workflowCount(bookings, item.id) })), [bookings]);
@@ -222,24 +203,6 @@ export default function AdminPage() {
     return data.session?.access_token ?? null;
   }
 
-  async function loadBookings() {
-    setBookingsLoading(true);
-    setMessage("");
-    try {
-      const token = await getToken();
-      if (!token) throw new Error("Du behöver logga in igen.");
-      const response = await fetch("/api/admin/bookings", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.message || "Kunde inte hämta bokningar.");
-      const nextBookings = result.bookings || [];
-      setBookings(nextBookings);
-      setRawCount(typeof result.rawCount === "number" ? result.rawCount : null);
-      setDuplicateCount(typeof result.duplicateCount === "number" ? result.duplicateCount : 0);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Något gick fel.");
-    }
-    setBookingsLoading(false);
-  }
 
   const updateStaffStatus = useCallback((bookingId: string, staffStatus: StaffStatus) => {
     setBookings((current) => {
@@ -307,9 +270,32 @@ export default function AdminPage() {
     };
   }, []);
 
+  const query = search.trim();
+  const [refreshVersion, setRefreshVersion] = useState(0);
   useEffect(() => {
-    if (user && isAdmin) void loadBookings();
-  }, [user, isAdmin]);
+    if (!user || !isAdmin) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setBookingsLoading(true);
+    setMessage("");
+    setBookings([]);
+    const timer = window.setTimeout(async () => {
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Du behöver logga in igen.");
+        const result = await fetchAdminRecords<AdminBooking>("bookings", token, query, signal);
+        if (signal.aborted) return;
+        setBookings(result.records);
+        setRawCount(result.rawCount);
+        setDuplicateCount(result.duplicateCount);
+      } catch (error) {
+        if (!signal.aborted) setMessage(error instanceof Error ? error.message : "Sökningen misslyckades.");
+      } finally {
+        if (!signal.aborted) setBookingsLoading(false);
+      }
+    }, query ? 250 : 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [user, isAdmin, query, refreshVersion]);
 
   if (loading) {
     return <main className="grid min-h-screen place-items-center bg-cream text-burgundy"><Loader2 className="h-8 w-8 animate-spin" /></main>;
@@ -347,7 +333,7 @@ export default function AdminPage() {
           <h1>Bokningar</h1>
           <div className={styles.workspaceActions}>
             <AdminCsvExport bookings={filteredBookings} />
-            <button type="button" onClick={loadBookings} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-porcelain px-3 py-2 text-sm font-bold text-burgundy">
+            <button type="button" onClick={() => setRefreshVersion((v) => v + 1)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-porcelain px-3 py-2 text-sm font-bold text-burgundy">
               {bookingsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               Uppdatera
             </button>
@@ -358,7 +344,13 @@ export default function AdminPage() {
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
             <label className="relative block">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/70" aria-hidden="true" />
-              <input aria-label="Sök bokningar" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök kund, adress eller bokningsnummer" />
+              <input aria-label="Sök bokningar" value={search} maxLength={500} onChange={(event) => {
+                if (!query && event.target.value.trim()) {
+                  setFilter("all");
+                  setWorkflowFilter("all");
+                }
+                setSearch(event.target.value);
+              }} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök kund, adress eller bokningsnummer" />
             </label>
             <select aria-label="Filtrera bokningsstatus" value={filter} onChange={(event) => setFilter(event.target.value)} className="min-h-11 rounded-xl border border-burgundy/20 bg-cream px-3 text-sm font-semibold">
               {quickStats.map(({ status, count }) => <option key={status} value={status}>{status === "all" ? "Alla statusar" : statusLabel(status)} ({count})</option>)}

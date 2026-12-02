@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchAdminRecords } from "../../lib/fetchAdminRecords";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient, User } from "@supabase/supabase-js";
@@ -61,10 +63,6 @@ function requestReference(request: PublicRequest) {
   return { label: "Förfrågnings-ID", value: request.id ? request.id.slice(0, 8).toUpperCase() : "—" };
 }
 
-function searchableText(request: PublicRequest) {
-  return [request.booking_number, request.external_id, request.converted_booking_id, request.service, request.area, request.address, request.customer_name, request.customer_email, request.customer_phone, request.preferred_date, request.frequency, request.time_window, request.notes, request.admin_notes, statusLabel(request.status)].filter(Boolean).join(" ").toLowerCase();
-}
-
 function formatDate(value: string | null) {
   if (!value) return "-";
   return value.slice(0, 10);
@@ -90,13 +88,11 @@ export default function AdminPublicRequestsPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const filteredRequests = useMemo(() => {
-    const query = search.trim().toLowerCase();
     return requests.filter((request) => {
       const statusOk = filter === "all" || (request.status || "new") === filter;
-      const searchOk = !query || searchableText(request).includes(query);
-      return statusOk && searchOk;
+      return statusOk;
     });
-  }, [requests, filter, search]);
+  }, [requests, filter]);
 
   const counts = useMemo(() => statuses.map((status) => ({ status, count: status === "all" ? requests.length : requests.filter((request) => (request.status || "new") === status).length })), [requests]);
 
@@ -107,21 +103,6 @@ export default function AdminPublicRequestsPage() {
     return data.session?.access_token ?? null;
   }
 
-  async function loadRequests() {
-    setRequestsLoading(true);
-    setMessage("");
-    try {
-      const token = await getToken();
-      if (!token) throw new Error("Du behöver logga in igen.");
-      const response = await fetch("/api/admin/public-requests", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.message || "Kunde inte hämta publika förfrågningar.");
-      setRequests(result.requests || []);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Något gick fel.");
-    }
-    setRequestsLoading(false);
-  }
 
   async function updateRequest(requestId: string, status: string) {
     setUpdatingId(requestId);
@@ -206,9 +187,30 @@ export default function AdminPublicRequestsPage() {
     return () => { cancelled = true; };
   }, []);
 
+  const query = search.trim();
+  const [refreshVersion, setRefreshVersion] = useState(0);
   useEffect(() => {
-    if (user && isAdmin) void loadRequests();
-  }, [user, isAdmin]);
+    if (!user || !isAdmin) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setRequestsLoading(true);
+    setMessage("");
+    setRequests([]);
+    const timer = window.setTimeout(async () => {
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Du behöver logga in igen.");
+        const result = await fetchAdminRecords<PublicRequest>("requests", token, query, signal);
+        if (signal.aborted) return;
+        setRequests(result.records);
+      } catch (error) {
+        if (!signal.aborted) setMessage(error instanceof Error ? error.message : "Sökningen misslyckades.");
+      } finally {
+        if (!signal.aborted) setRequestsLoading(false);
+      }
+    }, query ? 250 : 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [user, isAdmin, query, refreshVersion]);
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-cream text-burgundy"><Loader2 className="h-8 w-8 animate-spin" /></main>;
 
@@ -229,7 +231,7 @@ export default function AdminPublicRequestsPage() {
             <p className="mt-2 text-sm leading-6 text-porcelain/85">Förfrågningar utan konto blir bokningar när du bekräftar dem.</p>
           </div>
           <div className={styles.workspaceActions}>
-            <button type="button" onClick={loadRequests} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-porcelain px-3 py-2 text-sm font-bold text-burgundy">
+            <button type="button" onClick={() => setRefreshVersion((v) => v + 1)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-porcelain px-3 py-2 text-sm font-bold text-burgundy">
               {requestsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               Uppdatera
             </button>
@@ -239,7 +241,12 @@ export default function AdminPublicRequestsPage() {
         <div className={`mt-3 ${styles.filterPanel}`}>
           <label className="relative block">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-burgundy/70" aria-hidden="true" />
-            <input aria-label="Sök publika förfrågningar" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök namn, email, telefon, adress, stad, tjänst, bokningsnummer..." />
+            <input aria-label="Sök publika förfrågningar" value={search} maxLength={500} onChange={(event) => {
+                if (!query && event.target.value.trim()) {
+                  setFilter("all");
+                }
+                setSearch(event.target.value);
+              }} className="min-h-11 w-full rounded-xl border border-burgundy/20 bg-cream py-2 pl-9 pr-3 text-sm font-semibold text-ink" placeholder="Sök namn, email, telefon, adress, bokningsnummer eller förfrågnings-ID" />
           </label>
           <div className={styles.filterGroup} role="group" aria-labelledby="request-status-label">
             <span id="request-status-label" className={styles.filterLabel}>Status</span>
