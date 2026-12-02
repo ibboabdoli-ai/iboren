@@ -42,7 +42,7 @@ function serviceClient() {
 type Db = ReturnType<typeof serviceClient>;
 type Actor = { db: Db; key: Buffer; userId: string; employeeId: string; admin: boolean };
 type ProfileRow = {
-  employee_id: string; owner_user_id: string; sealed_profile: string; identity_key: string;
+  employee_id: string; owner_user_id: string; remote_id_requested: boolean; sealed_profile: string; identity_key: string;
   status: EmployeeStatus; updated_at: string; identity_verified_at: string | null; identity_method: IdentityMethod | null;
 };
 type DocumentRow = {
@@ -114,7 +114,7 @@ async function getProfile(actor: Actor, required = true) {
 }
 
 async function uploadIsEnabled(db: Db) {
-  if (process.env.EMPLOYEE_ONBOARDING_ID_UPLOAD_ENABLED !== "true" || !process.env.EMPLOYEE_ONBOARDING_RETENTION_SECRET) return false;
+  if (process.env.EMPLOYEE_ONBOARDING_ID_UPLOAD_ENABLED !== "true" || !(process.env.CRON_SECRET || process.env.EMPLOYEE_ONBOARDING_RETENTION_SECRET)) return false;
   const row = queryData(await db.from("employee_onboarding_retention")
     .select("completed_at").eq("singleton", true).maybeSingle<{ completed_at: string }>());
   return Boolean(row && Date.now() - Date.parse(row.completed_at) < 36 * 60 * 60 * 1000);
@@ -134,7 +134,7 @@ async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
   const profile = await getProfile(actor, false);
   if (!profile) {
     return { employeeId: actor.employeeId, profile: null, status: null, updatedAt: null,
-      verifiedAt: null, identityMethod: null, documents: [], contracts: [], latestContract: null, uploadEnabled: false };
+      verifiedAt: null, identityMethod: null, documents: [], contracts: [], latestContract: null, uploadEnabled: false, remoteIdRequested: false };
   }
   const [documentResult, contractResult, acceptanceResult, uploadEnabled] = await Promise.all([
     actor.db.from("employee_onboarding_documents").select("id,employee_id,side,mime_type,size_bytes,expires_at")
@@ -142,7 +142,7 @@ async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
     actor.db.from("employee_onboarding_contracts").select("*").eq("employee_id", actor.employeeId).order("version", { ascending: false }).returns<ContractRow[]>(),
     actor.db.from("employee_onboarding_acceptances").select("contract_id,accepted_at").eq("employee_id", actor.employeeId)
       .returns<Pick<AcceptanceRow, "contract_id" | "accepted_at">[]>(),
-    !actor.admin && profile.status !== "inactive" && !profile.identity_verified_at && uploadIsEnabled(actor.db),
+    profile.remote_id_requested && !actor.admin && profile.status !== "inactive" && !profile.identity_verified_at && uploadIsEnabled(actor.db),
   ]);
   const versions = queryData(contractResult) ?? [];
   const signed = new Map((queryData(acceptanceResult) ?? []).map((row) => [row.contract_id, row.accepted_at]));
@@ -163,7 +163,7 @@ async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
       canSign: !actor.admin && !contracts[0].signedAt && profile.status !== "inactive" &&
         latest.identity_key === profile.identity_key && process.env.EMPLOYEE_CONTRACT_SIGNING_ENABLED === "true",
     } : null,
-    uploadEnabled,
+    remoteIdRequested: profile.remote_id_requested, uploadEnabled,
   };
 }
 
@@ -374,6 +374,11 @@ export async function adminPost(request: Request) {
   const body = await jsonBody(request);
   const actor = await employeeTarget(admin, body.employeeId);
   switch (body.action) {
+    case "setRemoteId": {
+      if (typeof body.requested !== "boolean") throw new OnboardingError(400, "Ogiltigt val.");
+      mutationData(await actor.db.rpc("employee_onboarding_remote_id", { p_employee: actor.employeeId, p_requested: body.requested }));
+      return { saved: true };
+    }
     case "setStatus": {
       await getProfile(actor);
       if (!employeeStatuses.includes(body.status as EmployeeStatus)) throw new OnboardingError(400, "Ogiltig personalstatus.");
@@ -392,7 +397,7 @@ export async function adminPost(request: Request) {
 }
 
 export async function runRetention(request: Request) {
-  const secret = process.env.EMPLOYEE_ONBOARDING_RETENTION_SECRET;
+  const secret = request.method === "GET" ? process.env.CRON_SECRET : process.env.EMPLOYEE_ONBOARDING_RETENTION_SECRET;
   const token = request.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!secret || secret.length < 32 || !token) throw new OnboardingError(401, "Åtkomst nekad.");
   const expected = Buffer.from(secret);

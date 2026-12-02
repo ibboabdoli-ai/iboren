@@ -105,7 +105,7 @@ export default function IdentityDocuments({
     <section className={panelClass} aria-labelledby="identity-document-heading">
       <h2 id="identity-document-heading" className="text-xl font-bold text-burgundy">ID-handlingar</h2>
       <p className="mt-2 text-sm text-ink/80">
-        {employeeId ? "Uppladdade handlingar är tillgängliga i upp till sju dagar." : "Frivilligt. JPG, PNG eller PDF, högst 5 MB per fil. Dokument försvinner efter verifiering eller när lagringstiden löper ut."}
+        {employeeId ? "Uppladdade handlingar är tillgängliga i upp till sju dagar." : "Vid identitetskontroll på distans kan du frivilligt ladda upp en bild av ditt ID-kort. Du kan fortsätta med avtalet utan att ladda upp en fil. JPG, PNG eller PDF, högst 5 MB. Filen tas bort efter kontrollen. En ogranskad fil blir otillgänglig efter sju dagar och raderas vid gallring."}
       </p>
       {!uploadEnabled && !employeeId && <p className="mt-2 text-sm text-ink/75">ID-uppladdning är inte tillgänglig just nu. Du kan fortsätta utan dokument.</p>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">

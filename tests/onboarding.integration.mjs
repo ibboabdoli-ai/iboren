@@ -88,6 +88,8 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     assert.equal((await call(employee, owner)).uploadEnabled, false);
     await self("beginDocument", { side: "front", mimeType: "image/png", sizeBytes: png.length }, 503);
     await call(retention, retentionSecret, {});
+    assert.equal((await call(employee, owner)).uploadEnabled, false);
+    await asAdmin("setRemoteId", { requested: true });
     assert.equal((await call(employee, owner)).uploadEnabled, true);
 
     await self("beginDocument", { side: "front", mimeType: "image/png", sizeBytes: 5242881 }, 400);
