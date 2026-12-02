@@ -26,6 +26,7 @@ function translate(value: string, language: Language) {
     Engång: "One-time",
     "Varje vecka": "Every week",
     "Varannan vecka": "Every other week",
+    "Var fjärde vecka": "Every four weeks",
     "Varje månad": "Every month",
     Ja: "Yes",
     Nej: "No",

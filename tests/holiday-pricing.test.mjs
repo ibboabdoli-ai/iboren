@@ -18,6 +18,7 @@ const { bookingDateSurcharge } = await import("../app/lib/bookingDate.ts");
 const { bookingDetailsForSubmission, buildBookingSummary, buildSubmittedBookingNotes, createBookingFormDraft } = await import("../app/lib/bookingFormModel.ts");
 const { estimatePrice, formatSek } = await import("../app/lib/pricingCalculator.ts");
 const { POST: submitPublicRequest } = await import("../app/api/public-booking-request/route.ts");
+const { getRecurringPlan } = await import("../app/lib/recurringPlan.ts");
 hook.deregister();
 
 test("price tiers distinguish weekdays, weekends and Swedish named public holidays", () => {
@@ -81,8 +82,8 @@ test("move-out cleaning updates the quote before and after RUT, including minimu
   assert.equal(formatSek(manualEstimate.afterRut), formatSek(1794));
 });
 
-test("all services apply the percentage after selecting the regular labour price", () => {
-  for (const service of ["Hemstädning", "Flyttstädning", "Storstädning", "Kontorsstädning", "Fönsterputs"]) {
+test("single-visit quotes apply the percentage after selecting the regular labour price", () => {
+  for (const service of ["Hemstädning", "Flyttstädning", "Storstädning", "Fönsterputs"]) {
     const { pricingInput } = buildBookingSummary(moveOut({ service }), "sv");
     const regular = estimatePrice({ ...pricingInput, nonRutAmount: 100 });
     const saturday = estimatePrice({ ...pricingInput, date: "2026-12-19", nonRutAmount: 100 });
@@ -123,4 +124,74 @@ test("a later visit uses its own date and old requests retain their saved notes"
   assert.ok(next.includes(draft.notes));
   assert.doesNotMatch(next, /Tillägg för valt datum/);
   assert.equal(buildSubmittedBookingNotes(draft, undefined, "sv"), draft.notes);
+});
+
+
+test("hidden balcony glass cannot affect a quote or its server snapshot", () => {
+  const draft = moveOut({ service: "Hemstädning", balconyGlass: "Stor" });
+  const clean = buildBookingSummary({ ...draft, balconyGlass: "Nej" }, "sv");
+  assert.equal(clean.estimate.afterRut, 840);
+  assert.deepEqual(buildBookingSummary(draft, "sv").estimate, clean.estimate);
+  assert.deepEqual(estimatePrice({ ...clean.pricingInput, balconyGlass: "Stor" }), clean.estimate);
+  assert.equal(bookingDetailsForSubmission(draft).balconyGlass, "");
+  const submitted = buildSubmittedBookingNotes(draft, { ...bookingDetailsForSubmission(draft), balconyGlass: "Stor" }, "sv");
+  assert.equal(submitted, clean.text);
+  for (const options of [{ service: "Fönsterputs" }, { extras: ["Balkong"] }, { extras: ["Fönsterputs"] }]) {
+    const active = { ...draft, ...options };
+    assert.match(buildBookingSummary(active, "sv").text, /Inglasad balkong: Stor/);
+    assert.equal(bookingDetailsForSubmission(active).balconyGlass, "Stor");
+  }
+});
+
+test("increasing move-out area never reduces the quote", () => {
+  for (const options of [{}, { extras: ["Balkong"], furnished: "Möblerad", date: "2026-12-26" }]) {
+    let previous = 0;
+    for (let sqm = 10; sqm <= 500; sqm++) {
+      const current = buildBookingSummary(moveOut({ ...options, size: String(sqm) }), "sv").estimate.beforeRut;
+      assert.ok(current >= previous, String(sqm));
+      previous = current;
+    }
+  }
+  for (const [sqm, price] of [[65, 3120], [80, 3840], [81, 3840], [120, 5400], [121, 5400]]) {
+    assert.equal(buildBookingSummary(moveOut({ size: String(sqm) }), "sv").estimate.beforeRut, price);
+  }
+});
+
+test("four-week quotes keep their recurring rate and use a 28-day schedule in both languages", () => {
+  for (const [language, frequency] of [["sv", "Var fjärde vecka"], ["en", "Every four weeks"]]) {
+    const { estimate } = buildBookingSummary(moveOut({ service: "Hemstädning", frequency }), language);
+    assert.equal(Math.round(estimate.afterRut), 638);
+    assert.equal(getRecurringPlan(frequency).stepDays, 28);
+  }
+  assert.equal(getRecurringPlan("Varje månad").stepMonths, 1);
+  assert.equal(getRecurringPlan("Every month").stepMonths, 1);
+  assert.equal(getRecurringPlan("One-time"), null);
+});
+
+test("standalone window workload uses count, sides and balcony glass", () => {
+  function windowEstimate(count, options = {}) {
+    return buildBookingSummary(moveOut({ service: "Fönsterputs", windows: String(count), ...options }), "sv").estimate;
+  }
+  assert.equal(windowEstimate(8).hours, 2);
+  assert.equal(windowEstimate(40).hours, 4);
+  assert.equal(windowEstimate(80).hours, 8);
+  assert.equal(windowEstimate(40, { windowSide: "Endast insida" }).hours, 2.5);
+  assert.equal(windowEstimate(40, { balconyGlass: "Stor" }).hours, 5);
+  assert.equal(windowEstimate(40).afterRut, 1700);
+});
+
+test("monthly office estimates apply the date premium to one visit only", () => {
+  const draft = moveOut({ service: "Kontorsstädning", size: "60", officeVisits: "2", officeToilets: "0", kitchen: "Ja" });
+  const { pricingInput } = buildBookingSummary(draft, "sv");
+  for (const [date, percent] of [["2026-12-22", 0], ["2026-12-19", 20], ["2026-12-20", 30], ["2026-12-26", 50]]) {
+    const price = estimatePrice({ ...pricingInput, date, nonRutAmount: 100, useRut: true });
+    assert.ok(Math.abs(price.beforeRut - (6754.8 + 780 * percent / 100 + 100)) < 0.000001);
+    assert.equal(price.rutDeduction, 0);
+    assert.equal(price.hours, 1.5);
+  }
+  const holiday = buildBookingSummary({ ...draft, date: "2026-12-26" }, "sv");
+  assert.equal(Math.round(holiday.estimate.beforeRut), 7145);
+  assert.match(holiday.text, /Tillägg för ett besök på valt datum: \+50 %/);
+  const evening = estimatePrice({ ...pricingInput, weekend: "Ja", date: "2026-12-26" });
+  assert.ok(Math.abs(evening.beforeRut - (1.5 * 560 * (8.66 - 1) + 1.5 * 520 * 1.5)) < 0.000001);
 });

@@ -165,11 +165,12 @@ function mappedSelectValue(value: string) {
     "one-time": "Engång",
     "every week": "Varje vecka",
     "every other week": "Varannan vecka",
-    "every fourth week": "Varje månad",
+    "every four weeks": "Var fjärde vecka",
+    "every fourth week": "Var fjärde vecka",
     "engång": "Engång",
     "varje vecka": "Varje vecka",
     "varannan vecka": "Varannan vecka",
-    "var fjärde vecka": "Varje månad"
+    "var fjärde vecka": "Var fjärde vecka"
   };
   return map[key] || value;
 }

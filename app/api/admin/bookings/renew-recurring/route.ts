@@ -1,9 +1,8 @@
+import { getRecurringPlan, type Plan } from "../../../../lib/recurringPlan";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
-
-const recurringFrequencies = ["varje vecka", "every week", "weekly", "varannan vecka", "every other week", "biweekly", "bi-weekly", "varje månad", "every month", "monthly"];
 
 type RenewPayload = { bookingIds?: unknown };
 type BookingRow = {
@@ -22,8 +21,6 @@ type BookingRow = {
   notes: string | null;
   status: string | null;
 };
-
-type Plan = { count: number; stepDays?: number; stepMonths?: number; label: string };
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -59,13 +56,6 @@ function addMonths(date: Date, months: number) {
   return next;
 }
 
-function getPlan(frequency: string | null): Plan | null {
-  const value = cleanText(frequency).toLowerCase();
-  if (["varje vecka", "every week", "weekly"].includes(value)) return { count: 8, stepDays: 7, label: "weekly" };
-  if (["varannan vecka", "every other week", "biweekly", "bi-weekly"].includes(value)) return { count: 6, stepDays: 14, label: "every_other_week" };
-  if (["varje månad", "every month", "monthly"].includes(value)) return { count: 6, stepMonths: 1, label: "monthly" };
-  return null;
-}
 
 function buildNextDates(lastDate: string, plan: Plan) {
   const base = parseDate(lastDate);
@@ -88,7 +78,7 @@ function visitNumber(booking: BookingRow) {
 }
 
 function isRecurring(frequency: string | null) {
-  return recurringFrequencies.includes(cleanText(frequency).toLowerCase());
+  return Boolean(getRecurringPlan(frequency));
 }
 
 async function verifyAdmin(request: Request) {
@@ -131,7 +121,7 @@ export async function POST(request: Request) {
 
   const sorted = [...bookings].sort((a, b) => String(a.preferred_date || "").localeCompare(String(b.preferred_date || "")));
   const template = sorted[sorted.length - 1];
-  const plan = getPlan(template.frequency);
+  const plan = getRecurringPlan(template.frequency);
   if (!plan || !template.preferred_date) return NextResponse.json({ ok: false, message: "Unsupported recurring frequency." }, { status: 400 });
 
   const nextDates = buildNextDates(template.preferred_date, plan);

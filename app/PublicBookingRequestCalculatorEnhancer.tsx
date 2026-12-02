@@ -52,7 +52,7 @@ function normalizeFrequency(value: string) {
   if (value === "One-time") return "Engång";
   if (value === "Every week") return "Varje vecka";
   if (value === "Every other week") return "Varannan vecka";
-  if (value === "Every month" || value === "Varje månad") return "Var fjärde vecka";
+  if (value === "Every four weeks" || value === "Every month" || value === "Varje månad") return "Var fjärde vecka";
   return value;
 }
 

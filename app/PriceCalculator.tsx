@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { ArrowRight, Calculator, CheckCircle2, ChevronDown } from "lucide-react";
 import {
+  allowsBalconyGlass,
   estimatePrice,
   formatSek,
   type PricingAccess as Access,
@@ -173,7 +174,7 @@ function buildRequestHref(values: {
   params.set("weekend", values.weekend);
   if (values.date) params.set("date", values.date);
   params.set("windowSide", values.windowSide);
-  params.set("balconyGlass", values.balconyGlass);
+  if (allowsBalconyGlass(values.service, values.selectedAddOns)) params.set("balconyGlass", values.balconyGlass);
   params.set("rut", values.rutRequested ? "Ja" : "Nej");
   if (values.selectedAddOns.length) params.set("extras", values.selectedAddOns.join("|"));
   return `${values.locale === "en" ? "/en/boka-utan-konto" : "/boka-utan-konto"}?${params.toString()}`;
@@ -208,6 +209,7 @@ const ui = {
     kitchen: "Kök/pentry",
     weekend: "Helg/kväll",
     date: "Önskat datum (valfritt)",
+    singleVisitSurcharge: "Tillägg för ett besök på valt datum",
     dateSurcharge: "Tillägg för valt datum",
     optionalDetails: "Tillval och fler prisuppgifter",
     addOns: "Tillval",
@@ -262,6 +264,7 @@ const ui = {
     kitchen: "Kitchen/pantry",
     weekend: "Weekend/evening",
     date: "Preferred date (optional)",
+    singleVisitSurcharge: "Surcharge for one visit on the selected date",
     dateSurcharge: "Surcharge for selected date",
     addOns: "Add-ons",
     showRut: "Show price with RUT deduction",
@@ -315,7 +318,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   const [weekend, setWeekend] = useState<YesNo>("Nej");
   const [date, setDate] = useState("");
   const [windowSide, setWindowSide] = useState<WindowSide>("Båda sidor");
-  const [balconyGlass, setBalconyGlass] = useState<BalconyGlass>("Nej");
+  const [selectedGlass, setBalconyGlass] = useState<BalconyGlass>("Nej");
   const [kitchen, setKitchen] = useState<YesNo>("Ja");
   const [rutRequested, setRutRequested] = useState(serviceAllowsRut(initialService));
   const [selectedAddOns, setSelectedAddOns] = useState<AddOn[]>([]);
@@ -329,6 +332,8 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
     return service === "Fönsterputs" ? selectedAddOns.filter((item) => item !== "Fönsterputs") : selectedAddOns;
   }, [service, selectedAddOns]);
   const showWindowFields = service === "Fönsterputs" || applicableAddOns.includes("Fönsterputs");
+  const showBalconyGlass = allowsBalconyGlass(service, applicableAddOns);
+  const balconyGlass = showBalconyGlass ? selectedGlass : "Nej";
   const showAddOns = !showOfficeFields;
   const visibleAddOns = service === "Fönsterputs" ? addOnOptions.filter((item) => item.value !== "Fönsterputs") : addOnOptions;
   const sizeValid = isInRange(sqm, 10, 500);
@@ -359,7 +364,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   const title = locale === "en" ? englishTitle(result.title) : result.title;
   const note = locale === "en" ? englishNote(result.note) : result.note;
   const factors = locale === "en" ? result.factors.map(englishFactor) : [...result.factors];
-  if (result.dateSurchargePercent > 0) factors.push(`${t.dateSurcharge} +${result.dateSurchargePercent} %`);
+  if (result.dateSurchargePercent > 0) factors.push(`${result.monthly ? t.singleVisitSurcharge : t.dateSurcharge} +${result.dateSurchargePercent} %`);
   const customerTypeLabel = optionLabel(customerTypeOptions.find((item) => item.value === customerType) || customerTypeOptions[0], locale);
   const hoursValue = result.hours ? locale === "en" ? result.hours.toFixed(1) : result.hours.toFixed(1).replace(".", ",") : "";
   const requestHref = buildRequestHref({ locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
@@ -376,7 +381,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
         <OptionButtons label={t.customerType} options={customerTypeOptions} value={customerType} locale={locale} onChange={(value) => setSelectedCustomerType(value as CustomerType)} />
         <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.size} value={sqm} onChange={setSqm} />{!showOfficeFields && <NumberField label={t.rooms} value={rooms} onChange={setRooms} />}{!showOfficeFields && <NumberField label={t.bathrooms} value={bathrooms} onChange={setBathrooms} />}</div>
         <div className="grid gap-4 sm:grid-cols-2">{!showOfficeFields && <OptionSelect label={t.frequency} value={frequency} options={frequencyOptions} locale={locale} onChange={(value) => setFrequency(value as Frequency)} />}<label className="block"><span className="mb-2 block text-sm font-bold">{t.postalCode}</span><input value={postalCode} onChange={(event) => setPostalCode(event.target.value.slice(0, 12))} className="w-full rounded-2xl border border-porcelain/15 bg-night px-4 py-4 text-porcelain outline-none transition focus:border-gold" placeholder="151 46" /></label></div>
-        {showWindowFields && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.windows} value={windows} onChange={setWindows} /><OptionSelect label={t.windowSide} value={windowSide} options={windowSideOptions} locale={locale} onChange={(value) => setWindowSide(value as WindowSide)} /><OptionSelect label={t.balconyGlass} value={balconyGlass} options={balconyGlassOptions} locale={locale} onChange={(value) => setBalconyGlass(value as BalconyGlass)} /></div>}
+        {showBalconyGlass && <div className="grid gap-4 sm:grid-cols-3">{showWindowFields && <><NumberField label={t.windows} value={windows} onChange={setWindows} /><OptionSelect label={t.windowSide} value={windowSide} options={windowSideOptions} locale={locale} onChange={(value) => setWindowSide(value as WindowSide)} /></>}<OptionSelect label={t.balconyGlass} value={balconyGlass} options={balconyGlassOptions} locale={locale} onChange={(value) => setBalconyGlass(value as BalconyGlass)} /></div>}
         {showOfficeFields && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.officeVisits} value={officeVisits} onChange={setOfficeVisits} /><NumberField label={t.officeToilets} value={officeToilets} onChange={setOfficeToilets} /><OptionSelect label={t.kitchen} value={kitchen} options={yesNoOptions} locale={locale} onChange={(value) => setKitchen(value as YesNo)} /></div>}
         <label className="block">
           <span className="mb-2 block text-sm font-bold">{t.date}</span>
