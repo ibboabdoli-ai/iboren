@@ -24,7 +24,7 @@ function confirmMessage(employee: Suggestion["employee"] | null | undefined, ema
 function closeMessage(result: CloseResponse | null) { const count = result?.count || 0; const sent = (result?.emails || []).filter((email) => email.sent).length; if (!count) return result?.message || "No remaining offers to close."; return `Closed ${count} remaining offers. Emails sent: ${sent}.`; }
 function offerOrder(status: string | null) { if (status === "confirmed") return 0; if (status === "completed") return 1; if (status === "accepted") return 2; if (status === "assigned") return 3; if (status === "declined") return 5; if (status === "not_selected") return 6; return 4; }
 
-export default function AvailableCleanersBox({ bookingId, getToken, onStaffChange }: { bookingId: string; getToken: () => Promise<string | null>; onStaffChange?: (bookingId: string, status: { required: number; confirmed: number; accepted: number; offered: number }) => void }) {
+export default function AvailableCleanersBox({ bookingId, getToken, onStaffChange }: { bookingId: string; getToken: () => Promise<string | null>; onStaffChange?: (bookingId: string, status: { required: number; confirmed: number; accepted: number; offered: number; names: string[] }) => void }) {
   const [loading, setLoading] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export default function AvailableCleanersBox({ bookingId, getToken, onStaffChang
   async function confirmOffer(offer: Offer) { setConfirmingId(offer.assignment.id); setMessage(""); try { const headers = await authHeaders(true); const response = await fetch(`/api/admin/bookings/${bookingId}/offers`, { method: "PATCH", headers, body: JSON.stringify({ assignment_id: offer.assignment.id, status: "confirmed" }) }); const result = await response.json().catch(() => null) as OffersResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not confirm cleaner."); setOffers(result.offers || []); setMessage(confirmMessage(result.employee || offer.employee, result.cleanerEmail)); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not confirm cleaner."); } setConfirmingId(null); }
   async function cancelAssignment(offer: Offer) {
     const name = offer.employee?.name || "this cleaner";
-    if (!window.confirm(`Cancel the assignment for ${name}? The customer booking keeps its current status.`)) return;
+    if (!window.confirm(`Ta bort tilldelningen för ${name}? Kundens bokning behåller sin status.`)) return;
 
     setCancellingId(offer.assignment.id);
     setMessage("");
@@ -82,7 +82,8 @@ export default function AvailableCleanersBox({ bookingId, getToken, onStaffChang
 
   useEffect(() => { void loadSuggestions(); }, [bookingId]);
 
-  const confirmedOffers = offers.filter((offer) => ["confirmed", "completed"].includes(offer.assignment.status));
+  const confirmedOffers = useMemo(() => offers.filter((offer) => ["confirmed", "completed"].includes(offer.assignment.status)), [offers]);
+  const names = useMemo(() => confirmedOffers.flatMap((offer) => offer.employee?.name ? [offer.employee.name] : []), [confirmedOffers]);
   const confirmedCount = confirmedOffers.length;
   const completedCount = offers.filter((offer) => offer.assignment.status === "completed").length;
   const availableCount = offers.filter((offer) => offer.assignment.status === "accepted").length;
@@ -103,8 +104,8 @@ export default function AvailableCleanersBox({ bookingId, getToken, onStaffChang
   }), [suggestions, offers]);
 
   useEffect(() => {
-    if (loaded) onStaffChange?.(bookingId, { required: savedCleanersNeeded, confirmed: confirmedCount, accepted: availableCount, offered: offeredCount });
-  }, [bookingId, loaded, savedCleanersNeeded, confirmedCount, availableCount, offeredCount, onStaffChange]);
+    if (loaded) onStaffChange?.(bookingId, { required: savedCleanersNeeded, confirmed: confirmedCount, accepted: availableCount, offered: offeredCount, names });
+  }, [bookingId, loaded, savedCleanersNeeded, confirmedCount, availableCount, offeredCount, names, onStaffChange]);
 
   return <div className="mt-4 rounded-[2rem] bg-porcelain p-4 text-sm shadow-sm ring-1 ring-burgundy/10 md:p-5">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -136,7 +137,7 @@ export default function AvailableCleanersBox({ bookingId, getToken, onStaffChang
     {confirmedOffers.length > 0 && (
       <div className="mt-3 rounded-2xl bg-ink p-4 text-porcelain">
         <p className="mb-3 inline-flex items-center gap-2 text-xs font-black uppercase tracking-[.14em] text-gold">
-          <UserCheck className="h-4 w-4" /> Selected cleaner
+          <UserCheck className="h-4 w-4" /> Tilldelad personal
         </p>
         <div className="grid gap-2 md:grid-cols-2">
           {confirmedOffers.map((offer) => offer.employee && (
@@ -145,12 +146,12 @@ export default function AvailableCleanersBox({ bookingId, getToken, onStaffChang
                 <button
                   type="button"
                   disabled={offerControlsBusy}
-                  aria-label={`Cancel assignment for ${offer.employee.name}`}
+                  aria-label={`Ta bort tilldelning för ${offer.employee.name}`}
                   onClick={() => cancelAssignment(offer)}
                   className="inline-flex items-center gap-2 rounded-full bg-red-100 px-3 py-2 text-xs font-bold text-red-800 disabled:opacity-50"
                 >
                   {cancellingId === offer.assignment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
-                  {cancellingId === offer.assignment.id ? "Cancelling…" : "Cancel assignment"}
+                  {cancellingId === offer.assignment.id ? "Cancelling…" : "Ta bort tilldelning"}
                 </button>
               )}
             </CleanerMiniCard>
