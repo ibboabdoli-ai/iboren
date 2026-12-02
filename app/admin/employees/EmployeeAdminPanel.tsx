@@ -4,16 +4,22 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import ContractHistory from "../../components/onboarding/ContractHistory";
 import IdentityDocuments from "../../components/onboarding/IdentityDocuments";
 import OnboardingGate, { actionClass, controlClass, panelClass, secondaryClass, shortDate, userMessage, type OnboardingApi } from "../../components/onboarding/OnboardingGate";
-import { contractFields, employeeStatuses, type ContractTerms, type EmployeeOnboarding, type EmployeeStatus, type IdentityMethod } from "../../lib/onboarding/model";
+import { contractFields, employeeStatuses, type ContractTerms, type EmployeeOnboarding, type EmployeeProfile, type EmployeeStatus, type EmployerDefaults, type IdentityMethod } from "../../lib/onboarding/model";
 
 const stateLabel: Record<EmployeeStatus, string> = { onboarding: "Under introduktion", active: "Aktiv", inactive: "Inaktiv" };
 type Employee = { id: string; name: string; status: EmployeeStatus | null; verified: boolean };
 
 const initialTerms = Object.fromEntries(contractFields.map(([key]) => [key, ""])) as ContractTerms;
 
-function ContractEditor({ busy, onSave }: { busy: boolean; onSave: (terms: ContractTerms) => Promise<void> }) {
-  const [terms, setTerms] = useState(initialTerms);
+function ContractEditor({ busy, defaults, employee, onSave }: {
+  busy: boolean; defaults?: EmployerDefaults; employee: EmployeeProfile; onSave: (terms: ContractTerms) => Promise<void>;
+}) {
+  const [terms, setTerms] = useState<ContractTerms>(() => ({ ...initialTerms, ...defaults }));
   const [reviewed, setReviewed] = useState(false);
+  function changeTerm(field: keyof ContractTerms, value: string) {
+    setTerms(previous => ({ ...previous, [field]: value }));
+    setReviewed(false);
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (reviewed) void onSave(terms);
@@ -21,6 +27,8 @@ function ContractEditor({ busy, onSave }: { busy: boolean; onSave: (terms: Contr
   return (
     <details className="mt-4 rounded-xl border border-burgundy/15 p-3">
       <summary className="min-h-11 cursor-pointer py-2 font-bold text-burgundy">Skapa ny avtalsversion</summary>
+      <p className="my-2 text-sm"><b>Arbetstagare:</b> {employee.legalName}, {employee.address}, {employee.postalCode} {employee.city}</p>
+      {defaults && <p className="mb-2 text-sm">Arbetsgivaruppgifter och arbetsområde är förifyllda. Ange de datum och lönevillkor som gäller för medarbetaren.</p>}
       <p className="mb-3 text-sm text-ink/80">Kontrollera SÄVA, lönevillkor och tillämpligt kollektivavtal före signering. En ny version ersätter föregående osignerade version.</p>
       <form autoComplete="off" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         {contractFields.map(([field, label]) => {
@@ -29,10 +37,11 @@ function ContractEditor({ busy, onSave }: { busy: boolean; onSave: (terms: Contr
             <label key={field} className={(long ? "sm:col-span-2 " : "") + "block min-w-0 text-sm font-bold"}>
               {label}
               {long ? <textarea required rows={3} maxLength={field === "workplaces" ? 500 : field === "paySchedule" ? 750 : field === "workingTime" ? 2000 : 3000}
-                className={"mt-1 " + controlClass} value={terms[field]} onChange={(event) => setTerms({ ...terms, [field]: event.target.value })} />
+                className={"mt-1 " + controlClass} value={terms[field]} onChange={(event) => changeTerm(field, event.target.value)} />
                 : <input required type={field.endsWith("Date") ? "date" : "text"}
                   inputMode={field === "hourlyGross" || field === "holidayPercent" ? "decimal" : field === "employerNumber" ? "numeric" : "text"}
-                  className={"mt-1 " + controlClass} value={terms[field]} onChange={(event) => setTerms({ ...terms, [field]: event.target.value })} />}
+                  min={field === "endDate" ? terms.startDate : undefined}
+                  className={"mt-1 " + controlClass} value={terms[field]} onChange={(event) => changeTerm(field, event.target.value)} />}
             </label>
           );
         })}
@@ -145,7 +154,7 @@ function EmployeeDetail({ employeeId, api, updateList }: { employeeId: string; a
           </details>
         )}
         <ContractHistory api={api} employeeId={employeeId} versions={data.contracts} />
-        {data.status !== "inactive" && <ContractEditor busy={busy} onSave={(terms) => update("issueContract", { terms, reviewed: true }, "Avtalsversionen har sparats.")} />}
+        {data.status !== "inactive" && <ContractEditor key={data.latestContract?.id ?? "first"} busy={busy} defaults={data.employerDefaults} employee={person} onSave={(terms) => update("issueContract", { terms, reviewed: true }, "Avtalsversionen har sparats.")} />}
       </section>
       {message && <div className="sticky bottom-2 flex items-center justify-between gap-2 rounded-xl border border-burgundy/20 bg-porcelain p-3 shadow-soft" role="status">
         <p className="text-sm font-semibold">{message}</p><button type="button" className={secondaryClass} onClick={() => setMessage("")}>Stäng</button>

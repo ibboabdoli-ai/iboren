@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { randomBytes, randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import {
-  buildContract, identifyDocument, maxIdentityBytes, normalizePersonalNumber, parseDocumentUpload, validateEmployeeProfile,
+  buildContract, identifyDocument, maxIdentityBytes, normalizePersonalNumber, parseDocumentUpload, readEmployerDefaults, validateEmployeeProfile,
 } from "../app/lib/onboarding/model.ts";
 import { contractDigest, identityKey, onboardingKey, seal, unseal } from "../app/lib/onboarding/crypto.ts";
 
@@ -43,6 +43,15 @@ test("upload validation checks byte limits and detects falsely labelled files", 
   assert.equal(identifyDocument(Buffer.from("%PDF-1.6\ntest\n%%EOF\n")), "application/pdf");
   assert.equal(identifyDocument(Buffer.from("<html>not an ID</html>")), null);
   assert.equal(identifyDocument(Buffer.from("%PDF-1.6\ntruncated")), null);
+});
+
+test("contract defaults allow only the confirmed company details and scope of work", () => {
+  const { employerName, employerNumber, employerAddress, workplaces } = terms;
+  assert.deepEqual(readEmployerDefaults(JSON.stringify({ ...terms, personalNumber: syntheticNumber })),
+    { employerName, employerNumber, employerAddress, workplaces });
+  for (const setting of [undefined, "invalid", "null", JSON.stringify({ ...terms, employerNumber: "123" })]) {
+    assert.equal(readEmployerDefaults(setting), undefined);
+  }
 });
 
 test("contracts contain approved inputs and exclude bank and ID fields", () => {

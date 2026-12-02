@@ -51,6 +51,7 @@ export type EmployeeOnboarding = {
   documents: EmployeeDocument[];
   contracts: ContractSummary[];
   latestContract: (ContractSummary & { text: string; canSign: boolean }) | null;
+  employerDefaults?: EmployerDefaults;
   remoteIdRequested: boolean;
   uploadEnabled: boolean;
 };
@@ -70,6 +71,7 @@ export const contractFields = [
 ] as const;
 
 export type ContractTerms = Record<typeof contractFields[number][0], string>;
+export type EmployerDefaults = Pick<ContractTerms, "employerName" | "employerNumber" | "employerAddress" | "workplaces">;
 export type ContractDocument = { employeeName: string; text: string };
 
 export function record(value: unknown): Record<string, unknown> {
@@ -127,6 +129,18 @@ function digits(value: unknown, min: number, max: number) {
   if (typeof value !== "string" || !/^[\d\s-]+$/.test(value)) return null;
   const number = value.replace(/[\s-]+/g, "");
   return number.length >= min && number.length <= max ? number : null;
+}
+
+export function readEmployerDefaults(setting: string | undefined): EmployerDefaults | undefined {
+  if (!setting) return;
+  let value: Record<string, unknown>;
+  try { value = record(JSON.parse(setting)); } catch { return; }
+  const employerName = text(value.employerName, 2, 150);
+  const number = digits(value.employerNumber, 10, 10);
+  const employerAddress = text(value.employerAddress, 5, 220);
+  const workplaces = text(value.workplaces, 4, 500, true);
+  if (!employerName || !number || !employerAddress || !workplaces) return;
+  return { employerName, employerNumber: number.slice(0, 6) + "-" + number.slice(6), employerAddress, workplaces };
 }
 
 export function validateEmployeeProfile(input: unknown) {

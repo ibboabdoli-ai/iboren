@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { contractDigest, identityKey, onboardingKey, seal, unseal } from "./crypto";
 import {
   buildContract, employeeStatuses, identifyDocument, identityBucket, isUuid, legalName,
-  maxIdentityBytes, parseDocumentUpload, record, validateEmployeeProfile,
+  maxIdentityBytes, parseDocumentUpload, readEmployerDefaults, record, validateEmployeeProfile,
   type ContractDocument, type EmployeeDocument, type EmployeeOnboarding, type EmployeeProfile,
   type EmployeeStatus, type IdentityMethod, type IdentityMime, type IdentitySide,
 } from "./model";
@@ -157,6 +157,7 @@ async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
     status: profile.status, updatedAt: profile.updated_at, verifiedAt: profile.identity_verified_at, identityMethod: profile.identity_method,
     documents: (queryData(documentResult) ?? []).map(documentSummary),
     contracts,
+    employerDefaults: actor.admin ? readEmployerDefaults(process.env.EMPLOYEE_CONTRACT_EMPLOYER) : undefined,
     latestContract: latest ? {
       ...contracts[0],
       text: readContract(actor, latest).text,
