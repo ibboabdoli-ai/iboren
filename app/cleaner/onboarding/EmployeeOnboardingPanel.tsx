@@ -113,7 +113,7 @@ function EmployeeWorkspace({ api }: { api: OnboardingApi }) {
         </form>
       </section>
 
-      {data.profile && <IdentityDocuments docs={data.documents} api={api} uploadEnabled={data.uploadEnabled} refresh={async () => { await refresh(); }} />}
+      {data.profile && (data.remoteIdRequested || data.documents.length > 0) && <IdentityDocuments docs={data.documents} api={api} uploadEnabled={data.uploadEnabled} refresh={async () => { await refresh(); }} />}
 
       <section className={panelClass} aria-labelledby="contract-title">
         <h2 className="text-xl font-bold text-burgundy" id="contract-title">Anställningsavtal</h2>

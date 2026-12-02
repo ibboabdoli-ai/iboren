@@ -59,6 +59,8 @@ test("private ID access through real Auth, Storage, RLS and the booking site's s
     } });
   }
   await action("/api/internal/employee-onboarding-retention", process.env.EMPLOYEE_ONBOARDING_RETENTION_SECRET, {});
+  await action(employee, owner.token, { action: "beginDocument", side: "front", mimeType: "image/png", sizeBytes: image.length }, 409);
+  await action(adminPath, admin.token, { action: "setRemoteId", employeeId: owner.employeeId, requested: true });
   const doc = await action(employee, owner.token, { action: "beginDocument", side: "front", mimeType: "image/png", sizeBytes: image.length });
   const upload = await fetch(doc.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/png", "x-upsert": "false", "Cache-Control": "max-age=0" }, body: image });
   assert.ok(upload.ok, "signed upload returned " + upload.status);

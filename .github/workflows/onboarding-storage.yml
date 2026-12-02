@@ -39,6 +39,7 @@ jobs:
           # Only seed the two pre-existing Iboren tables in this fresh local database.
           sed -n '/^create table public\./p' "$GITHUB_WORKSPACE/tests/onboarding-fixture.sql" | psql "$DB_URL" -v ON_ERROR_STOP=1
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261201120954_employee_onboarding.sql" >/dev/null
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261202174938_remote_identity_review.sql" >/dev/null
           psql "$DB_URL" -c "NOTIFY pgrst, 'reload schema'"
       - name: Build and verify document access
         run: |

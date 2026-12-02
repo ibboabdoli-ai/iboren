@@ -51,6 +51,7 @@ export type EmployeeOnboarding = {
   documents: EmployeeDocument[];
   contracts: ContractSummary[];
   latestContract: (ContractSummary & { text: string; canSign: boolean }) | null;
+  remoteIdRequested: boolean;
   uploadEnabled: boolean;
 };
 
