@@ -1,5 +1,6 @@
 import { getRecurringPlan } from "../../lib/recurringPlan";
 import { NextResponse } from "next/server";
+import { notifyAdminBookingSms } from "../../lib/adminBookingSms";
 import { createClient, User } from "@supabase/supabase-js";
 import { generateBookingNumber } from "../../lib/bookingNumber";
 import { isPastBookingDate, parseBookingDate } from "../../lib/bookingDate";
@@ -444,6 +445,10 @@ export async function POST(request: Request) {
     let adminEmailResult: EmailDeliveryResult = "not_configured";
     let customerEmailResult: EmailDeliveryResult = "not_configured";
 
+    const smsAlert = bookingSet.created.length
+      ? notifyAdminBookingSms({ supabase: getAdminClient(), kind: "booking", id: bookingId, bookingNumber })
+      : Promise.resolve();
+
     if (resendApiKey && fromEmail) {
       const adminEmail = sendEmail({ apiKey: resendApiKey, from: fromEmail, to: toEmail, replyTo: payload.email, subject: adminSubject, text: adminText });
       const customerEmail = sendEmail({ apiKey: resendApiKey, from: fromEmail, to: payload.email, replyTo: toEmail, subject: customerSubject, text: customerText, html: customerHtml });
@@ -452,6 +457,7 @@ export async function POST(request: Request) {
       console.error("IBOREN_BOOKING_EMAIL_CONFIG_MISSING", { missing: "BOOKING_FROM_EMAIL" });
     }
 
+    await smsAlert;
     const emailDelivered = adminEmailResult === "sent" && customerEmailResult === "sent";
     if (!emailDelivered) console.warn("IBOREN_BOOKING_EMAIL_INCOMPLETE", { adminEmailResult, customerEmailResult });
     return NextResponse.json({ ok: true, bookingId, bookingNumber, bookingIds: bookingSet.created.map((item) => item.id), bookingNumbers: bookingSet.created.map((item) => item.bookingNumber), visitDates: bookingSet.dates, duplicates: bookingSet.duplicates.length, emailDelivered, adminEmailDelivered: adminEmailResult === "sent", customerEmailDelivered: customerEmailResult === "sent", message: emailDelivered ? language === "en" ? "Thank you. Your booking request has been saved. Iboren will get back to you as soon as possible." : "Tack! Din bokningsförfrågan är sparad. Iboren återkommer så snart som möjligt." : message(language, "Bokningen är sparad, men e-postbekräftelsen kunde inte skickas just nu. Iboren följer upp manuellt.", "Your booking was saved, but the email confirmation could not be sent right now. Iboren will follow up manually.") });
