@@ -108,7 +108,9 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     await call(employee, other, { action: "previewDocument", documentId: first.id }, 404);
     const ownerPreview = await self("previewDocument", { documentId: first.id });
     assert.deepEqual(Buffer.from(await (await fetch(ownerPreview.url)).arrayBuffer()), png);
-    await call(employee, other, { action: "deleteDocument", documentId: first.id }, 404);
+    // Deletion is idempotent and only affects the caller's own records.
+    await call(employee, other, { action: "deleteDocument", documentId: first.id });
+    assert.equal((await fetch(ownerPreview.url)).status, 200);
     const preview = await asAdmin("previewDocument", { documentId: first.id });
     assert.ok(preview.expiresIn <= 60);
     assert.equal((await fetch(preview.url)).status, 200);
