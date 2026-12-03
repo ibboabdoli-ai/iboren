@@ -17,13 +17,13 @@ Official public email: hej@iboren.se
 - After meaningful project changes, update this handoff.
 - Treat this handoff as the project lead source of truth for future Iboren work.
 
-## Employee wage offers (local review, 2026-12-03)
+## Employee wage offers (2026-12-03)
 
-The wage branch starts from the Phase 1 checkpoint `a901457`. The Iboren wage defaults are 170 SEK/hour for weekdays, 225 SEK/hour for weekends and ordinary public holidays, and 285 SEK/hour for major holidays. Vacation pay is displayed separately at 12% where the percentage rule applies.
+The Iboren wage defaults are 170 SEK/hour for weekdays, 225 SEK/hour for weekends and ordinary public holidays, and 285 SEK/hour for major holidays. Vacation pay is displayed separately at 12% where the percentage rule applies.
 
 The major-holiday rate takes precedence on these full calendar dates: December 24–26, December 31 and January 1, Good Friday through Easter Monday, and Midsummer Eve and Midsummer Day. This is Iboren's date-based wage schedule. Hour-by-hour OB windows are outside the current model.
 
-The defaults become effective for a worker after an administrator approves a dated version with that worker's agreed pay terms. The acceptance RPC records the employee, offer revision, work date and approved wage version atomically. Historical jobs without a wage record keep that distinction. Review the migration and outstanding job offers before rollout. Signing remains governed by Phase 1.
+The defaults become effective for a worker after an administrator approves a dated version with that worker's agreed pay terms in Personalärenden. The acceptance RPC records the employee, offer revision, work date and approved wage version atomically. Historical jobs without a wage record are labeled explicitly.
 
 ## Home-cleaning supplies (local review, 2026-12-02)
 
