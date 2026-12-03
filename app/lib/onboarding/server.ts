@@ -1,3 +1,4 @@
+import { approvedSettings } from "../wageTerms";
 import "server-only";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
@@ -358,6 +359,11 @@ export async function employeePost(request: Request) {
 export async function adminGet(request: Request) {
   const actor = await authenticate(request, true);
   const employeeId = new URL(request.url).searchParams.get("employeeId");
+  if (employeeId && new URL(request.url).searchParams.get("view") === "wages") {
+    const target = await employeeTarget(actor, employeeId);
+    return queryData(await actor.db.from("employee_wage_versions").select("*").eq("employee_id", target.employeeId)
+      .order("approved_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle());
+  }
   if (employeeId !== null) return loadOnboarding(await employeeTarget(actor, employeeId));
   const [employeeResult, stateResult] = await Promise.all([
     actor.db.from("employees").select("id,name").eq("role", "cleaner").order("name").returns<{ id: string; name: string }[]>(),
@@ -375,6 +381,13 @@ export async function adminPost(request: Request) {
   const body = await jsonBody(request);
   const actor = await employeeTarget(admin, body.employeeId);
   switch (body.action) {
+    case "approveWages": {
+      const settings = approvedSettings(body);
+      if (!settings) throw new OnboardingError(400, "Kontrollera lönevillkoren och godkänn versionen.");
+      return mutationData(await actor.db.from("employee_wage_versions").insert({
+        ...settings, employee_id: actor.employeeId, approved_by: actor.userId,
+      }).select("*").single());
+    }
     case "setRemoteId": {
       if (typeof body.requested !== "boolean") throw new OnboardingError(400, "Ogiltigt val.");
       mutationData(await actor.db.rpc("employee_onboarding_remote_id", { p_employee: actor.employeeId, p_requested: body.requested }));

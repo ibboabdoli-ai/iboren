@@ -4,7 +4,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/employee-onboarding": false,
-      "codex/home-cleaning-equipment": false
+      "codex/home-cleaning-equipment": false,
+      "codex/wage-offers-release": false
     }
   }
 }

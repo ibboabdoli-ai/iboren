@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import ContractHistory from "../../components/onboarding/ContractHistory";
+import WageSettings from "./WageSettings";
 import IdentityDocuments from "../../components/onboarding/IdentityDocuments";
 import OnboardingGate, { actionClass, controlClass, panelClass, secondaryClass, shortDate, userMessage, type OnboardingApi } from "../../components/onboarding/OnboardingGate";
 import { contractFields, employeeStatuses, type ContractTerms, type EmployeeOnboarding, type EmployeeProfile, type EmployeeStatus, type EmployerDefaults, type IdentityMethod } from "../../lib/onboarding/model";
@@ -103,6 +104,7 @@ function EmployeeDetail({ employeeId, api, updateList }: { employeeId: string; a
     <div className="space-y-4">
       <p className={panelClass}>Personalen har ännu inte skickat in sina uppgifter.</p>
       {remoteReview}
+      <WageSettings key={employeeId} employeeId={employeeId} api={api} />
       {message && <p className={panelClass} role="status">{message}</p>}
     </div>
   );
@@ -133,6 +135,7 @@ function EmployeeDetail({ employeeId, api, updateList }: { employeeId: string; a
       </section>
 
       {remoteReview}
+      <WageSettings key={employeeId} employeeId={employeeId} api={api} />
       <section className={panelClass} aria-labelledby="admin-verification-heading">
         <h2 id="admin-verification-heading" className="text-xl font-bold text-burgundy">Identitetskontroll</h2>
         {data.verifiedAt ? <p className="mt-2 text-sm text-green-800">Kontrollerad {data.identityMethod === "in_person" ? "på plats" : "mot uppladdat dokument"} · {shortDate(data.verifiedAt)}</p> : (

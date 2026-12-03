@@ -53,6 +53,7 @@ function fixture(t) {
   };
   const emails = [];
   const writes = [];
+  const acceptances = [];
   let beforeWrite;
 
   t.mock.method(globalThis, "fetch", async (input, init = {}) => {
@@ -67,6 +68,12 @@ function fixture(t) {
     if (url.pathname === "/auth/v1/user") {
       const id = headers.get("authorization")?.replace(/^Bearer /i, "");
       return Response.json({ id, email: `${id}@example.test` });
+    }
+    if (url.pathname === "/rest/v1/rpc/accept_waged_offer") {
+      const args = JSON.parse(init.body);
+      acceptances.push(args);
+      assignment.status = "accepted";
+      return Response.json([assignment]);
     }
     const table = url.pathname.split("/").at(-1);
     assert.ok(tables[table], `Unexpected table ${table}`);
@@ -88,7 +95,7 @@ function fixture(t) {
     }
     return Response.json(rows);
   });
-  return { assignment, replacement, booking, emails, writes, onNextWrite: (callback) => { beforeWrite = callback; } };
+  return { assignment, replacement, booking, emails, writes, acceptances, onNextWrite: (callback) => { beforeWrite = callback; } };
 }
 
 function request(method, body, account = "admin") {
@@ -153,4 +160,20 @@ test("a cleaner's stale panel cannot reopen a cancelled assignment", async (t) =
   assert.equal(state.assignment.status, "cancelled");
   assert.deepEqual(state.writes, ["booking_assignments"]);
   assert.deepEqual(state.emails, []);
+});
+
+test("cleaner acceptance submits the reviewed version and derives the holiday tier on the server", async t => {
+  const state = fixture(t);
+  state.assignment.status = "assigned";
+  state.booking.preferred_date = "2026-12-26";
+  const terms = { status: "accepted", wageVersion: crypto.randomUUID(), offerUpdatedAt: updatedAt, workDate: state.booking.preferred_date };
+  for (const invalid of [{ wageVersion: "" }, { offerUpdatedAt: "stale" }, { workDate: "2026-02-31" }]) {
+    const response = await cleaner.PATCH(request("PATCH", { ...terms, ...invalid }, "cleaner"), job);
+    assert.equal(response.status, 409);
+  }
+  assert.deepEqual(state.acceptances, []);
+  const accepted = await cleaner.PATCH(request("PATCH", { ...terms, tier: "weekday", hourly: 1 }, "cleaner"), job);
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(state.acceptances, [{ p_assignment: assignmentId, p_employee: "cleaner-one", p_updated: updatedAt,
+    p_version: terms.wageVersion, p_date: terms.workDate, p_tier: "major_holiday", p_note: null }]);
 });
