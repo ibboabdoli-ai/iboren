@@ -4,9 +4,8 @@ create table public.employee_wage_versions (
   employee_id uuid not null references public.employees(id),
   effective_from date not null,
   weekday numeric(10,2) not null check (weekday > 0),
-  saturday numeric(10,2) not null check (saturday > 0),
-  sunday numeric(10,2) not null check (sunday > 0),
-  holiday numeric(10,2) not null check (holiday > 0),
+  weekend_holiday numeric(10,2) not null check (weekend_holiday > 0),
+  major_holiday numeric(10,2) not null check (major_holiday > 0),
   holiday_percent numeric(5,2) not null check (holiday_percent between 12 and 100),
   pay_frequency text not null check (pay_frequency in ('weekly','monthly')),
   pay_terms text not null check (length(trim(pay_terms)) between 4 and 250),
@@ -22,7 +21,7 @@ create table public.assignment_wage_acceptances (
   wage_id uuid not null references public.employee_wage_versions(id),
   offer_updated_at timestamptz not null,
   work_date date not null,
-  tier text not null check (tier in ('weekday','saturday','sunday','holiday')),
+  tier text not null check (tier in ('weekday','weekend_holiday','major_holiday')),
   hourly numeric(10,2) not null,
   accepted_at timestamptz not null default clock_timestamp(),
   unique (assignment_id,offer_updated_at)
@@ -45,7 +44,11 @@ begin
   select * into wage from public.employee_wage_versions where employee_id=p_employee and effective_from<=p_date
     order by effective_from desc,approved_at desc,id desc limit 1;
   if wage.id is null or wage.id is distinct from p_version then raise exception 'Wage terms changed'; end if;
-  rate := case p_tier when 'weekday' then wage.weekday when 'saturday' then wage.saturday when 'sunday' then wage.sunday when 'holiday' then wage.holiday end;
+  rate := case p_tier
+    when 'weekday' then wage.weekday
+    when 'weekend_holiday' then wage.weekend_holiday
+    when 'major_holiday' then wage.major_holiday
+  end;
   insert into public.assignment_wage_acceptances(assignment_id,employee_id,wage_id,offer_updated_at,work_date,tier,hourly)
     values (offer.id,p_employee,wage.id,offer.updated_at,p_date,p_tier,rate);
   return query update public.booking_assignments set status='accepted',note=coalesce(p_note,note),updated_at=clock_timestamp()

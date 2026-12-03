@@ -4,8 +4,9 @@ import { proposedWages, type WageVersion } from "../../lib/wageTerms";
 import { panelClass, controlClass, actionClass, userMessage, type OnboardingApi } from "../../components/onboarding/OnboardingGate";
 
 const rateFields = [
-  ["weekday", "Mån–fre (kr/tim)"], ["saturday", "Lördag (kr/tim)"],
-  ["sunday", "Söndag (kr/tim)"], ["holiday", "Helgdag (kr/tim)"],
+  ["weekday", "Vardag (kr/tim)"],
+  ["weekend_holiday", "Helg och vanlig helgdag (kr/tim)"],
+  ["major_holiday", "Storhelg (kr/tim)"],
   ["holiday_percent", "Semester enligt procentregeln (%)"],
 ] as const;
 
@@ -26,9 +27,9 @@ export default function WageSettings({ employeeId, api }: { employeeId: string; 
     setMessage("");
     try {
       const row = await api<WageVersion>("", {
-action: "approveWages", employeeId, ...rates, effective_from: form.get("effective_from"),
+        action: "approveWages", employeeId, ...rates, effective_from: form.get("effective_from"),
         pay_frequency: form.get("pay_frequency"), pay_terms: form.get("pay_terms"), approved: form.has("approved")
-});
+      });
       setLast(row);
       setMessage("Löneversionen har godkänts.");
     } catch (error) {

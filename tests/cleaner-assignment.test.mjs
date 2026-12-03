@@ -175,5 +175,5 @@ test("cleaner acceptance submits the reviewed version and derives the holiday ti
   const accepted = await cleaner.PATCH(request("PATCH", { ...terms, tier: "weekday", hourly: 1 }, "cleaner"), job);
   assert.equal(accepted.status, 200);
   assert.deepEqual(state.acceptances, [{ p_assignment: assignmentId, p_employee: "cleaner-one", p_updated: updatedAt,
-    p_version: terms.wageVersion, p_date: terms.workDate, p_tier: "holiday", p_note: null }]);
+    p_version: terms.wageVersion, p_date: terms.workDate, p_tier: "major_holiday", p_note: null }]);
 });

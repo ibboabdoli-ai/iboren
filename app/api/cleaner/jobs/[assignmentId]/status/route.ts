@@ -1,5 +1,5 @@
 import { isUuid } from "../../../../../lib/onboarding/model";
-import { swedishDayType } from "../../../../../lib/bookingDate";
+import { wageTierForDate } from "../../../../../lib/wageTerms";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createReviewInvitation, sendReviewInvitation } from "../../../../../lib/reviews";
@@ -98,7 +98,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ as
   if (assignment.status === "cancelled") return NextResponse.json({ ok: false, message: "This assignment has been cancelled." }, { status: 409 });
   if (status === "completed" && assignment.status !== "confirmed" && !canManageAny) return NextResponse.json({ ok: false, message: "Only confirmed jobs can be marked completed." }, { status: 400 });
 
-  const tier = typeof body?.workDate === "string" && swedishDayType(body.workDate);
+  const tier = typeof body?.workDate === "string" && wageTierForDate(body.workDate);
   if (status === "accepted" && (!isOwnAssignment || !tier || !isUuid(body?.wageVersion) || body?.offerUpdatedAt !== assignment.updated_at)) {
     return NextResponse.json({ ok: false, message: "Refresh the offer to review the current wage." }, { status: 409 });
   }

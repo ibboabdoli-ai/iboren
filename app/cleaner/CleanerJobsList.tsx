@@ -382,7 +382,7 @@ export default function CleanerJobsList({ token, lang = "en" }: { token: string;
           {job.wage ? <>
             <strong>{lang === "sv" ? "Bruttolön" : "Gross pay"} · {job.wage.hourly} SEK/h</strong>
             {job.wage.date !== booking.preferred_date && <p>{lang === "sv" ? "Godkänd lön avser" : "Accepted wage applies to"} {formatDate(job.wage.date, lang)}</p>}
-            <p>{lang === "sv" ? "Semester enligt procentregeln när den gäller" : "Additional holiday pay where applicable"} · {job.wage.holidayPercent}%</p>
+            <p>{lang === "sv" ? "Semesterlön enligt procentregeln (när den gäller)" : "Vacation pay (where applicable)"} · {job.wage.holidayPercent}%</p>
             <p>{job.wage.frequency === "weekly" ? (lang === "sv" ? "Utbetalning veckovis" : "Paid weekly") : (lang === "sv" ? "Utbetalning månadsvis" : "Paid monthly")} · {job.wage.payTerms}</p>
           </> : isOffer ? (lang === "sv" ? "Invänta godkända lönevillkor innan du tackar ja." : "Approved wage terms are required before you can accept.") : (lang === "sv" ? "Inga sparade lönevillkor för detta uppdrag." : "No recorded wage terms for this assignment.")}
         </div>
