@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import ContractHistory from "../../components/onboarding/ContractHistory";
 import IdentityDocuments from "../../components/onboarding/IdentityDocuments";
 import OnboardingGate, { actionClass, controlClass, panelClass, secondaryClass, shortDate, userMessage, type OnboardingApi } from "../../components/onboarding/OnboardingGate";
+import SignaturePad from "../../components/onboarding/SignaturePad";
 import { emptyProfile, type EmployeeOnboarding, type EmployeeProfile } from "../../lib/onboarding/model";
+import type { SignatureDrawing } from "../../lib/onboarding/signatureDrawing";
 
 const inputs = [
   { field: "legalName", label: "Fullständigt juridiskt namn", mode: "text", max: 150 },
@@ -18,14 +20,43 @@ const inputs = [
   { field: "accountNumber", label: "Kontonummer för lön", mode: "numeric", max: 24 },
 ] as const;
 
+function ContractSigningForm({ busy, sign }: {
+  busy: boolean;
+  sign: (name: string, accepted: boolean, drawing: SignatureDrawing) => Promise<void>;
+}) {
+  const [signerName, setSignerName] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [drawing, setDrawing] = useState<SignatureDrawing>([]);
+
+  return (
+    <form className="mt-4" autoComplete="off" onSubmit={(event) => {
+      event.preventDefault();
+      if (!busy) void sign(signerName, accepted, drawing);
+    }}>
+      <fieldset disabled={busy} className="min-w-0 space-y-3">
+        <p className="text-sm text-ink/80">Det här är en elektronisk underskrift med ditt namn och konto.</p>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" required checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+          Jag har läst och accepterar villkoren i den här avtalsversionen.
+        </label>
+        <label className="block max-w-sm text-sm font-bold">
+          Juridiskt namn för underskrift
+          <input required maxLength={150} autoComplete="off" className={"mt-1 " + controlClass}
+            value={signerName} onChange={(event) => setSignerName(event.target.value)} />
+        </label>
+        <SignaturePad drawing={drawing} setDrawing={setDrawing} disabled={busy} />
+        <button className={actionClass} type="submit">Underteckna avtalet</button>
+      </fieldset>
+    </form>
+  );
+}
+
 function EmployeeWorkspace({ api }: { api: OnboardingApi }) {
   const [data, setData] = useState<EmployeeOnboarding | null>(null);
   const [draft, setDraft] = useState<EmployeeProfile>(emptyProfile);
   const [initialMessage, setInitialMessage] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [signerName, setSignerName] = useState("");
-  const [accepted, setAccepted] = useState(false);
 
   const refresh = useCallback(async () => {
     const next = await api<EmployeeOnboarding>();
@@ -62,15 +93,16 @@ function EmployeeWorkspace({ api }: { api: OnboardingApi }) {
     }
   }
 
-  async function sign(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!data?.latestContract) return;
+  async function sign(signerName: string, accepted: boolean, drawing: SignatureDrawing) {
+    const contract = data?.latestContract;
+    if (!contract?.canSign) return;
     setBusy(true);
     setMessage("");
     try {
-      await api("", { action: "signContract", contractId: data.latestContract.id, digest: data.latestContract.digest, signerName, accepted });
-      setSignerName("");
-      setAccepted(false);
+      await api("", {
+        action: "signContract", contractId: contract.id, digest: contract.digest, signerName, accepted,
+        ...(drawing.length ? { drawing } : {}),
+      });
       await refresh();
       setMessage("Avtalet har undertecknats.");
     } catch (error) {
@@ -122,19 +154,7 @@ function EmployeeWorkspace({ api }: { api: OnboardingApi }) {
             <h3 className="mt-3 font-bold">Version {data.latestContract.version}</h3>
             <pre className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-cream p-4 font-sans text-sm leading-relaxed">{data.latestContract.text}</pre>
             {data.latestContract.canSign ? (
-              <form key={data.latestContract.id} onSubmit={sign} className="mt-4 space-y-3" autoComplete="off">
-                <p className="text-sm text-ink/80">Det här är en elektronisk underskrift med ditt namn och konto.</p>
-                <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-                  <input type="checkbox" required checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
-                  Jag har läst och accepterar villkoren i den här avtalsversionen.
-                </label>
-                <label className="block max-w-sm text-sm font-bold">
-                  Juridiskt namn för underskrift
-                  <input required maxLength={150} autoComplete="off" className={"mt-1 " + controlClass}
-                    value={signerName} onChange={(event) => setSignerName(event.target.value)} />
-                </label>
-                <button className={actionClass} type="submit" disabled={busy}>Underteckna avtalet</button>
-              </form>
+              <ContractSigningForm key={data.latestContract.id} busy={busy} sign={sign} />
             ) : <p className="mt-3 text-sm text-ink/80">{data.latestContract.signedAt ? "Undertecknat " + shortDate(data.latestContract.signedAt) : "Den här versionen är inte öppen för underskrift."}</p>}
           </>
         ) : <p className="mt-2 text-sm text-ink/80">Inget avtal har lagts upp ännu.</p>}

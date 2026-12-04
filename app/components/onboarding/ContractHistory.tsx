@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { ContractSummary } from "../../lib/onboarding/model";
+import type { ContractSummary, SignedContract } from "../../lib/onboarding/model";
 import { secondaryClass, shortDate, userMessage, type OnboardingApi } from "./OnboardingGate";
+import { SignatureStrokes, signatureViewBox } from "./SignaturePad";
 
 export default function ContractHistory({ versions, api, employeeId }: { versions: ContractSummary[]; api: OnboardingApi; employeeId?: string }) {
-  const [opened, setOpened] = useState<{ version: number; text: string } | null>(null);
+  const [opened, setOpened] = useState<SignedContract | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -13,7 +14,7 @@ export default function ContractHistory({ versions, api, employeeId }: { version
     setBusy(true);
     setMessage("");
     try {
-      const contract = await api<{ version: number; text: string }>("", {
+      const contract = await api<SignedContract>("", {
         action: "downloadContract", employeeId, contractId: id,
       });
       if (!download) {
@@ -57,6 +58,15 @@ export default function ContractHistory({ versions, api, employeeId }: { version
         <div className="mt-3">
           <button type="button" className={secondaryClass} onClick={() => setOpened(null)}>Stäng avtal</button>
           <pre className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-cream p-4 font-sans text-sm leading-relaxed">{opened.text}</pre>
+          {opened.drawing && (
+            <figure className="mt-3 max-w-md space-y-2">
+              <figcaption className="text-sm font-bold">Ritad underskrift för version {opened.version}</figcaption>
+              <svg role="img" aria-label="Sparad ritad underskrift" viewBox={signatureViewBox}
+                className="block w-full rounded-lg border border-burgundy/25 bg-white text-ink">
+                <SignatureStrokes drawing={opened.drawing} />
+              </svg>
+            </figure>
+          )}
         </div>
       )}
       {message && <p role="alert" className="mt-2 text-sm text-burgundy">{message}</p>}

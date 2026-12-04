@@ -18,7 +18,7 @@ export const ownerEmployee = "00000000-0000-4000-8000-000000000201";
 export const otherEmployee = "00000000-0000-4000-8000-000000000202";
 export const fixtureServiceKey = "onboarding-fixture-service-key";
 const apiTables = new Set(["employees", "user_roles", "employee_onboarding_profiles", "employee_onboarding_documents", "employee_onboarding_contracts", "employee_onboarding_acceptances", "employee_onboarding_retention"]);
-const apiFunctions = new Set(["actor", "save_profile", "issue_contract", "sign_contract", "document_upload", "document_publish", "document_delete", "verify_identity", "set_status", "remote_id", "due_documents"]);
+const apiFunctions = new Set(["actor", "save_profile", "issue_contract", "sign_contract", "sign_contract_with_drawing", "document_upload", "document_publish", "document_delete", "verify_identity", "set_status", "remote_id", "due_documents"]);
 const resultSets = new Set(["actor", "due_documents"]);
 
 export function fixtureToken(account) {
@@ -36,6 +36,7 @@ export async function startFixture(port = 3761) {
   await db.exec(migration);
   await db.exec(await readFile(new URL("../supabase/migrations/20261202174938_remote_identity_review.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/20261202204814_early_remote_identity.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/20261204112928_employee_contract_signature_drawing.sql", import.meta.url), "utf8"));
   await db.query("insert into public.employees values ($1,$2,$3,'cleaner',true,'Teststädare'),($4,$5,$6,'cleaner',true,'Annan teststädare')", [ownerEmployee, owner.id, owner.email, otherEmployee, other.id, other.email]);
   for (const [account, role] of [[owner, "cleaner"], [other, "cleaner"], [admin, "admin"], [reviewer, "supervisor"]]) {
     await db.query("insert into public.user_roles values ($1,$2,$3,true)", [account.id, account.email, role]);

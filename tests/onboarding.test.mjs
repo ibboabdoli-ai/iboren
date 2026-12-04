@@ -7,6 +7,7 @@ import {
   buildContract, identifyDocument, maxIdentityBytes, normalizePersonalNumber, parseDocumentUpload, readEmployerDefaults, validateEmployeeProfile,
 } from "../app/lib/onboarding/model.ts";
 import { contractDigest, identityKey, onboardingKey, seal, unseal } from "../app/lib/onboarding/crypto.ts";
+import { maxSignaturePoints, parseSignatureDrawing } from "../app/lib/onboarding/signatureDrawing.ts";
 
 const syntheticNumber = "190402291231";
 const details = {
@@ -43,6 +44,15 @@ test("upload validation checks byte limits and detects falsely labelled files", 
   assert.equal(identifyDocument(Buffer.from("%PDF-1.6\ntest\n%%EOF\n")), "application/pdf");
   assert.equal(identifyDocument(Buffer.from("<html>not an ID</html>")), null);
   assert.equal(identifyDocument(Buffer.from("%PDF-1.6\ntruncated")), null);
+});
+
+test("drawn signatures accept bounded strokes and reject invisible or oversized input", () => {
+  const drawing = [[[0, 0], [600, 200]], [[8, 8], [16, 16]]];
+  assert.deepEqual(parseSignatureDrawing(drawing), drawing);
+  for (const invalid of [[], [[[1, 1]]], [[[0, 0], [0, 0]]], [[[0, 0], [601, 200]]], [[[0, 0], [1, 1.5]]],
+    [[[0, 0], [1, "2"]]], "<svg></svg>", [Array.from({ length: maxSignaturePoints + 1 }, (_, index) => [index % 2, 0])]]) {
+    assert.equal(parseSignatureDrawing(invalid), null);
+  }
 });
 
 test("contract defaults allow only the confirmed company details and scope of work", () => {
@@ -107,8 +117,15 @@ test("migration enforces isolation, atomic document changes, signed versions and
     for (const [id, version] of [[contractOne, 1], [contractTwo, 2]]) {
       assert.equal((await rows("select public.employee_onboarding_issue_contract($1,$2,$3,$4,'sealed',$4) as version", [employee, admin, id, digest]))[0].version, version);
       const signed = await rows("select public.employee_onboarding_sign_contract($1,$2,$3,$4,'sealed signer') as signed_at", [employee, owner, id, digest]);
-      const retry = await rows("select public.employee_onboarding_sign_contract($1,$2,$3,$4,'retry') as signed_at", [employee, owner, id, digest]);
+      if (version === 1) {
+        await db.exec("reset role");
+        await db.exec(await readFile(new URL("../supabase/migrations/20261204112928_employee_contract_signature_drawing.sql", import.meta.url), "utf8"));
+        await db.exec("set role service_role");
+      }
+      const retry = await rows("select public.employee_onboarding_sign_contract_with_drawing($1,$2,$3,$4,'retry','drawing') as signed_at", [employee, owner, id, digest]);
       assert.deepEqual(retry, signed);
+      assert.deepEqual(await rows("select sealed_signer, sealed_signature_drawing from public.employee_onboarding_acceptances where contract_id = $1", [id]),
+        [{ sealed_signer: "sealed signer", sealed_signature_drawing: null }]);
     }
     await db.query("select public.employee_onboarding_issue_contract($1,$2,$3,$4,'sealed',$4)", [employee, admin, contractThree, digest]);
     await assert.rejects(db.query("select public.employee_onboarding_sign_contract($1,$2,$3,$4,'sealed signer')", [employee, stranger, contractThree, digest]), /profile unavailable/);
@@ -143,6 +160,7 @@ test("migration enforces isolation, atomic document changes, signed versions and
       await db.exec("set role " + role);
       await assert.rejects(db.query("select * from public.employee_onboarding_profiles"), /permission denied/);
       await assert.rejects(db.query("select * from public.employee_onboarding_acceptances"), /permission denied/);
+      await assert.rejects(db.query("select public.employee_onboarding_sign_contract_with_drawing($1,$2,$3,$4,'sealed','drawing')", [employee, owner, contractThree, digest]), /permission denied/);
       await assert.rejects(db.query("select public.employee_onboarding_due_documents()"), /permission denied/);
       assert.deepEqual(await rows("select name from storage.objects where bucket_id = 'employee-onboarding-id'"), []);
       if (role === "authenticated") {
