@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import PrivateLink from "../components/onboarding/PrivateLink";
 import styles from "./admin.module.css";
 
@@ -36,6 +36,16 @@ export default function AdminNavigation() {
     if (menu.current) menu.current.open = false;
   }
 
+  useEffect(() => {
+    function dismissOutside(event: PointerEvent) {
+      const details = menu.current;
+      if (details?.open && event.target instanceof Node && !details.contains(event.target)) details.open = false;
+    }
+
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () => document.removeEventListener("pointerdown", dismissOutside, true);
+  }, []);
+
   return (
     <div className={styles.adminNav}>
       <div className={styles.adminNavInner}>
@@ -51,7 +61,9 @@ export default function AdminNavigation() {
           ref={menu}
           className={styles.adminTools}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) closeMenu();
+            // A touch can blur the summary without a new focus target before the link activates.
+            const nextFocus = event.relatedTarget;
+            if (nextFocus && !event.currentTarget.contains(nextFocus)) closeMenu();
           }}
           onKeyDown={(event) => {
             if (event.key === "Escape" && menu.current?.open) {
