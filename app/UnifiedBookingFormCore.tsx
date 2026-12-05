@@ -445,7 +445,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
         if (postalCode) next.postalCode = postalCode;
         if (area) next.area = area;
       }
-      if (key === "service") next = applyBookingServiceSideEffects({ ...next, supplies: "" }, language);
+      if (key === "service" && value !== current.service) next = applyBookingServiceSideEffects({ ...next, supplies: "" }, language);
       if (key === "customerType" && (next.customerType === "Företag" || next.customerType === "Company")) next.rutRequested = false;
       return next;
     });
