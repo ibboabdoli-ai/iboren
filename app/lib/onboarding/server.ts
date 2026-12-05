@@ -8,8 +8,9 @@ import {
   buildContract, employeeStatuses, identifyDocument, identityBucket, isUuid, legalName,
   maxIdentityBytes, parseDocumentUpload, readEmployerDefaults, record, validateEmployeeProfile,
   type ContractDocument, type EmployeeDocument, type EmployeeOnboarding, type EmployeeProfile,
-  type EmployeeStatus, type IdentityMethod, type IdentityMime, type IdentitySide,
+  type EmployeeStatus, type IdentityMethod, type IdentityMime, type IdentitySide, type SignedContract,
 } from "./model";
+import { parseSignatureDrawing, type SignatureDrawing } from "./signatureDrawing";
 
 class OnboardingError extends Error {
   constructor(public status: number, message: string) {
@@ -52,7 +53,7 @@ type DocumentRow = {
 type ContractRow = {
   id: string; employee_id: string; version: number; identity_key: string; sealed_contract: string; document_sha256: string; created_at: string;
 };
-type AcceptanceRow = { contract_id: string; accepted_at: string; sealed_signer: string };
+type AcceptanceRow = { contract_id: string; accepted_at: string; sealed_signer: string; sealed_signature_drawing: string | null };
 
 function queryData<T>(result: { data: T; error: unknown }) {
   if (result.error) throw new Error("Onboarding database request failed");
@@ -69,6 +70,7 @@ function mutationData<T>(result: { data: T; error: { code?: string } | null }) {
 const profileContext = (id: string) => "employee-profile:" + id;
 const contractContext = (employeeId: string, id: string) => "employee-contract:" + employeeId + ":" + id;
 const signerContext = (employeeId: string, id: string) => "employee-signer:" + employeeId + ":" + id;
+const drawingContext = (employeeId: string, id: string) => "employee-signature-drawing:" + employeeId + ":" + id;
 const objectPath = (employeeId: string, id: string) => employeeId + "/" + id;
 
 async function authenticate(request: Request, admin: boolean): Promise<Actor> {
@@ -177,15 +179,18 @@ async function findContract(actor: Actor, value: unknown) {
   return row;
 }
 
-async function getSignedContract(actor: Actor, value: unknown) {
+async function getSignedContract(actor: Actor, value: unknown): Promise<SignedContract> {
   await getProfile(actor);
   const row = await findContract(actor, value);
-  const acceptance = queryData(await actor.db.from("employee_onboarding_acceptances").select("contract_id,accepted_at,sealed_signer")
+  const acceptance = queryData(await actor.db.from("employee_onboarding_acceptances").select("contract_id,accepted_at,sealed_signer,sealed_signature_drawing")
     .eq("employee_id", actor.employeeId).eq("contract_id", row.id).maybeSingle<AcceptanceRow>());
   if (!acceptance) throw new OnboardingError(409, "Avtalet har ännu inte undertecknats.");
   const name = unseal<string>(actor.key, acceptance.sealed_signer, signerContext(actor.employeeId, row.id));
   return {
     version: row.version,
+    drawing: acceptance.sealed_signature_drawing
+      ? unseal<SignatureDrawing>(actor.key, acceptance.sealed_signature_drawing, drawingContext(actor.employeeId, row.id))
+      : null,
     text: readContract(actor, row).text + "\n\nUnderskrift\nNamn: " + name + "\nUndertecknat (UTC): " +
       acceptance.accepted_at + "\nAvtalsversion: " + row.version + "\nDokumentets SHA-256: " + row.document_sha256 + "\n",
   };
@@ -201,9 +206,12 @@ async function signContract(actor: Actor, body: Record<string, unknown>) {
     throw new OnboardingError(400, "Bekräfta avtalet och ange samma juridiska namn som i avtalet.");
   }
   if (body.digest !== row.document_sha256) throw new OnboardingError(409, "Avtalsversionen har ändrats.");
-  const signedAt = mutationData(await actor.db.rpc("employee_onboarding_sign_contract", {
+  const drawing = parseSignatureDrawing(body.drawing);
+  if (body.drawing !== undefined && !drawing) throw new OnboardingError(400, "Den ritade underskriften kunde inte läsas. Rensa den och försök igen.");
+  const signedAt = mutationData(await actor.db.rpc("employee_onboarding_sign_contract_with_drawing", {
     p_employee: actor.employeeId, p_actor: actor.userId, p_contract: row.id, p_sha: row.document_sha256,
     p_sealed_signer: seal(actor.key, typed, signerContext(actor.employeeId, row.id)),
+    p_sealed_drawing: drawing ? seal(actor.key, drawing, drawingContext(actor.employeeId, row.id)) : null,
   }));
   return { signedAt };
 }

@@ -1,3 +1,5 @@
+import type { SignatureDrawing } from "./signatureDrawing";
+
 export const identityBucket = "employee-onboarding-id";
 export const maxIdentityBytes = 5 * 1024 * 1024;
 export const identityMimeTypes = ["image/jpeg", "image/png", "application/pdf"] as const;
@@ -39,6 +41,12 @@ export type ContractSummary = {
   digest: string;
   createdAt: string;
   signedAt: string | null;
+};
+
+export type SignedContract = {
+  version: number;
+  text: string;
+  drawing: SignatureDrawing | null;
 };
 
 export type EmployeeOnboarding = {

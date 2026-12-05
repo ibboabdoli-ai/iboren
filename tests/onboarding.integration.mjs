@@ -148,6 +148,7 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     assert.equal(fixture.files.size, 0);
 
     await asAdmin("issueContract", { terms }, 400);
+    const drawing = [[[1, 42], [31, 67], [52, 48]], [[145, 52], [188, 113]]];
     for (const version of [1, 2]) {
       await asAdmin("issueContract", { terms, reviewed: true });
       const current = (await call(employee, owner)).latestContract;
@@ -156,10 +157,22 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
       const approval = { contractId: current.id, digest: current.digest, accepted: true, signerName: details.legalName };
       await self("signContract", { ...approval, signerName: "Annan Person" }, 400);
       await self("signContract", { ...approval, digest: "changed" }, 409);
-      const { signedAt } = await self("signContract", approval);
+      await self("signContract", { ...approval, drawing: [[[10, 10], [10, 10]]] }, 400);
+      const expectedDrawing = version === 1 ? null : drawing;
+      const { signedAt } = await self("signContract", expectedDrawing ? { ...approval, drawing } : approval);
       assert.ok(signedAt);
+      assert.equal((await self("signContract", { ...approval, drawing: [[[2, 4], [6, 8]]] })).signedAt, signedAt);
       await call(employee, other, { action: "downloadContract", contractId: current.id }, 404);
+      assert.deepEqual((await self("downloadContract", { contractId: current.id })).drawing, expectedDrawing);
       const copy = await asAdmin("downloadContract", { contractId: current.id });
+      assert.deepEqual(copy.drawing, expectedDrawing);
+      const { rows: [stored] } = await fixture.db.query("select sealed_signature_drawing from public.employee_onboarding_acceptances where contract_id = $1", [current.id]);
+      if (expectedDrawing) {
+        assert.match(stored.sealed_signature_drawing, /^v1\./);
+        assert.ok(!stored.sealed_signature_drawing.includes(JSON.stringify(expectedDrawing)));
+      } else {
+        assert.equal(stored.sealed_signature_drawing, null);
+      }
       assert.match(copy.text, /Dokumentets SHA-256/);
       assert.ok(!copy.text.includes(details.accountNumber) && !copy.text.includes(details.personalNumber));
     }
