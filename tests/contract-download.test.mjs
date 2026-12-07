@@ -31,10 +31,12 @@ function storedZipParts(bytes) {
   return parts;
 }
 
-test("signed contract downloads as a Word document with every original line", async () => {
-  const text = "Anställningsavtal\n\nArbetsuppgifter\n  Städning & <service>\tابتکار 🙂\n\n" +
-    "Underskrift\nNamn: Testperson Exempel\nUndertecknat (UTC): 2026-12-01T10:00:00Z\n" +
-    "Avtalsversion: 2\nDokumentets SHA-256: " + "a".repeat(64) + "\n";
+const employeeSignedText = "Anställningsavtal\n\nArbetsuppgifter\n  Städning & <service>\tابتکار 🙂\n\n" +
+  "Underskrift\nNamn: Testperson Exempel\nUndertecknat (UTC): 2026-12-01T10:00:00Z\n" +
+  "Avtalsversion: 2\nDokumentets SHA-256: " + "a".repeat(64) + "\n";
+const employerSignature = "\nArbetsgivarens underskrift\nNamn: Testchef Exempel\nUndertecknat (UTC): 2026-12-01T10:15:00Z\n";
+
+async function assertWordKeepsOriginalText(text) {
   const word = signedContractWord(text);
   assert.equal(word.type, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   const parts = storedZipParts(Buffer.from(await word.arrayBuffer()));
@@ -48,4 +50,12 @@ test("signed contract downloads as a Word document with every original line", as
       .replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&"))
     .join("\n");
   assert.equal(decoded, text);
+}
+
+test("historical signed contracts download as Word with every original line", async () => {
+  await assertWordKeepsOriginalText(employeeSignedText);
+});
+
+test("new signed contracts download as Word with both signatures and timestamps", async () => {
+  await assertWordKeepsOriginalText(employeeSignedText + employerSignature);
 });
