@@ -218,8 +218,8 @@ async function getSignedContract(actor: Actor, value: unknown): Promise<Contract
     .eq("employee_id", actor.employeeId).eq("contract_id", row.id).maybeSingle<AcceptanceRow>());
   if (!acceptance) throw new OnboardingError(409, "Avtalet har ännu inte undertecknats.");
   const name = unseal<string>(actor.key, acceptance.sealed_signer, signerContext(actor.employeeId, row.id));
-  const approval = row.planned_start_at ? queryData(await contractDecisions(actor)
-    .eq("contract_id", row.id).eq("kind", "approved").maybeSingle<DecisionRow>()) : null;
+  const approval = queryData(await contractDecisions(actor)
+    .eq("contract_id", row.id).eq("kind", "approved").maybeSingle<DecisionRow>());
   if (!actor.admin && row.planned_start_at && !approval) {
     throw new OnboardingError(409, "Avtalet kan laddas ner när arbetsgivaren har undertecknat.");
   }
