@@ -123,7 +123,7 @@ export default function ContractHistory({ versions, api, employeeId, onDecision,
               {contract.employerApproval && <p className="text-xs">Arbetsgivarens underskrift: {contract.employerApproval.name} · {shortDate(contract.employerApproval.recordedAt)}</p>}
               {contract.closure?.kind === "mutual_end" && <p className="whitespace-pre-wrap break-words text-sm">{contract.closure.details}</p>}
             </div>
-            {contract.signedAt && (
+            {contract.signedAt && (employeeId || !contract.plannedStartAt || contract.employerApproval) && (
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, false)}>Visa undertecknat</button>
                 <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, true)}>Ladda ner textfil</button>

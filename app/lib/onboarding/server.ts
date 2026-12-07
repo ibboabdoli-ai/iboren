@@ -214,6 +214,9 @@ async function getSignedContract(actor: Actor, value: unknown) {
   const name = unseal<string>(actor.key, acceptance.sealed_signer, signerContext(actor.employeeId, row.id));
   const approval = row.planned_start_at ? queryData(await contractDecisions(actor)
     .eq("contract_id", row.id).eq("kind", "approved").maybeSingle<DecisionRow>()) : null;
+  if (!actor.admin && row.planned_start_at && !approval) {
+    throw new OnboardingError(409, "Avtalet kan laddas ner när arbetsgivaren har undertecknat.");
+  }
   const employerSignature = approval ? "\nArbetsgivarens underskrift\nNamn: " + decisionDetails(actor, approval) +
     "\nUndertecknat (UTC): " + approval.recorded_at + "\n" : "";
   return {
