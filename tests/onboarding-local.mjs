@@ -37,6 +37,7 @@ export async function startFixture(port = 3761) {
   await db.exec(await readFile(new URL("../supabase/migrations/20261202174938_remote_identity_review.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/20261202204814_early_remote_identity.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/20261207181020_employer_contract_decisions.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/20261207194707_legacy_employer_signature.sql", import.meta.url), "utf8"));
   await db.query("insert into public.employees values ($1,$2,$3,'cleaner',true,'Teststädare'),($4,$5,$6,'cleaner',true,'Annan teststädare')", [ownerEmployee, owner.id, owner.email, otherEmployee, other.id, other.email]);
   for (const [account, role] of [[owner, "cleaner"], [other, "cleaner"], [admin, "admin"], [reviewer, "supervisor"]]) {
     await db.query("insert into public.user_roles values ($1,$2,$3,true)", [account.id, account.email, role]);

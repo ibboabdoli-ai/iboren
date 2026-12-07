@@ -29,8 +29,8 @@ const decisions = {
 export function contractStatus(contract: ContractSummary) {
   if (contract.closure?.kind === "mutual_end") return "Avslutat genom överenskommelse · " + contract.closure.effectiveOn;
   if (contract.closure) return "Förslaget har dragits tillbaka";
-  if (!contract.plannedStartAt) return contract.signedAt ? "Undertecknat " + shortDate(contract.signedAt) : "Ej undertecknat";
   if (contract.employerApproval) return "Undertecknat av båda parter";
+  if (!contract.plannedStartAt) return contract.signedAt ? "Undertecknat " + shortDate(contract.signedAt) : "Ej undertecknat";
   if (Date.parse(contract.plannedStartAt) <= Date.now()) return "Planerad starttid har passerat";
   if (contract.signedAt) return "Undertecknat av arbetstagaren · väntar på arbetsgivaren";
   return "Avtalsförslag · väntar på arbetstagaren";
@@ -53,6 +53,7 @@ function ContractDecision({ contract, action, onDecision, busy }: {
       <summary className="cursor-pointer py-2 text-sm font-bold text-burgundy">{title}</summary>
       <form className="space-y-2 py-2" onSubmit={submit}>
         {action === "approveContract" && <>
+          {!contract.plannedStartAt && <p className="text-sm">Din underskrift får dagens datum. Arbetstagarens tidigare underskrift finns kvar.</p>}
           <label className="block text-sm font-bold">
             Namn på arbetsgivarens företrädare
             <input name="name" required maxLength={150} className={"mt-1 " + controlClass} />
@@ -146,8 +147,8 @@ export default function ContractHistory({ versions, api, employeeId, onDecision,
             )}
             {onDecision && !contract.closure && (
               <div className="grid w-full gap-2">
-                {index === 0 && contract.signedAt && contract.plannedStartAt &&
-                  !contract.employerApproval && Date.parse(contract.plannedStartAt) > Date.now() &&
+                {index === 0 && contract.signedAt && !contract.employerApproval &&
+                  (!contract.plannedStartAt || Date.parse(contract.plannedStartAt) > Date.now()) &&
                   <ContractDecision action="approveContract" contract={contract} busy={deciding} onDecision={onDecision} />}
                 {!contract.employerApproval && (contract.plannedStartAt || !contract.signedAt) &&
                   <ContractDecision action="withdrawContract" contract={contract} busy={deciding} onDecision={onDecision} />}

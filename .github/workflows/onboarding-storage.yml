@@ -8,6 +8,7 @@ on:
       - "app/api/**/employee-onboarding*/**"
       - "supabase/migrations/*employee_onboarding.sql"
       - "supabase/migrations/*employer_contract_decisions.sql"
+      - "supabase/migrations/*legacy_employer_signature.sql"
       - "tests/onboarding*"
       - ".github/workflows/onboarding-storage.yml"
 
@@ -43,6 +44,7 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261202174938_remote_identity_review.sql" >/dev/null
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261202204814_early_remote_identity.sql" >/dev/null
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261207181020_employer_contract_decisions.sql" >/dev/null
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261207194707_legacy_employer_signature.sql" >/dev/null
           psql "$DB_URL" -c "NOTIFY pgrst, 'reload schema'"
       - name: Build and verify document access
         run: |

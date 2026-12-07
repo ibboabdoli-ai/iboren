@@ -228,29 +228,51 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     assert.equal(oldApproval.name, "Tidigare företrädare");
     assert.equal(oldApproval.role, null);
 
-    const legacyId = randomUUID();
     const legacyText = "Syntetiskt äldre avtal";
     const legacyDigest = contractDigest(legacyText);
     const [{ identity_key: profileKey }] = (await fixture.db.query(
       "select identity_key from public.employee_onboarding_profiles where employee_id = $1", [ownerEmployee],
     )).rows;
-    await fixture.db.query("select public.employee_onboarding_issue_contract($1,$2,$3,$4,$5,$6)", [
-      ownerEmployee, admin.id, legacyId, profileKey,
-      seal(encryptionKey, { text: legacyText, employeeName: details.legalName }, "employee-contract:" + ownerEmployee + ":" + legacyId),
-      legacyDigest,
-    ]);
+    async function issueLegacyContract() {
+      const contractId = randomUUID();
+      await fixture.db.query("select public.employee_onboarding_issue_contract($1,$2,$3,$4,$5,$6)", [
+        ownerEmployee, admin.id, contractId, profileKey,
+        seal(encryptionKey, { text: legacyText, employeeName: details.legalName }, "employee-contract:" + ownerEmployee + ":" + contractId),
+        legacyDigest,
+      ]);
+      return contractId;
+    }
+
+    const legacyId = await issueLegacyContract();
+    const legacyDecision = { contractId: legacyId, digest: legacyDigest, confirmed: true, signerName: "Testchef Exempel", signerRole: "Företagsägare" };
+    await asAdmin("approveContract", legacyDecision, 409);
     await self("signContract", { contractId: legacyId, digest: legacyDigest, accepted: true, signerName: details.legalName });
     const legacyBefore = await asAdmin("downloadContract", { contractId: legacyId });
     assert.deepEqual(await self("downloadContract", { contractId: legacyId }), legacyBefore);
-    const legacyDecision = { contractId: legacyId, digest: legacyDigest, confirmed: true, signerName: "Testchef Exempel", signerRole: "Företagsägare" };
-    await asAdmin("approveContract", legacyDecision, 409);
+    assert.equal(legacyBefore.employerSignature, null);
     await asAdmin("withdrawContract", legacyDecision, 409);
-    await asAdmin("recordMutualContractEnd", { ...legacyDecision, effectiveOn: agreementDate, details: "Syntetiska avslutsvillkor." });
-    assert.deepEqual(await asAdmin("downloadContract", { contractId: legacyId }), legacyBefore);
-    assert.equal((await call(employee, owner)).latestContract.plannedStartAt, null);
+    const { recordedAt: legacyEmployerSignedAt } = await asAdmin("approveContract", legacyDecision);
+    const legacyAfter = await self("downloadContract", { contractId: legacyId });
+    assert.equal(legacyAfter.version, legacyBefore.version);
+    assert.equal(legacyAfter.body, legacyBefore.body);
+    assert.equal(legacyAfter.digest, legacyBefore.digest);
+    assert.deepEqual(legacyAfter.employeeSignature, legacyBefore.employeeSignature);
+    assert.equal(legacyAfter.employerSignature.name, legacyDecision.signerName);
+    assert.equal(legacyAfter.employerSignature.role, legacyDecision.signerRole);
+    assert.equal(Date.parse(legacyAfter.employerSignature.recordedAt), Date.parse(legacyEmployerSignedAt));
+    assert.ok(Date.parse(legacyEmployerSignedAt) >= Date.parse(legacyBefore.employeeSignature.recordedAt));
+    const latestLegacy = (await call(employee, owner)).latestContract;
+    assert.equal(latestLegacy.plannedStartAt, null);
+    assert.deepEqual(latestLegacy.employerApproval, legacyAfter.employerSignature);
+
+    const closedLegacyId = await issueLegacyContract();
+    await self("signContract", { contractId: closedLegacyId, digest: legacyDigest, accepted: true, signerName: details.legalName });
+    const closedDecision = { ...legacyDecision, contractId: closedLegacyId };
+    await asAdmin("recordMutualContractEnd", { ...closedDecision, effectiveOn: agreementDate, details: "Syntetiska avslutsvillkor." });
+    await asAdmin("approveContract", closedDecision, 409);
 
     const records = (await call(detail, admin)).contracts;
-    assert.deepEqual(records.filter((entry) => entry.signedAt).map((entry) => entry.version), [5, 4, 2, 1]);
+    assert.deepEqual(records.filter((entry) => entry.signedAt).map((entry) => entry.version), [6, 5, 4, 2, 1]);
     await asAdmin("setStatus", { status: "inactive" });
     assert.equal((await call(employee, owner)).status, "inactive");
     await self("saveProfile", { profile: details }, 409);
