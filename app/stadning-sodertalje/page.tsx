@@ -16,9 +16,9 @@ export const metadata: Metadata = publicPageMetadata("/stadning-sodertalje", {
 });
 
 const services = [
-  { icon: <Home />, title: "Hemstädning i Södertälje", text: "För enstaka eller återkommande städning hemma med tydlig bokningsförfrågan." },
+  { icon: <Home />, title: "Hemstädning i Södertälje", href: "/hemstadning-sodertalje", text: "För enstaka eller återkommande städning hemma med tydlig bokningsförfrågan." },
   { icon: <Truck />, title: "Flyttstädning i Södertälje", href: "/flyttstadning-sodertalje", text: "Se prisexempel med RUT och en checklista inför överlämningen." },
-  { icon: <Building2 />, title: "Kontorsstädning i Södertälje", text: "För företag och lokaler där frekvens, tider och kontaktperson behöver vara tydliga." }
+  { icon: <Building2 />, title: "Kontorsstädning i Södertälje", href: "/kontorsstadning-sodertalje", text: "För företag och lokaler där frekvens, tider och kontaktperson behöver vara tydliga." }
 ];
 
 const faq = [
@@ -41,8 +41,8 @@ export default function StadningSodertaljePage() {
             <h1 className="display mt-4 max-w-full text-5xl font-bold leading-[.9] text-porcelain md:text-8xl">Städning i Södertälje</h1>
             <p className="iboren-text-muted-dark mt-7 max-w-2xl text-lg leading-8 md:text-xl">Iboren hjälper dig skapa en tydlig bokningsförfrågan för städning i Södertälje: hemstädning, flyttstädning, kontorsstädning och fönsterputs.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/priser#pris-kalkylator" className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
-              <Link href="/tjanster" className="btn-secondary">Se tjänster</Link>
+              <Link href="/priser?area=S%C3%B6dert%C3%A4lje#pris-kalkylator" className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
+              <Link href="/boka-utan-konto?area=S%C3%B6dert%C3%A4lje" className="btn-secondary">Skicka förfrågan</Link>
             </div>
           </div>
           <aside className="iboren-card-glass iboren-card-glass-hover rounded-[2.5rem] p-8">
@@ -85,7 +85,7 @@ export default function StadningSodertaljePage() {
           <div className="mt-10 grid gap-4">
             {faq.map((item) => <article key={item.q} className="iboren-card-glass iboren-card-glass-hover rounded-[1.5rem] p-6"><h3 className="iboren-gold-accent font-bold">{item.q}</h3><p className="iboren-text-muted-dark mt-2 leading-7">{item.a}</p></article>)}
           </div>
-          <div className="iboren-card-glass iboren-card-glass-hover mt-10 rounded-[2rem] p-7"><h2 className="display text-4xl font-bold text-porcelain">Redo att skicka förfrågan?</h2><p className="iboren-text-muted-dark mt-3">Fyll i tjänst, adress, datum och kontaktuppgifter så återkommer Iboren.</p><Link href="/priser#pris-kalkylator" className="mt-6 inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Få pris direkt</Link></div>
+          <div className="iboren-card-glass iboren-card-glass-hover mt-10 rounded-[2rem] p-7"><h2 className="display text-4xl font-bold text-porcelain">Redo att skicka förfrågan?</h2><p className="iboren-text-muted-dark mt-3">Fyll i tjänst, adress, datum och kontaktuppgifter så återkommer Iboren.</p><Link href="/priser?area=S%C3%B6dert%C3%A4lje#pris-kalkylator" className="mt-6 inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Få pris direkt</Link></div>
         </div>
       </section>
     </main>
