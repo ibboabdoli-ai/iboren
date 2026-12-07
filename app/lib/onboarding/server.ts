@@ -7,7 +7,7 @@ import { contractDigest, identityKey, onboardingKey, seal, unseal } from "./cryp
 import {
   buildContract, employeeStatuses, identifyDocument, identityBucket, isUuid, legalName,
   maxIdentityBytes, parseDocumentUpload, plannedContractStart, readEmployerDefaults, record, validateEmployeeProfile,
-  type ContractDocument, type ContractSummary, type EmployeeDocument, type EmployeeOnboarding, type EmployeeProfile,
+  type ContractDocument, type ContractDownload, type ContractSummary, type EmployerSignature, type EmployeeDocument, type EmployeeOnboarding, type EmployeeProfile,
   type EmployeeStatus, type IdentityMethod, type IdentityMime, type IdentitySide,
 } from "./model";
 
@@ -142,8 +142,15 @@ function contractDecisions(actor: Actor) {
     .select("contract_id,kind,recorded_at,effective_on,sealed_details").eq("employee_id", actor.employeeId);
 }
 
-function decisionDetails(actor: Actor, row: DecisionRow) {
-  return unseal<string>(actor.key, row.sealed_details, decisionContext(actor.employeeId, row.contract_id, row.kind));
+function decisionDetails<T>(actor: Actor, row: DecisionRow) {
+  return unseal<T>(actor.key, row.sealed_details, decisionContext(actor.employeeId, row.contract_id, row.kind));
+}
+
+function employerSignature(actor: Actor, row: DecisionRow): EmployerSignature {
+  const details = decisionDetails<string | { name: string; role: string }>(actor, row);
+  return typeof details === "string"
+    ? { name: details, role: null, recordedAt: row.recorded_at }
+    : { ...details, recordedAt: row.recorded_at };
 }
 
 async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
@@ -166,11 +173,10 @@ async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
   const approvals = new Map<string, NonNullable<ContractSummary["employerApproval"]>>();
   const closures = new Map<string, NonNullable<ContractSummary["closure"]>>();
   for (const decision of queryData(decisionResult) ?? []) {
-    const details = decisionDetails(actor, decision);
     if (decision.kind === "approved") {
-      approvals.set(decision.contract_id, { name: details, recordedAt: decision.recorded_at });
+      approvals.set(decision.contract_id, employerSignature(actor, decision));
     } else {
-      closures.set(decision.contract_id, { kind: decision.kind, recordedAt: decision.recorded_at, effectiveOn: decision.effective_on, details });
+      closures.set(decision.contract_id, { kind: decision.kind, recordedAt: decision.recorded_at, effectiveOn: decision.effective_on, details: decisionDetails<string>(actor, decision) });
     }
   }
   const contracts = versions.map((row): ContractSummary => ({
@@ -205,7 +211,7 @@ async function findContract(actor: Actor, value: unknown) {
   return row;
 }
 
-async function getSignedContract(actor: Actor, value: unknown) {
+async function getSignedContract(actor: Actor, value: unknown): Promise<ContractDownload> {
   await getProfile(actor);
   const row = await findContract(actor, value);
   const acceptance = queryData(await actor.db.from("employee_onboarding_acceptances").select("contract_id,accepted_at,sealed_signer")
@@ -217,12 +223,18 @@ async function getSignedContract(actor: Actor, value: unknown) {
   if (!actor.admin && row.planned_start_at && !approval) {
     throw new OnboardingError(409, "Avtalet kan laddas ner när arbetsgivaren har undertecknat.");
   }
-  const employerSignature = approval ? "\nArbetsgivarens underskrift\nNamn: " + decisionDetails(actor, approval) +
-    "\nUndertecknat (UTC): " + approval.recorded_at + "\n" : "";
+  const employer = approval ? employerSignature(actor, approval) : null;
+  const employerText = employer ? "\nArbetsgivarens underskrift\nNamn: " + employer.name +
+    "\nUndertecknat (UTC): " + employer.recordedAt + "\n" + (employer.role ? "Befattning: " + employer.role + "\n" : "") : "";
+  const body = readContract(actor, row).text;
   return {
     version: row.version,
-    text: readContract(actor, row).text + "\n\nUnderskrift\nNamn: " + name + "\nUndertecknat (UTC): " +
-      acceptance.accepted_at + "\nAvtalsversion: " + row.version + "\nDokumentets SHA-256: " + row.document_sha256 + "\n" + employerSignature,
+    body,
+    digest: row.document_sha256,
+    employeeSignature: { name, recordedAt: acceptance.accepted_at },
+    employerSignature: employer,
+    text: body + "\n\nUnderskrift\nNamn: " + name + "\nUndertecknat (UTC): " +
+      acceptance.accepted_at + "\nAvtalsversion: " + row.version + "\nDokumentets SHA-256: " + row.document_sha256 + "\n" + employerText,
   };
 }
 
@@ -269,10 +281,19 @@ async function decideContract(actor: Actor, body: Record<string, unknown>, kind:
       !plannedContractStart({ startDate: effectiveOn, startTime: "00:00" }))) {
     throw new OnboardingError(400, "Ange datumet då överenskommelsen gäller.");
   }
-  const details = kind === "approved" ? legalName(body.signerName) :
-    kind === "withdrawn" ? "Arbetsgivaren har bekräftat att inget arbetspass avtalats separat." :
-    typeof body.details === "string" ? body.details.trim() : "";
-  if (!details || details.length > 1000) throw new OnboardingError(400, "Fyll i namn eller villkoren för överenskommelsen.");
+  let details: string | { name: string; role: string };
+  if (kind === "approved") {
+    const name = legalName(body.signerName);
+    const role = typeof body.signerRole === "string" ? body.signerRole.trim() : "";
+    if (!name || !role || role.length > 80 || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(role)) {
+      throw new OnboardingError(400, "Ange namn och befattning för arbetsgivarens företrädare.");
+    }
+    details = { name, role };
+  } else {
+    details = kind === "withdrawn" ? "Arbetsgivaren har bekräftat att inget arbetspass avtalats separat." :
+      typeof body.details === "string" ? body.details.trim() : "";
+    if (!details || details.length > 1000) throw new OnboardingError(400, "Fyll i villkoren för överenskommelsen.");
+  }
   if (kind === "approved" && process.env.EMPLOYEE_CONTRACT_SIGNING_ENABLED !== "true") {
     throw new OnboardingError(503, "Avtalet är inte öppet för underskrift.");
   }

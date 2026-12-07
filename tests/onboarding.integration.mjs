@@ -165,7 +165,7 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
       assert.equal(current.version, version);
       assert.equal(current.canSign, true);
       assert.equal(new Date(current.plannedStartAt).toISOString(), "2099-01-01T08:00:00.000Z");
-      const decision = { contractId: current.id, digest: current.digest, confirmed: true, signerName: "Testchef Exempel" };
+      const decision = { contractId: current.id, digest: current.digest, confirmed: true, signerName: "Testchef Exempel", signerRole: "Företagsägare" };
       await asAdmin("approveContract", decision, 409);
       await call(employees, owner, { ...decision, employeeId: ownerEmployee, action: "approveContract" }, 403);
       const approval = { contractId: current.id, digest: current.digest, accepted: true, signerName: details.legalName };
@@ -183,11 +183,17 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
       await self("downloadContract", { contractId: current.id }, 409);
       if (version === 1) {
         await asAdmin("approveContract", { ...decision, digest: "changed" }, 409);
+        await asAdmin("approveContract", { ...decision, signerRole: "" }, 400);
         const { recordedAt } = await asAdmin("approveContract", decision);
         assert.ok(recordedAt);
         assert.equal((await asAdmin("approveContract", decision)).recordedAt, recordedAt);
         const approvedCopy = await asAdmin("downloadContract", { contractId: current.id });
         assert.match(approvedCopy.text, /Arbetsgivarens underskrift\nNamn: Testchef Exempel/);
+        assert.equal(approvedCopy.employerSignature.name, "Testchef Exempel");
+        assert.equal(approvedCopy.employerSignature.role, "Företagsägare");
+        assert.equal(Date.parse(approvedCopy.employerSignature.recordedAt), Date.parse(recordedAt));
+        assert.equal(approvedCopy.body, current.text);
+        assert.equal(approvedCopy.digest, current.digest);
         assert.deepEqual(await self("downloadContract", { contractId: current.id }), approvedCopy);
         await asAdmin("withdrawContract", decision, 409);
         await asAdmin("recordMutualContractEnd", { ...decision, effectiveOn: agreementDate, details: "Betalas den 25:e.", confirmed: false }, 400);
@@ -213,7 +219,14 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     const expiring = (await call(employee, owner)).latestContract;
     await self("signContract", { contractId: expiring.id, digest: expiring.digest, accepted: true, signerName: details.legalName });
     await fixture.db.query("update public.employee_onboarding_contracts set planned_start_at = now() - interval '1 minute' where id = $1", [expiring.id]);
-    await asAdmin("approveContract", { contractId: expiring.id, digest: expiring.digest, confirmed: true, signerName: "Testchef Exempel" }, 409);
+    await asAdmin("approveContract", { contractId: expiring.id, digest: expiring.digest, confirmed: true, signerName: "Testchef Exempel", signerRole: "Företagsägare" }, 409);
+    await fixture.db.query("insert into public.employee_onboarding_contract_decisions (contract_id, employee_id, actor_user_id, kind, sealed_details) values ($1,$2,$3,'approved',$4)", [
+      expiring.id, ownerEmployee, admin.id,
+      seal(encryptionKey, "Tidigare företrädare", "employee-contract-decision:" + ownerEmployee + ":" + expiring.id + ":approved"),
+    ]);
+    const oldApproval = (await self("downloadContract", { contractId: expiring.id })).employerSignature;
+    assert.equal(oldApproval.name, "Tidigare företrädare");
+    assert.equal(oldApproval.role, null);
 
     const legacyId = randomUUID();
     const legacyText = "Syntetiskt äldre avtal";
@@ -229,7 +242,7 @@ test("employee onboarding App Router endpoints with an isolated Supabase fixture
     await self("signContract", { contractId: legacyId, digest: legacyDigest, accepted: true, signerName: details.legalName });
     const legacyBefore = await asAdmin("downloadContract", { contractId: legacyId });
     assert.deepEqual(await self("downloadContract", { contractId: legacyId }), legacyBefore);
-    const legacyDecision = { contractId: legacyId, digest: legacyDigest, confirmed: true, signerName: "Testchef Exempel" };
+    const legacyDecision = { contractId: legacyId, digest: legacyDigest, confirmed: true, signerName: "Testchef Exempel", signerRole: "Företagsägare" };
     await asAdmin("approveContract", legacyDecision, 409);
     await asAdmin("withdrawContract", legacyDecision, 409);
     await asAdmin("recordMutualContractEnd", { ...legacyDecision, effectiveOn: agreementDate, details: "Syntetiska avslutsvillkor." });

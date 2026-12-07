@@ -33,6 +33,18 @@ export type EmployeeDocument = {
   expiresAt: string;
 };
 
+export type ContractSignature = { name: string; recordedAt: string };
+export type EmployerSignature = ContractSignature & { role: string | null };
+
+export type ContractDownload = {
+  version: number;
+  body: string;
+  text: string;
+  digest: string;
+  employeeSignature: ContractSignature;
+  employerSignature: EmployerSignature | null;
+};
+
 export type ContractSummary = {
   id: string;
   version: number;
@@ -40,7 +52,7 @@ export type ContractSummary = {
   createdAt: string;
   signedAt: string | null;
   plannedStartAt: string | null;
-  employerApproval: { name: string; recordedAt: string } | null;
+  employerApproval: EmployerSignature | null;
   closure: { kind: "withdrawn" | "mutual_end"; recordedAt: string; effectiveOn: string | null; details: string } | null;
 };
 
