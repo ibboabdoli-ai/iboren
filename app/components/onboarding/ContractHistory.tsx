@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { signedContractWord } from "../../lib/onboarding/contractWord";
 import type { ContractSummary } from "../../lib/onboarding/model";
 import { secondaryClass, shortDate, userMessage, type OnboardingApi } from "./OnboardingGate";
 
@@ -20,12 +21,17 @@ export default function ContractHistory({ versions, api, employeeId }: { version
         setOpened(contract);
         return;
       }
-      const url = URL.createObjectURL(new Blob([contract.text], { type: "text/plain;charset=utf-8" }));
+      const url = URL.createObjectURL(signedContractWord(contract.text));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "anstallningsavtal-v" + contract.version + ".txt";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      link.download = `anstallningsavtal-v${contract.version}.docx`;
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
     } catch (error) {
       setMessage(userMessage(error));
     } finally {
@@ -47,7 +53,7 @@ export default function ContractHistory({ versions, api, employeeId }: { version
             {contract.signedAt && (
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, false)}>Visa undertecknat</button>
-                <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, true)}>Ladda ner textfil</button>
+                <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, true)}>Ladda ner Word</button>
               </div>
             )}
           </li>
