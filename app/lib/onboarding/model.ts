@@ -39,6 +39,9 @@ export type ContractSummary = {
   digest: string;
   createdAt: string;
   signedAt: string | null;
+  plannedStartAt: string | null;
+  employerApproval: { name: string; recordedAt: string } | null;
+  closure: { kind: "withdrawn" | "mutual_end"; recordedAt: string; effectiveOn: string | null; details: string } | null;
 };
 
 export type EmployeeOnboarding = {
@@ -190,7 +193,14 @@ export function identifyDocument(bytes: Uint8Array): IdentityMime | null {
   return null;
 }
 
-export function buildContract(profile: EmployeeProfile, input: unknown): ContractDocument | null {
+export function plannedContractStart(input: unknown) {
+  const terms = record(input);
+  const date = text(terms.startDate, 10, 10);
+  const time = text(terms.startTime, 5, 5);
+  return date && dateOnly(date) && time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? date + "T" + time : null;
+}
+
+export function buildContract(profile: EmployeeProfile, input: unknown, plannedStart?: string): ContractDocument | null {
   const value = record(input);
   const employer = text(value.employerName, 2, 150);
   const organization = digits(value.employerNumber, 10, 10);
@@ -210,11 +220,12 @@ export function buildContract(profile: EmployeeProfile, input: unknown): Contrac
   return {
     employeeName: profile.legalName,
     text: [
-      "Anställningsavtal · Särskild visstidsanställning (SÄVA)",
+      (plannedStart ? "Förslag till anställningsavtal" : "Anställningsavtal") + " · Särskild visstidsanställning (SÄVA)",
       "Parter\nArbetsgivare: " + employer + ", organisationsnummer " + organization + ", " + employerAddress +
         "\nArbetstagare: " + profile.legalName + ", " + profile.address + ", " + profile.postalCode + " " + profile.city,
       "Anställningsform och period\nSärskild visstidsanställning. Planerad period: " + start + " till och med " + end +
-        ". Tvingande regler om anställningstid, omvandling och företrädesrätt gäller.",
+        ". Tvingande regler om anställningstid, omvandling och företrädesrätt gäller." +
+        (plannedStart ? "\nPlanerad starttid första dagen: " + plannedStart.slice(11) + " (svensk tid)." : ""),
       "Arbetsuppgifter och arbetsplats\nStädarbete enligt uppdragsbeskrivning och säkerhetsinstruktioner.\n" + places,
       "Uppdrag och arbetstid\nErbjudna uppdrag kan accepteras eller avböjas. Inga arbetstimmar garanteras mellan uppdrag där inget arbete avtalats, i den mån villkoret är förenligt med lag och tillämpligt kollektivavtal. Arbetad tid rapporteras för varje uppdrag. Överenskomna uppdrag och tvingande rättigheter påverkas inte av denna klausul.\n" + hours,
       "Lön och semester\nBruttolön: " + amount.format(Number(hourly)) + " kr per arbetad timme. Semesterersättning: " +
@@ -222,7 +233,9 @@ export function buildContract(profile: EmployeeProfile, input: unknown): Contrac
       "Utrustning och material\nArbetsgivaren anger vilken utrustning och vilka produkter som tillhandahålls för uppdraget. Arbetstagaren följer instruktionerna och rapporterar brister eller risker.",
       "Sekretess och kunders integritet\nKunduppgifter, adresser och tillträdesuppgifter används bara för arbetet och hanteras enligt arbetsgivarens instruktioner. Lagstadgade rättigheter, såsom rätten att rapportera missförhållanden, påverkas inte.",
       "Övriga anställningsvillkor\n" + conditions,
-      "Elektronisk underskrift\nArbetstagaren anger sitt fullständiga juridiska namn i sitt autentiserade konto. Avtalsversion, dokumentets kontrollsumma och tidpunkten för underskriften sparas."
+      plannedStart
+        ? "Elektroniska underskrifter\nArbetstagaren kan underteckna förslaget i panelen. Förslaget bekräftas i panelen när arbetsgivaren har undertecknat samma version före planerad arbetsstart. Invänta arbetsgivarens besked innan du påbörjar arbetet. Detta påverkar inte villkor som redan avtalats separat eller rättigheter enligt lag. Namn, avtalsversion, kontrollsumma och tiderna för underskrifterna sparas."
+        : "Elektronisk underskrift\nArbetstagaren anger sitt fullständiga juridiska namn i sitt autentiserade konto. Avtalsversion, dokumentets kontrollsumma och tidpunkten för underskriften sparas."
     ].join("\n\n")
   };
 }
