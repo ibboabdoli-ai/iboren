@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { ContractSummary } from "../../lib/onboarding/model";
+import { signedContractWord } from "../../lib/onboarding/contractWord";
+import type { ContractDownload, ContractSummary } from "../../lib/onboarding/model";
 import { controlClass, secondaryClass, shortDate, userMessage, type OnboardingApi } from "./OnboardingGate";
 
 type DecisionAction = "approveContract" | "withdrawContract" | "recordMutualContractEnd";
@@ -44,17 +45,23 @@ function ContractDecision({ contract, action, onDecision, busy }: {
     const form = new FormData(event.currentTarget);
     void onDecision(action, {
       contractId: contract.id, digest: contract.digest, confirmed: form.get("confirmed") === "on",
-      signerName: form.get("name"), effectiveOn: form.get("effectiveOn"), details: form.get("details"),
+      signerName: form.get("name"), signerRole: form.get("role"), effectiveOn: form.get("effectiveOn"), details: form.get("details"),
     }, success);
   }
   return (
     <details className="rounded-lg border border-burgundy/15 p-2">
       <summary className="cursor-pointer py-2 text-sm font-bold text-burgundy">{title}</summary>
       <form className="space-y-2 py-2" onSubmit={submit}>
-        {action === "approveContract" && <label className="block text-sm font-bold">
-          Namn på arbetsgivarens företrädare
-          <input name="name" required maxLength={150} className={"mt-1 " + controlClass} />
-        </label>}
+        {action === "approveContract" && <>
+          <label className="block text-sm font-bold">
+            Namn på arbetsgivarens företrädare
+            <input name="name" required maxLength={150} className={"mt-1 " + controlClass} />
+          </label>
+          <label className="block text-sm font-bold">
+            Befattning
+            <input name="role" required maxLength={80} placeholder="Till exempel företagsägare" className={"mt-1 " + controlClass} />
+          </label>
+        </>}
         {action === "recordMutualContractEnd" && <>
           <p className="text-sm">Spara arbetstagarens skriftliga godkännande tillsammans med originalavtalet.</p>
           <label className="block text-sm font-bold">
@@ -87,19 +94,26 @@ export default function ContractHistory({ versions, api, employeeId, onDecision,
     setBusy(true);
     setMessage("");
     try {
-      const contract = await api<{ version: number; text: string }>("", {
+      const contract = await api<ContractDownload>("", {
         action: "downloadContract", employeeId, contractId: id,
       });
       if (!download) {
         setOpened(contract);
         return;
       }
-      const url = URL.createObjectURL(new Blob([contract.text], { type: "text/plain;charset=utf-8" }));
+      const logo = await fetch("/brand/iboren-contract-logo.png");
+      if (!logo.ok) throw new Error("Iborens logotyp kunde inte laddas. Försök igen.");
+      const url = URL.createObjectURL(signedContractWord(contract, new Uint8Array(await logo.arrayBuffer())));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "anstallningsavtal-v" + contract.version + ".txt";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      link.download = `anstallningsavtal-v${contract.version}.docx`;
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
     } catch (error) {
       setMessage(userMessage(error));
     } finally {
@@ -120,13 +134,14 @@ export default function ContractHistory({ versions, api, employeeId, onDecision,
               {contract.plannedStartAt && <p className="text-xs">Planerad start {new Date(contract.plannedStartAt).toLocaleString("sv-SE", {
                 timeZone: "Europe/Stockholm", dateStyle: "medium", timeStyle: "short",
               })}</p>}
-              {contract.employerApproval && <p className="text-xs">Arbetsgivarens underskrift: {contract.employerApproval.name} · {shortDate(contract.employerApproval.recordedAt)}</p>}
+              {contract.employerApproval && <p className="text-xs">Arbetsgivarens underskrift: {contract.employerApproval.name}
+                {contract.employerApproval.role ? ", " + contract.employerApproval.role : ""} · {shortDate(contract.employerApproval.recordedAt)}</p>}
               {contract.closure?.kind === "mutual_end" && <p className="whitespace-pre-wrap break-words text-sm">{contract.closure.details}</p>}
             </div>
             {contract.signedAt && (employeeId || !contract.plannedStartAt || contract.employerApproval) && (
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, false)}>Visa undertecknat</button>
-                <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, true)}>Ladda ner textfil</button>
+                <button type="button" className={secondaryClass} disabled={busy} onClick={() => open(contract.id, true)}>Ladda ner Word</button>
               </div>
             )}
             {onDecision && !contract.closure && (
