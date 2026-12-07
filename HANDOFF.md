@@ -1,6 +1,6 @@
 # Iboren project handoff
 
-Last updated: 2026-12-01
+Last updated: 2026-12-07
 Project: Iboren cleaning/booking website
 Production: https://iboren.se
 Vercel preview/main: https://iboren.vercel.app
@@ -16,6 +16,16 @@ Official public email: hej@iboren.se
 - Avoid unnecessary Vercel deploys and avoid wasting build minutes.
 - After meaningful project changes, update this handoff.
 - Treat this handoff as the project lead source of truth for future Iboren work.
+
+## Organic local acquisition (2026-12-07)
+
+- The user prioritizes customer acquisition without paid advertising. Do not invent reviews, customer stories or real-work photographs.
+- A truthful Swedish flyttstädning post was published and verified LIVE on Iboren's Google Business Profile, linking to `/flyttstadning-sodertalje`.
+- PR #111 (`14d5d82`) improved the Södertälje hub's local service links and carried service/area context into quote links. Production reached READY and the live page was checked.
+- Search Console, Web, November 8–December 5: 4 clicks, approximately 6.58k impressions, average position 43.4. These are organic search metrics, separate from Google Business Profile views. This is a baseline, not a growth forecast.
+- The sitemap showed Success. The December 4 indexing report showed 31 indexed pages, 27 discovered but not indexed and 6 crawled but not indexed; redirects and proper canonical alternatives are not automatically defects.
+- Search Console accepted indexing requests for `/kontorsstadning-sodertalje` (not indexed, last crawl September 4) and the updated `/stadning-sodertalje` hub (already indexed). Acceptance does not guarantee indexing or ranking; do not repeatedly submit them.
+- The `/hemstadning-sodertalje` update adds illustrative 65 m² prices for one-off and biweekly visits using the existing calculator, with both pre/post-RUT amounts and the shared supplies fee. It clarifies scope, conditions, preparation and account-free requests. Validation and deployment evidence belong in the PR/release record.
 
 ## Employee wage offers (2026-12-03)
 
