@@ -129,6 +129,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const body = await request.json().catch(() => null) as OfferPayload | null;
   const employeeId = cleanText(body?.employee_id, 80);
   const note = cleanText(body?.note, 500) || null;
+  const expectedUpdatedAt = body?.expected_updated_at;
   if (!employeeId) return NextResponse.json({ ok: false, message: "employee_id is required." }, { status: 400 });
   try {
     const booking = await loadBooking(admin.supabase, (await params).id);
@@ -137,10 +138,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!employee?.id || !employee.active || employee.role !== "cleaner") return NextResponse.json({ ok: false, message: "Selected employee is not an active cleaner." }, { status: 400 });
     const { data: existing, error: existingError } = await admin.supabase.from("booking_assignments").select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").eq("booking_id", (await params).id).eq("employee_id", employee.id).in("status", [...ACTIVE_STATUSES, "cancelled"]).order("updated_at", { ascending: false }).limit(1).maybeSingle<AssignmentRow>();
     if (existingError) throw existingError;
+    if (expectedUpdatedAt !== undefined && (existing?.status !== "declined" || existing.updated_at !== expectedUpdatedAt)) {
+      return NextResponse.json({ ok: false, message: "The offer has changed. Refresh before resending it." }, { status: 409 });
+    }
     if (existing && ["accepted", "confirmed", "completed"].includes(existing.status)) return NextResponse.json({ ok: false, message: "Close the current assignment before sending another offer." }, { status: 400 });
     const payload = { booking_id: (await params).id, employee_id: employee.id, assigned_by: admin.user.id, status: "assigned", note, updated_at: new Date().toISOString() };
     const query = existing?.id ? admin.supabase.from("booking_assignments").update(payload).eq("id", existing.id).eq("status", existing.status).eq("updated_at", existing.updated_at).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>() : admin.supabase.from("booking_assignments").insert(payload).select("id, booking_id, employee_id, assigned_by, status, note, created_at, updated_at").single<AssignmentRow>();
     const { data: assignment, error: saveError } = await query;
+    if (expectedUpdatedAt !== undefined && saveError?.code === "PGRST116") {
+      return NextResponse.json({ ok: false, message: "The offer has changed. Refresh before resending it." }, { status: 409 });
+    }
     if (saveError) return NextResponse.json({ ok: false, message: saveError.message }, { status: 500 });
     let cleanerEmail: EmailResult = { sent: false, skipped: true, reason: "not_attempted" };
     try { cleanerEmail = await notifyOffer({ booking, employee, note }); } catch { cleanerEmail = { sent: false, skipped: false, reason: "exception" }; }
