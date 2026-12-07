@@ -141,6 +141,40 @@ test("cancellation is limited to admins and to the specified booking", async (t)
   assert.deepEqual(state.emails, []);
 });
 
+test("resending a declined offer reopens the same assignment and emails only that cleaner", async (t) => {
+  const state = fixture(t);
+  state.assignment.status = "accepted";
+  state.replacement.status = "declined";
+  const resend = { employee_id: "cleaner-two", expected_updated_at: updatedAt };
+
+  const response = await admin.POST(request("POST", resend), booking);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.assignment.id, replacementId);
+  assert.equal(result.assignment.status, "assigned");
+  assert.equal(result.cleanerEmail.sent, true);
+  assert.equal(state.replacement.status, "assigned");
+  assert.equal(state.assignment.status, "accepted");
+  assert.equal(state.booking.status, "confirmed");
+
+  assert.equal((await admin.POST(request("POST", resend), booking)).status, 409);
+  assert.deepEqual(state.writes, ["booking_assignments"]);
+  assert.deepEqual(state.emails.map((email) => email.to), [["replacement@example.test"]]);
+});
+
+test("resending a declined offer cannot overwrite a concurrent change", async (t) => {
+  const state = fixture(t);
+  state.replacement.status = "declined";
+  state.onNextWrite(() => {
+    state.replacement.status = "confirmed";
+  });
+
+  const response = await admin.POST(request("POST", { employee_id: "cleaner-two", expected_updated_at: updatedAt }), booking);
+  assert.equal(response.status, 409);
+  assert.equal(state.replacement.status, "confirmed");
+  assert.deepEqual(state.emails, []);
+});
+
 test("cancellation cannot overwrite a newer or completed assignment", async (t) => {
   const state = fixture(t);
   const stale = { ...cancellation, expected_updated_at: "2026-11-30T10:00:00+00:00" };
