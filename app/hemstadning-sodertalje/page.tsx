@@ -111,7 +111,7 @@ export default function Page() {
             <Link href={quoteRequestHref("sv", context)} className="btn-primary">Skicka förfrågan</Link>
             <a href="tel:+46760354141" className="btn-secondary">Ring 076-035 41 41</a>
           </div>
-          <p className="iboren-text-muted-dark mt-8 leading-7">Ska du lämna bostaden? Läs om <Link href="/flyttstadning-sodertalje" className="iboren-gold-accent underline underline-offset-4">flyttstädning i Södertälje</Link>. Du kan också se <Link href="/stadning-sodertalje" className="iboren-gold-accent underline underline-offset-4">alla våra städtjänster i Södertälje</Link>.</p>
+          <p className="iboren-text-muted-dark mt-8 leading-7">Behöver fönstren också putsas? Se prisexempel för <Link href="/fonsterputs-sodertalje" className="iboren-gold-accent underline underline-offset-4">fönsterputs i Södertälje</Link>. Ska du lämna bostaden? Läs om <Link href="/flyttstadning-sodertalje" className="iboren-gold-accent underline underline-offset-4">flyttstädning i Södertälje</Link>. Du kan också se <Link href="/stadning-sodertalje" className="iboren-gold-accent underline underline-offset-4">alla våra städtjänster i Södertälje</Link>.</p>
         </div>
       </section>
     </LocalServicePage>

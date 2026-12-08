@@ -11,6 +11,7 @@ type LocalServicePageProps = {
   slug: string;
   eyebrow: string;
   title: string;
+  titleSizeClassName?: string;
   description: string;
   intro: string;
   bullets: string[];
@@ -65,7 +66,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
           <div>
             <Link href="/" className="iboren-gold-accent mb-10 inline-flex text-sm font-bold">← Tillbaka</Link>
             <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">{props.eyebrow}</p>
-            <h1 className="display mt-4 [overflow-wrap:anywhere] text-[clamp(2.35rem,10vw,3.75rem)] font-bold leading-[.9] text-porcelain md:text-8xl">{props.title}</h1>
+            <h1 className={`display mt-4 [overflow-wrap:anywhere] font-bold leading-[.9] text-porcelain ${props.titleSizeClassName ?? "text-[clamp(2.35rem,10vw,3.75rem)] md:text-8xl"}`}>{props.title}</h1>
             <p className="iboren-text-muted-dark mt-7 max-w-2xl text-lg leading-8 md:text-xl">{props.intro}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={priceHref} className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
