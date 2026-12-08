@@ -16,10 +16,10 @@ export const metadata: Metadata = publicPageMetadata("/stadning-stockholm", {
 });
 
 const services = [
-  { icon: <Home />, title: "Hemstädning i Stockholm", text: "För hem, lägenheter och återkommande bokningsförfrågningar med tydligt underlag." },
-  { icon: <Truck />, title: "Flyttstädning i Stockholm", text: "För flyttstädning där adress, yta, datum och praktiska detaljer behöver stämmas av." },
-  { icon: <Building2 />, title: "Kontorsstädning i Stockholm", text: "För kontor och lokaler med behov av återkommande service och tydlig kontaktväg." },
-  { icon: <Sparkles />, title: "Fönsterputs", text: "För hem och arbetsplatser, som separat tjänst eller tillval till annan städning." }
+  { icon: <Home />, title: "Hemstädning i Stockholm", href: "/hemstadning-stockholm", text: "Städhjälp i hemmet vid ett enstaka besök eller återkommande, enligt överenskommen omfattning." },
+  { icon: <Truck />, title: "Flyttstädning i Stockholm", href: "/flyttstadning-stockholm", text: "Se prisexempel före och efter RUT, välj tillval och planera städningen inför besiktning eller överlämning." },
+  { icon: <Building2 />, title: "Kontorsstädning i Stockholm", href: "/kontorsstadning-stockholm", text: "För kontor och lokaler med behov av återkommande service och tydlig kontaktväg." },
+  { icon: <Sparkles />, title: "Fönsterputs", href: "/tjanster/fonsterputs", text: "För hem och arbetsplatser, som separat tjänst eller tillval till annan städning." }
 ];
 
 const faq = [
@@ -61,7 +61,7 @@ export default function StadningStockholmPage() {
           <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">Tjänster i Stockholm</p>
           <h2 className="display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Städning för hem, flytt och arbetsplats.</h2>
           <div className="mt-10 grid gap-5 md:grid-cols-2">
-            {services.map((service) => <article key={service.title} className="iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6"><div className="iboren-gold-accent mb-6 grid h-12 w-12 place-items-center rounded-full border border-gold/30 bg-gold/10">{service.icon}</div><h3 className="display text-3xl font-bold text-porcelain">{service.title}</h3><p className="iboren-text-muted-dark mt-3 leading-7">{service.text}</p></article>)}
+            {services.map((service) => <article key={service.title} className="iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6"><div className="iboren-gold-accent mb-6 grid h-12 w-12 place-items-center rounded-full border border-gold/30 bg-gold/10">{service.icon}</div><h3 className="display text-3xl font-bold text-porcelain"><Link href={service.href} className="underline decoration-gold/40 underline-offset-4">{service.title}</Link></h3><p className="iboren-text-muted-dark mt-3 leading-7">{service.text}</p></article>)}
           </div>
         </div>
       </section>
