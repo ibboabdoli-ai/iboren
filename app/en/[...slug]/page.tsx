@@ -2,6 +2,8 @@ import { getLanguagePaths, publicPageMetadata } from "../../lib/siteMetadata";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import EnglishInfoPage from "../../EnglishInfoPage";
+import { formatSek } from "../../lib/pricingCalculator";
+import { windowCleaningExamples } from "../../lib/windowCleaningExamples";
 
 type FaqItem = { q: string; a: string };
 
@@ -233,7 +235,20 @@ const cityContent: Record<string, PageContent> = {
     ]
   },
   "move-out-cleaning-sodertalje": withCity(serviceContent["move-out-cleaning"], "Södertälje", "Move-out cleaning in Södertälje", "move-out-cleaning-sodertalje", "Send a request for move-out cleaning in Södertälje. Iboren checks size, condition, access and availability before confirmation."),
-  "window-cleaning-sodertalje": withCity(serviceContent["window-cleaning"], "Södertälje", "Window cleaning in Södertälje", "window-cleaning-sodertalje", "Send a request for window cleaning in Södertälje. Price depends on windows, access, floor level and condition."),
+  "window-cleaning-sodertalje": {
+    ...withCity(serviceContent["window-cleaning"], "Södertälje", "Window cleaning in Södertälje", "window-cleaning-sodertalje", "Window cleaning in Södertälje: see price examples before and after RUT, choose inside, outside or both sides, and request a quote without an account."),
+    points: ["Choose inside, outside or both sides", "Price examples before and after RUT", "Request a quote without an account", "We agree the scope, final price and time before confirming"],
+    included: ["Cleaning the glass surfaces agreed in your quote", "Review of window type, number, floor level and access", "Separate assessment of glazing bars, glass between panes and balcony glazing", "Home cleaning can be combined with window cleaning by agreement"],
+    priceText: windowCleaningExamples.map(({ windows, estimate }) => `${windows} windows, both sides: ${formatSek(estimate.afterRut)} after RUT (${formatSek(estimate.beforeRut)} before RUT).`).join(" ") + " Estimates include VAT per visit, for a standalone service in normal condition, on the ground floor with normal access and parking. No balcony glazing, extras, short-notice or weekend/evening surcharges. No separate material, travel or other fees are assumed; any such costs and special window types are confirmed in the quote. RUT depends on eligibility and remaining allowance.",
+    faq: [
+      { q: "What affects the window cleaning price?", a: "The number and type of windows, the sides to clean, condition, floor level and access affect the quote. Use the calculator for an initial estimate. We confirm the final price before the booking becomes binding." },
+      { q: "Do you clean inside, outside or both sides?", a: "You can select inside only, outside only or both sides in the calculator. Describe glazing bars, glass between panes or windows that open in a special way in your message so we can agree the scope." },
+      { q: "Are balcony glazing and hard-to-reach windows included?", a: "Balcony glazing is not included in the examples. You can select a small or large glazed balcony in the request. High or hard-to-reach windows need a separate assessment before we confirm the scope and price." },
+      { q: "Can RUT apply to window cleaning?", a: "Eligible window cleaning in the home may qualify for a deduction of up to 50% of approved labour costs when Skatteverket's conditions are met and you have allowance left. Materials, travel and other costs do not qualify. The examples assume the labour is eligible." },
+      { q: "How do I request a quote without an account?", a: "Choose window cleaning and Södertälje, then enter the window count, sides to clean, preferred date and access details. Describe any unusual glazing. You do not need an account. We check availability and agree the price and time before confirming. Before the visit, clear space by the windows and move fragile items." },
+      { q: "Can I combine window cleaning with home cleaning?", a: "Yes. Select window cleaning as an add-on to home cleaning or describe the combination in your message. The examples on this page are for window cleaning as a separate service. A combined job is quoted according to its agreed scope." }
+    ]
+  },
   "office-cleaning-sodertalje": withCity(serviceContent["office-cleaning"], "Södertälje", "Office cleaning in Södertälje", "office-cleaning-sodertalje", "Request office cleaning in Södertälje for workplaces, offices and recurring business cleaning needs."),
   "home-cleaning-stockholm": withCity(serviceContent["home-cleaning"], "Stockholm", "Home cleaning in Stockholm", "home-cleaning-stockholm", "Send a request for home cleaning in Stockholm with preferred date, address, size, frequency and cleaning needs."),
   "move-out-cleaning-stockholm": withCity(serviceContent["move-out-cleaning"], "Stockholm", "Move-out cleaning in Stockholm", "move-out-cleaning-stockholm", "Send a request for move-out cleaning in Stockholm. Iboren checks size, condition, access and availability before confirmation."),
