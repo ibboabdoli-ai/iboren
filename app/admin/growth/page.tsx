@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { keywordTargets, statuses } from '../../lib/growth/catalog';
 import { comparable, topTen, trackingLink, type Document, type SearchReport, type panelState } from '../../lib/growth/model';
+import { watchGrowthIdentity } from '../../lib/growth/clientIdentity';
 import styles from './growth.module.css';
 
 type Data = ReturnType<typeof panelState> & { checkedAt: string; funnel: Record<string, unknown> | null; previousFunnel: Record<string, unknown> | null; history: {kind:string;key:string;revision:number;created_at:string;before_value:unknown;after_value:unknown}[] };
@@ -36,7 +37,16 @@ export default function GrowthPage() {
     setAuthRequired(false); return result;
   }
   async function load() { setBusy(true);setMessage('');try { const result=await api();setData(result);setCompany(result.company); } catch(e) {setMessage(e instanceof Error?e.message:'Ett fel uppstod.');}finally{setBusy(false);} }
-  useEffect(()=>{void load(); const sub=supabase?.auth.onAuthStateChange((_event,session)=>{if(!session){setData(null);setCompany({});setPreview(null);setAuthRequired(true);}});return()=>sub?.data.subscription.unsubscribe();},[]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{
+    const stop = supabase ? watchGrowthIdentity(supabase.auth, () => {
+      setData(null);setCompany({});setPreview(null);setPending(null);
+      setPlatform({});setEditing(null);setDraft('');setCsv('');setChartCsv('');
+      setAuthRequired(true);
+      window.location.reload();
+    }) : undefined;
+    void load();
+    return () => stop?.();
+  },[]); // eslint-disable-line react-hooks/exhaustive-deps
   async function propose(body: Record<string,unknown>) {setBusy(true);setMessage('');setPreview(null);try{const result=await api({...body,preview:true});setPending(body);setPreview(result);}catch(e){setMessage(e instanceof Error?e.message:'Ogiltigt underlag.');}finally{setBusy(false);}}
   async function save() {if(!preview||!pending)return;setBusy(true);try {const result=await api({...pending,preview:false,digest:preview.digest,revision:preview.revision});setPreview(null);setPending(null);await load();setMessage(result.duplicate?'Samma underlag finns redan. Ingen dubblett skapades.':'Sparat internt. Ingen extern profil ändrades.');}catch(e){setMessage(e instanceof Error?e.message:'Kunde inte spara.');}finally{setBusy(false);}}
   async function readFile(file:File|undefined, setter:(s:string)=>void) {if(!file)return;if(file.size>180000){setMessage('Filen får vara högst 180 kB.');return;}setter(await file.text());}
