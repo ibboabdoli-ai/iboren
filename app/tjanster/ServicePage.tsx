@@ -10,7 +10,7 @@ export type ServicePageData = {
   faq: Array<{ question: string; answer: string }>;
 };
 
-export default function ServicePage({ service }: { service: ServicePageData }) {
+export default function ServicePage({ service, children }: { service: ServicePageData; children?: React.ReactNode }) {
   const isOfficeCleaning = service.title === "Kontorsstädning";
   const requestHref = quoteRequestHref("sv", { service: service.title });
   const priceHref = quotePriceHref("sv", { service: service.title });
@@ -88,6 +88,7 @@ export default function ServicePage({ service }: { service: ServicePageData }) {
           <div className="service-cta-card iboren-card-glass iboren-card-glass-hover mt-10 rounded-[2rem] p-7"><h2 className="display text-4xl font-bold">Vill du gå vidare?</h2><p className="iboren-text-muted-dark mt-3">Beräkna ett uppskattat pris eller skicka en bokningsförfrågan.</p><div className="mt-6 flex flex-col gap-3 sm:flex-row"><Link href={priceHref} className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Få pris direkt</Link><Link href={requestHref} className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">Skicka förfrågan</Link></div></div>
         </div>
       </section>
+      {children}
     </main>
   );
 }

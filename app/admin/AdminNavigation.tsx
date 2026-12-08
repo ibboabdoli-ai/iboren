@@ -19,6 +19,7 @@ const toolLinks = [
   { href: "/admin/payroll-paid", label: "Utbetalningsarkiv" },
   { href: "/admin/reviews", label: "Kundomdömen" },
   { href: "/admin/analytics", label: "Besöksstatistik" },
+  { href: "/admin/growth", label: "Synlighet · مرغی" },
   { href: "/admin#staff-access", label: "Personalbehörigheter" },
   { href: "/supervisor", label: "Arbetsledarvy" },
   { href: "/cleaner", label: "Personalvy · Svenska" },
