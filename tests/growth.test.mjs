@@ -29,6 +29,8 @@ test('CSV rejects malformed, repeated, oversized and incorrect measurements; acc
   for(const bad of [csv+'hemstädning södertälje,1,20,5%,9.5\n',csv.replace('1,20','21,20'),csv.replace('9.5','=1+1'),csv.replace('9.5','-1')]) assert.throws(()=>parseSearchImport({scope,csv:bad}));
   assert.throws(()=>parseSearchImport({scope:{...scope,start:'2026-11-10'},csv}));
   assert.throws(()=>parseSearchImport({scope:{...scope,end:'2026-02-30'},csv}));
+  const today=new Date().toISOString().slice(0,10);
+  assert.throws(()=>parseSearchImport({scope:{...scope,start:new Date(Date.parse(today)-27*86400000).toISOString().slice(0,10),end:today},csv}));
 });
 test('28 day chart totals are weighted by impressions, not query sums; mismatched periods rejected',()=>{
   const days=Array.from({length:28},(_,i)=>new Date(Date.parse(scope.start)+i*86400000).toISOString().slice(0,10));
@@ -38,6 +40,7 @@ test('28 day chart totals are weighted by impressions, not query sums; mismatche
   assert.equal(report.totals.position,(20*2+270*10)/290);
   assert.throws(()=>parseSearchImport({scope,csv,chartCsv:chartCsv.replace(days[0],days[1])}));
   assert.throws(()=>parseSearchImport({scope,csv,chartCsv:chartCsv.replace(days[0],'2026-11-08')}));
+  assert.throws(()=>parseSearchImport({scope,csv,chartCsv:chartCsv.replace('1,20,0%,2','1,20,0%,0')}));
 });
 test('company and platform edits exclude home addresses, secrets, external sync and unknown fields',()=>{
   assert.equal(cleanCompany({...companyDefaults,address:'Private address'}).address,undefined);

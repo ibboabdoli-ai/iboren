@@ -48,7 +48,7 @@ export default function GrowthPage() {
   const states=data?.platforms??[];
   const freeRoutes=states.filter(p=>p.free===true&&p.sweden===true&&p.route==='manual');
   const publicProfiles=states.filter(p=>p.state.public===true);
-  const verified=states.filter(p=>p.state.status==='verified');
+  const verified=publicProfiles.filter(p=>p.state.status==='verified');
   const sourceMetrics=data?.documents.find(d=>d.kind==='metrics'&&d.key==='google-business')?.value;
   const metricFields=[['formStarts','Formulärstarter (händelser)'],['submittedRequests','Skickade formulär (databas)'],['uniqueContacts','Unika kontaktadresser¹'],['createdBookings','Skapade bokningar'],['cohortConfirmed','Nu bekräftade av dessa²'],['cohortCompleted','Nu slutförda av dessa²'],['completedInPeriod','Slutförda under perioden'],['actualCalls','Faktiska samtal'],['attributedRevenue','Intäkt från kanal'],['profit','Vinst från kanal']];
   const platformOptions=states.filter(p=>filter==='all'||p.group===filter||p.state.status===filter);

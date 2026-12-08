@@ -48,7 +48,7 @@ function isoDate(v: unknown): string {
 }
 export function parseScope(raw: unknown): Scope {
   const s = record(raw); const start = isoDate(s.start), end = isoDate(s.end);
-  if ((Date.parse(end) - Date.parse(start)) / 86400000 !== 27 || end > new Date().toISOString().slice(0, 10)) fail('Välj 28 avslutade kalenderdagar.');
+  if ((Date.parse(end) - Date.parse(start)) / 86400000 !== 27 || end >= new Date().toISOString().slice(0, 10)) fail('Välj 28 avslutade kalenderdagar.');
   if (!['google', 'bing'].includes(String(s.engine)) || !['all', 'swe'].includes(String(s.country)) || !['all', 'desktop', 'mobile', 'tablet'].includes(String(s.device)) || s.searchType !== 'web') fail('Ogiltiga sökfilter.');
   return { engine: s.engine as Scope['engine'], start, end, country: s.country as Scope['country'], device: s.device as Scope['device'], searchType: 'web' };
 }
@@ -73,7 +73,7 @@ export function parseSearchImport(raw: unknown): SearchReport {
     for (const [d, c, im, , pos] of chart) {
       const date = isoDate(d); if (date < scope.start || date > scope.end || days.has(date)) fail('Diagramdatum matchar inte perioden eller innehåller dubbletter.'); days.add(date);
       const cn = numeric(c, true), n = numeric(im, true), position = numeric(pos);
-      if (cn === null || n === null || cn > n || (position !== null && (position < 0 || position > 1000))) fail('Diagrammet saknar giltiga totalsiffror.');
+      if (cn === null || n === null || cn > n || (position !== null && (position < (n ? 1 : 0) || position > 1000))) fail('Diagrammet saknar giltiga totalsiffror.');
       clicks += cn; impressions += n; if (n && position === null) missingPosition = true; weighted += n * (position ?? 0);
     }
     if (days.size !== 28) fail('Diagrammet måste innehålla alla 28 dagar.');

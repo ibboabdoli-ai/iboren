@@ -32,6 +32,14 @@ Funnel RPC returns aggregate counts only. Uniqueness approximates contact identi
 
 Tests use synthetic fixtures only in the test process. Production data is never seeded from test fixtures. Existing booking, RUT, supplies and onboarding tests must continue passing.
 
+## Verification on 2026-12-08
+
+All 43 tests pass, including the HTTP preview/save flow, denial of non-admin requests even with a warm cache, bounded payloads, database privileges, revisions, deduplication and the existing booking/RUT regressions. Lint, typecheck and production build pass; existing unrelated lint warnings remain. Built HTML checks cover canonical/hreflang, sitemap inclusion, valid JSON-LD and 191 internal links across the nine target pages. Admin HTML is noindex and contains no private imported metrics.
+
+Desktop and mobile presentation were inspected with a temporary local, read-only snapshot of authorized aggregate data. The mobile check used a 390px iframe because the browser viewport override did not take effect. Tab navigation, company fields, CSV controls and the platform review drawer were checked. Temporary routes and their data were removed before the release build. This visual check does not replace authenticated end-to-end testing against the preview API. The deep-cleaning enquiry link selects the existing service and city; no test booking was submitted.
+
+The protected preview rejects anonymous API access. Existing Google sign-in returned to the production origin instead of establishing a preview session. Authenticated preview import/save remains a release gate. The precise requested redirect is `https://iboren-git-codex-iboren-growth-pilot-wzardmn.vercel.app/profile`; adding it requires separate approval. No redirect allowlist, OAuth connection or deployment protection was changed. Do not merge until this gate has been resolved and the real preview flow verified.
+
 ## Open work
 
 Verify home-address-safe eligibility before registering any map/directory location. Resolve opening-hour discrepancies and legal name from authoritative company records. Obtain Bing Webmaster data through existing access or separately approve a new connection. Establish reliable form-start and attributable revenue data before making ROI claims. More keyword ideas remain backlog; do not mass-produce location pages.
