@@ -9,6 +9,7 @@ import HomeBookingCta from "./components/home/HomeBookingCta";
 import HomeFaq from "./components/home/HomeFaq";
 import HomeHeader from "./components/home/HomeHeader";
 import HomeHero from "./components/home/HomeHero";
+import WebsiteServiceLink from "./components/WebsiteServiceLink";
 import ReviewShowcase from "./components/reviews/ReviewShowcase";
 // UnifiedBookingFormCore removed from this page to avoid rendering the embedded form on the Swedish homepage
 
@@ -222,6 +223,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <section className="luxe-container pb-16"><WebsiteServiceLink /></section>
 
       <section aria-labelledby="trust-heading" className="relative overflow-hidden bg-[#111411] py-20 md:py-28">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_8%_20%,rgba(212,165,116,.12),transparent_28%),radial-gradient(circle_at_88%_78%,rgba(212,165,116,.08),transparent_26%)]" />

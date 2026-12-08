@@ -28,6 +28,7 @@ const svToEn: Record<string, string> = {
   "/kontorsstadning": "/en/office-cleaning",
   "/fonsterputs": "/en/window-cleaning",
   "/tjanster": "/en/services",
+  "/webbutveckling": "/en/website-development",
   "/tjanster/storstadning": "/en/deep-cleaning",
   "/tjanster/byggstadning": "/en/construction-cleaning",
   "/tjanster/visningsstadning": "/en/viewing-cleaning",
