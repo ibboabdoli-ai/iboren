@@ -11,7 +11,7 @@ const organizationSchema = {
   sameAs: [googleMapsUrl],
   logo: "https://iboren.se/logo.svg",
   image: "https://iboren.se/og-image.png",
-  description: "Städfirma för hem och företag i Södertälje och Stockholm.",
+  description: "Iboren erbjuder städtjänster i Södertälje och Stockholm samt utveckling av webbplatser för privatpersoner och företag.",
   areaServed: [
     { "@type": "City", name: "Södertälje" },
     { "@type": "City", name: "Stockholm" }
@@ -33,8 +33,17 @@ const serviceCatalogSchema = {
   "@context": "https://schema.org",
   "@type": "OfferCatalog",
   "@id": "https://iboren.se/#services",
-  name: "Iboren städtjänster",
+  name: "Iboren tjänster",
   itemListElement: [
+    {
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Service",
+        name: "Webbutveckling",
+        url: "https://iboren.se/webbutveckling",
+        provider: { "@id": "https://iboren.se/#organization" }
+      }
+    },
     {
       "@type": "Offer",
       itemOffered: {

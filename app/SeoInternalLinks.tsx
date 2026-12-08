@@ -9,6 +9,7 @@ const hiddenPrefixes = ["/admin", "/profile", "/login"];
 
 const localLinks = [
   { href: "/om-oss", label: "Om Iboren" },
+  { href: "/webbutveckling", label: "Webbutveckling" },
   { href: "/stadning-sodertalje", label: "Städning i Södertälje" },
   { href: "/stadning-stockholm", label: "Städning i Stockholm" },
   { href: "/tjanster/hemstadning", label: "Hemstädning" },
@@ -19,6 +20,7 @@ const localLinks = [
 
 const englishLocalLinks = [
   { href: "/en/about", label: "About Iboren" },
+  { href: "/en/website-development", label: "Website development" },
   { href: "/en/cleaning-sodertalje", label: "Cleaning in Södertälje" },
   { href: "/en/cleaning-stockholm", label: "Cleaning in Stockholm" },
   { href: "/en/home-cleaning", label: "Home cleaning" },

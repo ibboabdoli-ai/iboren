@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import WebsiteServiceLink from "./components/WebsiteServiceLink";
 import { BadgeCheck, Building2, Calculator, CheckCircle2, Home, LocateFixed, Mail, MapPin, Menu, ShieldCheck, Truck, UserRound, X } from "lucide-react";
 import { createClient, type User } from "@supabase/supabase-js";
 import ReviewShowcase from "./components/reviews/ReviewShowcase";
@@ -458,6 +459,8 @@ export default function EnglishBookingPage() {
           </div>
         </div>
       </section>
+
+      <section className="luxe-container pb-16"><WebsiteServiceLink language="en" /></section>
 
       <section aria-labelledby="trust-heading" className="relative overflow-hidden bg-[#111411] py-20 md:py-28">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_8%_20%,rgba(212,165,116,.12),transparent_28%),radial-gradient(circle_at_88%_78%,rgba(212,165,116,.08),transparent_26%)]" />

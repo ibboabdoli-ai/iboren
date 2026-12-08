@@ -1,11 +1,12 @@
 import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
+import WebsiteServiceLink from "../components/WebsiteServiceLink";
 import { ArrowRight, CheckCircle2, Mail, MapPin, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = publicPageMetadata("/om-oss", {
-  title: "Om Iboren – Lokal städfirma i Södertälje och Stockholm",
-  description: "Läs mer om Iboren, en lokal städfirma som hjälper privatpersoner och företag med hemstädning, flyttstädning, kontorsstädning och fönsterputs i Södertälje och Stockholm.",
+  title: "Om Iboren – Städning och webbutveckling",
+  description: "Iboren erbjuder städtjänster i Södertälje och Stockholm samt utveckling av webbplatser för privatpersoner och företag.",
   keywords: ["Iboren", "om Iboren", "städfirma Södertälje", "städfirma Stockholm", "hemstädning Södertälje", "flyttstädning Stockholm"],
 });
 
@@ -22,7 +23,7 @@ const schema = {
   "@id": "https://iboren.se/om-oss#about",
   url: "https://iboren.se/om-oss",
   name: "Om Iboren",
-  description: "Iboren är en lokal städfirma för privatpersoner och företag i Södertälje och Stockholm.",
+  description: "Iboren erbjuder städning och utveckling av webbplatser för privatpersoner och företag.",
   mainEntity: { "@id": "https://iboren.se/#organization" }
 };
 
@@ -35,10 +36,10 @@ export default function OmIborenPage() {
         <div className="luxe-container relative grid gap-10 md:grid-cols-[1fr_.9fr] md:items-center">
           <div>
             <Link href="/" className="service-back-link mb-10 inline-flex text-sm font-bold text-burgundy">← Tillbaka</Link>
-            <p className="service-eyebrow eyebrow">Lokal städfirma</p>
+            <p className="service-eyebrow eyebrow">Städning och webbutveckling</p>
             <h1 className="service-title display mt-4 text-6xl font-bold leading-[.88] text-burgundy md:text-8xl">Om Iboren</h1>
-            <p className="service-lead mt-7 max-w-2xl text-lg leading-8 text-ink/70 md:text-xl">Iboren hjälper privatpersoner och företag med noggrann städning i Södertälje och Stockholm. Vi fokuserar på tydlig kommunikation, pålitlig service och enkel bokning från första kontakt till utfört uppdrag.</p>
-            <p className="mt-5 max-w-2xl leading-8 text-ink/65">När du skickar en förfrågan samlar vi rätt information från början: tjänst, adress, storlek, datum, kontaktuppgifter och särskilda önskemål. Det gör det enklare att ge rätt återkoppling och bekräfta uppdraget på ett tryggt sätt.</p>
+            <p className="service-lead mt-7 max-w-2xl text-lg leading-8 text-ink/70 md:text-xl">Iboren erbjuder städtjänster i Södertälje och Stockholm samt utveckling av webbplatser för privatpersoner och företag. Vi går igenom behov, omfattning, tid och pris innan ett uppdrag bekräftas.</p>
+            <p className="mt-5 max-w-2xl leading-8 text-ink/65">För städning samlar vi rätt information från början: tjänst, adress, storlek, datum, kontaktuppgifter och särskilda önskemål. Det gör det enklare att ge rätt återkoppling och bekräfta uppdraget på ett tryggt sätt.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/#booking" className="btn-primary">Starta förfrågan <ArrowRight size={18} /></Link>
               <Link href="/stadning-sodertalje" className="btn-secondary">Städning i Södertälje</Link>
@@ -53,6 +54,8 @@ export default function OmIborenPage() {
           </aside>
         </div>
       </section>
+
+      <section className="luxe-container pb-16"><WebsiteServiceLink /></section>
 
       <section className="bg-porcelain py-16">
         <div className="luxe-container grid gap-5 md:grid-cols-3">

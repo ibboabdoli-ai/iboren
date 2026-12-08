@@ -7,6 +7,7 @@ const languagePairs = [
   ["/", "/en"],
   ["/priser", "/en/prices"],
   ["/tjanster", "/en/services"],
+  ["/webbutveckling", "/en/website-development"],
   ["/tjanster/hemstadning", "/en/home-cleaning"],
   ["/tjanster/flyttstadning", "/en/move-out-cleaning"],
   ["/tjanster/kontorsstadning", "/en/office-cleaning"],
