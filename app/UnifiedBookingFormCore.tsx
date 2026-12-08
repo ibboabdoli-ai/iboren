@@ -2,7 +2,8 @@
 
 import SuppliesCards from "./components/SuppliesCards";
 import { offersSupplies, isSuppliesChoice, suppliesCopy, suppliesSelectionError } from "./lib/cleaningSupplies";
-import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { hasGooglePlacesFailed, subscribeToGooglePlacesFailure } from "./lib/googlePlacesLoader";
 import Link from "next/link";
 import { LocateFixed } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
@@ -343,6 +344,13 @@ function Field({ id, label, value, onChange, placeholder, type = "text", require
   return <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{label}{required ? " *" : ""}</span><input ref={inputRef} id={id} required={required} type={type} value={value} onChange={(e) => onChange(e.target.value)} onClick={openDatePicker} onKeyDown={(event) => { if (type === "date" && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openDatePicker(); } }} placeholder={placeholder} className="w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-base font-bold text-porcelain outline-none placeholder:text-porcelain/35 transition focus:border-gold focus:ring-2 focus:ring-gold/25" /></label>;
 }
 
+function BookingAddressField(props: { label: string; value: string; onChange: (value: string) => void; placeholder: string }) {
+  const manual = useSyncExternalStore(subscribeToGooglePlacesFailure, hasGooglePlacesFailed, () => false);
+  // Replace only the widget-owned DOM node, keeping the controlled address in
+  // the parent draft. Late Google callbacks cannot disable the new input.
+  return <Field key={manual ? "manual" : "autocomplete"} id="booking-address" required {...props} />;
+}
+
 function CountField({ label, value, error, onChange, placeholder }: {
   label: string; value: string; error: string; onChange: (value: string) => void; placeholder: string;
 }) {
@@ -547,7 +555,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               <Select label={t.service} value={draft.service} options={o.services} onChange={(value) => setField("service", value)} />
               <div className={`grid gap-4 ${visibility.rutEligible ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}><Select label={t.customerType} value={draft.customerType} options={o.customerTypes} onChange={(value) => setField("customerType", value)}/>{visibility.rutEligible && <Select label={t.rut} value={draft.rutRequested ? t.yes : t.no} options={[t.yes, t.no]} onChange={(value) => setField("rutRequested", value === t.yes)} />}</div>
               <div className="grid gap-4 sm:grid-cols-3"><Field required label={t.area} value={draft.area} onChange={(value) => setField("area", value)} placeholder={t.placeholders.area} /><Field label={t.postalCode} value={draft.postalCode} onChange={(value) => setField("postalCode", value.slice(0, 12))} placeholder={t.placeholders.postalCode} /><Field required label={t.size} value={draft.size} onChange={(value) => setField("size", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.size} /></div>
-              <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-end gap-3"><Field id="booking-address" required label={t.address} value={draft.address} onChange={(value) => setField("address", value)} placeholder={t.placeholders.address} /><button type="button" onClick={useCurrentLocationAddress} aria-label={t.searchAddress} title={t.searchAddress} className="grid h-[58px] place-items-center rounded-2xl border border-gold/35 bg-transparent text-gold transition hover:bg-gold hover:text-ink"><LocateFixed className="h-5 w-5" /></button></div>
+              <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-end gap-3"><BookingAddressField label={t.address} value={draft.address} onChange={(value) => setField("address", value)} placeholder={t.placeholders.address} /><button type="button" onClick={useCurrentLocationAddress} aria-label={t.searchAddress} title={t.searchAddress} className="grid h-[58px] place-items-center rounded-2xl border border-gold/35 bg-transparent text-gold transition hover:bg-gold hover:text-ink"><LocateFixed className="h-5 w-5" /></button></div>
               <div className="rounded-[1.75rem] border border-gold/15 bg-[#181917] p-5"><p className="mb-5 text-xs font-black uppercase tracking-[.32em] text-gold">{t.objectDetails}</p><div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Select label={t.propertyType} value={draft.propertyType} options={o.types} onChange={(value) => setField("propertyType", value)} />{!visibility.isOffice && <CountField label={t.rooms} value={draft.rooms} error={roomsError} onChange={(value) => setField("rooms", value)} placeholder={t.placeholders.rooms} />}</div>
               {!visibility.isOffice && <div className="grid gap-4 sm:grid-cols-2"><CountField label={t.bathrooms} value={draft.bathrooms} error={bathroomsError} onChange={(value) => setField("bathrooms", value)} placeholder={t.placeholders.bathrooms} /><Select label={t.pets} value={draft.pets} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("pets", value)} /></div>}
               {visibility.isOffice && <div className="grid gap-4 sm:grid-cols-3">
