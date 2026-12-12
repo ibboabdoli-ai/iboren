@@ -95,7 +95,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
             title={isOfficeCleaning ? "Företagsanpassat upplägg" : "RUT & villkor"}
             text={isOfficeCleaning ? "Välj städfrekvens, tider och kontaktväg som passar verksamheten. Offerten bekräftas innan uppdraget startar." : "RUT gäller normalt för upp till 50% av godkänd arbetskostnad, om kunden uppfyller villkoren och har RUT kvar. Material, resor och andra kostnader ingår inte."}
           />
-          <Info icon={<MapPin />} title={`Lokalt i ${props.city}`} text={`Bokningsformuläret samlar område, adress, yta, datum och önskemål för ${props.service.toLowerCase()} i ${props.city}.`} />
+          <Info icon={<MapPin />} title={`Lokalt i ${props.city}`} text={`Bokningsformuläret samlar område, adress, ${props.service === "Fönsterputs" ? "antal fönster och sidor" : "yta"}, datum och önskemål för ${props.service.toLowerCase()} i ${props.city}.`} />
         </div>
       </section>
 

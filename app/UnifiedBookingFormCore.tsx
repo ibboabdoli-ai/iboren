@@ -8,6 +8,7 @@ import Link from "next/link";
 import { LocateFixed } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import { bookingCountError } from "./lib/bookingCounts";
+import { windowCountError } from "./lib/windowCleaningRequest";
 import { formatSek } from "./lib/pricingCalculator";
 import { parseBookingDate } from "./lib/bookingDate";
 import { trackSiteEvent } from "./lib/analytics";
@@ -40,7 +41,7 @@ const copy = {
     title: "Skapa en tydlig bokningsförfrågan.",
     loggedInTitle: "Skapa en tydlig bokningsförfrågan.",
     kicker: "Bokningsförfrågan",
-    intro: "Formuläret samlar rätt information direkt: tjänst, plats, storlek, rum, datum, kontakt och särskilda önskemål.",
+    intro: "Välj tjänst och fyll i uppgifterna för ditt uppdrag, önskat datum och kontaktuppgifter.",
     loggedInIntro: "Din förfrågan sparas även på din profil och skickas till Iboren.",
     binding: "Vi bekräftar alltid tid och pris innan förfrågan blir bindande.",
     login: "Har du redan konto?",
@@ -78,6 +79,8 @@ const copy = {
     weekend: "Helg/kväll",
     extras: "Extra tjänster",
     windows: "Antal fönster",
+    windowHint: "Ange antal fönster och vilka sidor som ska putsas. Beskriv spröjs, mellanglas och svåråtkomliga fönster i meddelandet så stämmer vi av omfattning och slutpris.",
+    windowNotes: "Spröjs, mellanglas, fönstertyp eller särskild åtkomst…",
     windowSide: "Fönsterputs",
     balconyGlass: "Inglasad balkong",
     date: "Önskat datum",
@@ -111,7 +114,7 @@ const copy = {
     title: "Create a clear booking request.",
     loggedInTitle: "Create a clear booking request.",
     kicker: "Booking request",
-    intro: "The form collects the right information directly: service, location, size, rooms, date, contact and special requests.",
+    intro: "Choose a service and add the details for your job, preferred date and contact information.",
     loggedInIntro: "Your request is also saved to your profile and sent to Iboren.",
     binding: "We always confirm time and price before the request becomes binding.",
     login: "Already have an account?",
@@ -149,6 +152,8 @@ const copy = {
     weekend: "Weekend/evening",
     extras: "Extra services",
     windows: "Number of windows",
+    windowHint: "Enter the number of windows and the sides to clean. Describe glazing bars, between-pane cleaning and hard-to-reach windows in the message so we can confirm scope and final price.",
+    windowNotes: "Glazing bars, between-pane cleaning, window type or special access…",
     windowSide: "Window cleaning",
     balconyGlass: "Balcony glass",
     date: "Preferred date",
@@ -392,13 +397,14 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
   const estimate = summaryResult.estimate;
   const summary = summaryResult.text;
   const timeEstimate = formatBookingHours(estimate.hours, language, estimate.monthly);
-  const roomsError = visibility.isOffice ? "" : bookingCountError("rooms", draft.rooms, language);
-  const bathroomsError = visibility.isOffice ? "" : bookingCountError("bathrooms", draft.bathrooms, language);
+  const roomsError = visibility.isOffice || visibility.isWindow ? "" : bookingCountError("rooms", draft.rooms, language);
+  const bathroomsError = visibility.isOffice || visibility.isWindow ? "" : bookingCountError("bathrooms", draft.bathrooms, language);
+  const windowsError = visibility.isWindow ? windowCountError(draft.windows, language) : "";
   const countsValid = !roomsError && !bathroomsError;
   const size = Number(draft.size);
   const hasSize = Number.isInteger(size) && size >= 10 && size <= 500;
   const suppliesError = suppliesSelectionError(draft.service, draft, language);
-  const showEstimate = hasSize && countsValid && !suppliesError;
+  const showEstimate = (visibility.isWindow ? !windowsError : hasSize && countsValid) && !suppliesError;
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -515,7 +521,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!countsValid || suppliesError) return;
+    if (!countsValid || windowsError || suppliesError) return;
     if (!hasCompleteName(draft.name)) {
       setStatus("error");
       setMessage(language === "sv" ? "Ange både förnamn och efternamn." : "Enter both first and last name.");
@@ -531,7 +537,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
       const response = await fetch(endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify({ service: draft.service, area: canonicalArea, address: draft.address, size: draft.size, frequency: draft.frequency, date: draft.date, timeWindow: draft.timeWindow, name: draft.name, email: isLoggedIn ? accountEmail || draft.email : draft.email, phone: draft.phone, notes: summary, bookingDetails: bookingDetailsForSubmission(draft), customerType: draft.customerType, rutRequested: draft.rutRequested, language, website: draft.website })
+        body: JSON.stringify({ service: draft.service, area: canonicalArea, address: draft.address, size: visibility.isWindow ? "" : draft.size, frequency: draft.frequency, date: draft.date, timeWindow: draft.timeWindow, name: draft.name, email: isLoggedIn ? accountEmail || draft.email : draft.email, phone: draft.phone, notes: summary, bookingDetails: bookingDetailsForSubmission(draft), customerType: draft.customerType, rutRequested: draft.rutRequested, language, website: draft.website })
       });
       const json = await response.json().catch(() => null) as { ok?: boolean; message?: string } | null;
       if (!response.ok || !json?.ok) throw new Error(json?.message || "Error");
@@ -554,10 +560,13 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
             <div className="grid gap-5">
               <Select label={t.service} value={draft.service} options={o.services} onChange={(value) => setField("service", value)} />
               <div className={`grid gap-4 ${visibility.rutEligible ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}><Select label={t.customerType} value={draft.customerType} options={o.customerTypes} onChange={(value) => setField("customerType", value)}/>{visibility.rutEligible && <Select label={t.rut} value={draft.rutRequested ? t.yes : t.no} options={[t.yes, t.no]} onChange={(value) => setField("rutRequested", value === t.yes)} />}</div>
-              <div className="grid gap-4 sm:grid-cols-3"><Field required label={t.area} value={draft.area} onChange={(value) => setField("area", value)} placeholder={t.placeholders.area} /><Field label={t.postalCode} value={draft.postalCode} onChange={(value) => setField("postalCode", value.slice(0, 12))} placeholder={t.placeholders.postalCode} /><Field required label={t.size} value={draft.size} onChange={(value) => setField("size", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.size} /></div>
+              <div className={`grid gap-4 ${visibility.isWindow ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}><Field required label={t.area} value={draft.area} onChange={(value) => setField("area", value)} placeholder={t.placeholders.area} /><Field label={t.postalCode} value={draft.postalCode} onChange={(value) => setField("postalCode", value.slice(0, 12))} placeholder={t.placeholders.postalCode} />{!visibility.isWindow && <Field required label={t.size} value={draft.size} onChange={(value) => setField("size", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.size} />}</div>
               <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-end gap-3"><BookingAddressField label={t.address} value={draft.address} onChange={(value) => setField("address", value)} placeholder={t.placeholders.address} /><button type="button" onClick={useCurrentLocationAddress} aria-label={t.searchAddress} title={t.searchAddress} className="grid h-[58px] place-items-center rounded-2xl border border-gold/35 bg-transparent text-gold transition hover:bg-gold hover:text-ink"><LocateFixed className="h-5 w-5" /></button></div>
-              <div className="rounded-[1.75rem] border border-gold/15 bg-[#181917] p-5"><p className="mb-5 text-xs font-black uppercase tracking-[.32em] text-gold">{t.objectDetails}</p><div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Select label={t.propertyType} value={draft.propertyType} options={o.types} onChange={(value) => setField("propertyType", value)} />{!visibility.isOffice && <CountField label={t.rooms} value={draft.rooms} error={roomsError} onChange={(value) => setField("rooms", value)} placeholder={t.placeholders.rooms} />}</div>
-              {!visibility.isOffice && <div className="grid gap-4 sm:grid-cols-2"><CountField label={t.bathrooms} value={draft.bathrooms} error={bathroomsError} onChange={(value) => setField("bathrooms", value)} placeholder={t.placeholders.bathrooms} /><Select label={t.pets} value={draft.pets} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("pets", value)} /></div>}
+              {visibility.isWindow && <p className="text-sm leading-6 text-porcelain/75">{t.windowHint}</p>}
+              {visibility.isWindow && <div className="grid gap-4 sm:grid-cols-2"><CountField label={t.windows} value={draft.windows} error={windowsError} onChange={(value) => setField("windows", value)} placeholder={t.placeholders.windows} /><Select label={t.windowSide} value={draft.windowSide} options={o.windowSides} onChange={(value) => setField("windowSide", value)} /></div>}
+              {visibility.isWindow && <Select label={t.balconyGlass} value={draft.balconyGlass} options={o.balconyGlass} onChange={(value) => setField("balconyGlass", value)} />}
+              <div className="rounded-[1.75rem] border border-gold/15 bg-[#181917] p-5"><p className="mb-5 text-xs font-black uppercase tracking-[.32em] text-gold">{t.objectDetails}</p><div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Select label={t.propertyType} value={draft.propertyType} options={o.types} onChange={(value) => setField("propertyType", value)} />{!visibility.isOffice && !visibility.isWindow && <CountField label={t.rooms} value={draft.rooms} error={roomsError} onChange={(value) => setField("rooms", value)} placeholder={t.placeholders.rooms} />}</div>
+              {!visibility.isOffice && !visibility.isWindow && <div className="grid gap-4 sm:grid-cols-2"><CountField label={t.bathrooms} value={draft.bathrooms} error={bathroomsError} onChange={(value) => setField("bathrooms", value)} placeholder={t.placeholders.bathrooms} /><Select label={t.pets} value={draft.pets} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("pets", value)} /></div>}
               {visibility.isOffice && <div className="grid gap-4 sm:grid-cols-3">
                 <Field label={labels.officeVisits} value={draft.officeVisits} onChange={(value) => setField("officeVisits", value.replace(/[^0-9]/g, ""))} placeholder="1" />
                 <Field label={labels.officeToilets} value={draft.officeToilets} onChange={(value) => setField("officeToilets", value.replace(/[^0-9]/g, ""))} placeholder="1" />
@@ -567,15 +576,15 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
               <div className="grid gap-4 sm:grid-cols-3"><Field label={t.floor} value={draft.floor} onChange={(value) => setField("floor", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.floor} /><Select label={t.elevator} value={draft.elevator} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("elevator", value)} /><Select label={t.parking} value={draft.parking} options={[t.yes, t.no, t.unknown]} onChange={(value) => setField("parking", value)} /></div>
               <div className="grid gap-4 sm:grid-cols-2"><Select label={t.condition} value={draft.condition} options={o.conditions} onChange={(value) => setField("condition", value)} /><Select label={t.access} value={draft.access} options={o.access} onChange={(value) => setField("access", value)} /></div>
               <div className="grid gap-4 sm:grid-cols-2"><Select label={t.shortNotice} value={draft.shortNotice} options={[t.yes, t.no]} onChange={(value) => setField("shortNotice", value)} /><Select label={t.weekend} value={draft.weekend} options={[t.yes, t.no]} onChange={(value) => setField("weekend", value)} /></div></div></div>
-              {visibility.showAddOns && <div><p className="mb-2 text-sm font-black text-porcelain/75">{t.extras}</p><div className="grid grid-cols-2 gap-2 md:grid-cols-3">{o.extras.map((extra) => <button type="button" key={extra} onClick={() => toggleExtra(extra)} className={`rounded-2xl border px-3 py-3 text-sm font-black transition ${draft.extras.includes(extra) ? "border-gold bg-gold text-ink" : "border-white/10 bg-transparent text-porcelain/75 hover:border-gold/50"}`}>{extra}</button>)}</div></div>}
-              {visibility.showWindowFields && <div className="grid gap-4 sm:grid-cols-2"><Field label={t.windows} value={draft.windows} onChange={(value) => setField("windows", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.windows} /><Select label={t.windowSide} value={draft.windowSide} options={o.windowSides} onChange={(value) => setField("windowSide", value)} /></div>}
-              {visibility.showBalconyFields && <Select label={t.balconyGlass} value={draft.balconyGlass} options={o.balconyGlass} onChange={(value) => setField("balconyGlass", value)} />}
+              {visibility.showAddOns && <div><p className="mb-2 text-sm font-black text-porcelain/75">{t.extras}</p><div className="grid grid-cols-2 gap-2 md:grid-cols-3">{o.extras.filter((extra) => !visibility.isWindow || !["Fönsterputs", "Window cleaning"].includes(extra)).map((extra) => <button type="button" key={extra} onClick={() => toggleExtra(extra)} className={`rounded-2xl border px-3 py-3 text-sm font-black transition ${draft.extras.includes(extra) ? "border-gold bg-gold text-ink" : "border-white/10 bg-transparent text-porcelain/75 hover:border-gold/50"}`}>{extra}</button>)}</div></div>}
+              {visibility.showWindowFields && !visibility.isWindow && <div className="grid gap-4 sm:grid-cols-2"><Field label={t.windows} value={draft.windows} onChange={(value) => setField("windows", value.replace(/[^0-9]/g, ""))} placeholder={t.placeholders.windows} /><Select label={t.windowSide} value={draft.windowSide} options={o.windowSides} onChange={(value) => setField("windowSide", value)} /></div>}
+              {visibility.showBalconyFields && !visibility.isWindow && <Select label={t.balconyGlass} value={draft.balconyGlass} options={o.balconyGlass} onChange={(value) => setField("balconyGlass", value)} />}
               <div className="grid gap-4 sm:grid-cols-2"><Field required type="date" label={t.date} value={draft.date} onChange={(value) => setField("date", value)} /><Select label={t.time} value={draft.timeWindow} options={o.times} onChange={(value) => setField("timeWindow", value)} /></div>
               {offersSupplies(draft.service) && <SuppliesCards lang={language} value={draft.supplies} onChange={value => setField("supplies", value)} />}
               <Select label={t.frequency} value={draft.frequency} options={o.freqs} onChange={(value) => setField("frequency", value)} />
               <div className="grid gap-4 sm:grid-cols-2"><Field required label={t.name} value={draft.name} onChange={(value) => setField("name", value)} placeholder={t.placeholders.name} /><Field required type="email" label={t.email} value={isLoggedIn ? accountEmail || draft.email : draft.email} onChange={(value) => setField("email", value)} placeholder={t.placeholders.email} /></div>
               <Field required type="tel" label={t.phone} value={draft.phone} onChange={(value) => setField("phone", value)} placeholder={t.placeholders.phone} />
-              <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{t.message}</span><textarea value={draft.notes} onChange={(event) => setField("notes", event.target.value)} className="min-h-28 w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-porcelain outline-none placeholder:text-porcelain/35 transition focus:border-gold focus:ring-2 focus:ring-gold/25" placeholder={t.placeholders.notes} /></label>
+              <label className="block"><span className="mb-2 block text-sm font-black text-porcelain/75">{t.message}</span><textarea value={draft.notes} onChange={(event) => setField("notes", event.target.value)} className="min-h-28 w-full rounded-2xl border border-white/10 bg-[#181917] px-4 py-4 text-porcelain outline-none placeholder:text-porcelain/35 transition focus:border-gold focus:ring-2 focus:ring-gold/25" placeholder={visibility.isWindow ? t.windowNotes : t.placeholders.notes} /></label>
               {showEstimate && (
                 <div className="rounded-2xl border border-gold/25 bg-gold/[.07] p-4">
                   <p className="text-sm font-bold text-porcelain">{t.estimate} · {estimate.rutDeduction > 0 ? t.afterRut : t.withoutRut}</p>
@@ -588,7 +597,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                   )}
                 </div>
               )}
-              <button disabled={status === "loading" || !countsValid || Boolean(suppliesError)} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
+              <button disabled={status === "loading" || !countsValid || Boolean(windowsError || suppliesError)} className="btn-primary w-full justify-center bg-gold text-ink hover:bg-porcelain disabled:cursor-not-allowed disabled:opacity-60">{status === "loading" ? t.sending : isLoggedIn ? t.submitLoggedIn : t.submit}</button>
               {message && <p className={`rounded-2xl px-4 py-3 text-sm ${status === "success" ? "bg-green-100 text-green-800" : status === "error" ? "bg-red-100 text-red-800" : "bg-gold/10 text-gold"}`}>{message}</p>}
             </div>
           </form>
@@ -605,7 +614,7 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
                   <p className="text-porcelain/55">{draft.customerType === "Företag" || draft.customerType === "Company" ? t.companyMoms : t.moms}</p>
                   <p className="text-porcelain/55">{t.priceNote}</p>
                 </>
-              ) : <p>{suppliesError || (hasSize ? t.estimateRequiresCounts : t.estimateRequiresSize)}</p>}
+              ) : <p>{suppliesError || windowsError || (hasSize ? t.estimateRequiresCounts : t.estimateRequiresSize)}</p>}
             </div>
             {showEstimate && <pre className="mt-5 max-h-[520px] overflow-auto whitespace-pre-wrap rounded-[1.5rem] border border-gold/15 bg-[#181917] p-5 text-sm leading-7 text-porcelain/70">{summary}</pre>}
           </aside>
