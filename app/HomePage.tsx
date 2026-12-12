@@ -213,7 +213,7 @@ export default function HomePage() {
                           Läs mer <span aria-hidden="true">↗</span>
                         </span>
                       </div>
-                      <h3 className="display text-4xl font-normal uppercase text-porcelain">{service.title}</h3>
+                      <h3 className="display break-words text-4xl font-normal uppercase text-porcelain xl:text-2xl">{service.title}</h3>
                       <p className="iboren-text-muted-dark mt-4 max-w-[28ch] leading-7">{service.body}</p>
                       <ul className="mt-6 grid gap-2 border-t border-porcelain/15 pt-5 text-xs font-semibold text-porcelain/82">
                         {service.details.map((detail) => (
