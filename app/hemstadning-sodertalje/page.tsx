@@ -7,10 +7,10 @@ import { quotePriceHref, quoteRequestHref } from "../lib/quoteRequest";
 import { publicPageMetadata } from "../lib/siteMetadata";
 
 const context = { service: "Hemstädning", area: "Södertälje" };
-const description = "Hemstädning i Södertälje vid ett tillfälle eller återkommande. Se prisexempel med RUT, vad som ingår och materialkostnad. Skicka en förfrågan utan konto.";
+const description = "Se prisexempel med RUT för hemstädning i Södertälje, en gång eller varannan vecka. Beräkna priset för ditt hem och skicka en förfrågan utan konto.";
 
 export const metadata: Metadata = publicPageMetadata("/hemstadning-sodertalje", {
-  title: "Hemstädning i Södertälje – Pris & städhjälp | Iboren",
+  title: "Hemstädning i Södertälje – Pris med RUT | Iboren",
   description,
   keywords: ["hemstädning Södertälje", "städhjälp Södertälje", "städfirma Södertälje", "RUT hemstädning Södertälje"],
 });
