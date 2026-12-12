@@ -19,6 +19,14 @@ Official public email: hej@iboren.se
 
 ## Organic local acquisition (2026-12-07)
 
+### Södertälje service paths (2026-12-12)
+
+- Search Console's November 13–December 10 export records 2,053 impressions and zero clicks for `/stadning-sodertalje`, average position 56.12. This is a prioritization signal, not proof that page copy caused low clicks.
+- The existing hub now explains all five bookable services, including windows and deep cleaning, with links to real service pages and direct request links that carry the selected service and Södertälje. Window guidance asks for window count/sides instead of residential size.
+- Hero copy explains the customer outcome, a shared public phone link offers contact, and the final request CTA now opens the request form. The search title/description and matching visible FAQ clarify service selection and quote expectations. Canonical and language pairs still use the existing helper.
+- The analytics endpoint previously allowed preview traffic into shared `site_events`. It now ignores events when the server's `VERCEL_ENV` is `preview`, before creating a database client. Isolated tests cover all five ignored events and unchanged production validation/storage. Existing rows are not changed; historical preview contamination remains unquantified.
+- Validation and preview evidence belong in the PR record. No new landing pages, promises, customer claims, price/RUT changes, booking form/API changes, migrations or third-party profile edits. No production release is included; PRs #119 and #121 remain separate drafts.
+
 - The user prioritizes customer acquisition without paid advertising. Do not invent reviews, customer stories or real-work photographs.
 - A truthful Swedish flyttstädning post was published and verified LIVE on Iboren's Google Business Profile, linking to `/flyttstadning-sodertalje`.
 - PR #111 (`14d5d82`) improved the Södertälje hub's local service links and carried service/area context into quote links. Production reached READY and the live page was checked.

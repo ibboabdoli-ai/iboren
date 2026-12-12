@@ -16,6 +16,11 @@ const allowedEvents = new Set([
 const noStoreHeaders = { "Cache-Control": "no-store, max-age=0" };
 
 export async function POST(request: Request) {
+  // Preview deployments may share the production database. Browser smoke tests
+  // must not be recorded as customer traffic. VERCEL_ENV is server-controlled.
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ ok: true, ignored: true }, { headers: noStoreHeaders });
+  }
   const body = await request.json().catch(() => null) as { event?: unknown; path?: unknown } | null;
   const event = String(body?.event || "");
   const path = publicAnalyticsPath(body?.path);
