@@ -21,6 +21,8 @@ Official public email: hej@iboren.se
 
 ### Official audit and homepage image delivery (2026-12-12)
 
+- The Swedish hero and closing quote links now render visibly in the initial HTML. Both languages already render a request link alongside the price link. Removed the redundant client-side link injector, which could duplicate the English request button and retried up to 40 times on the Swedish homepage. Keep the two links in each section when editing these pages.
+
 - Official PageSpeed report `7vg1uc00d6iyjfr9mvzk4y` for production: mobile/desktop performance 97; accessibility, best practices and SEO 100. Mobile LCP 2.0s, TBT 40ms, CLS 0.089; CrUX has no field data. These are laboratory scores, not rankings or customer growth.
 - The homepage now mounts only visited gallery frames, preserving backward navigation and reduced-motion styles. Five unvisited raw images total 615,534 bytes and no longer load merely because transparent slides sit near the viewport. The separate hero image remains unchanged.
 - Static 480/768px service-card variants and responsive srcsets reduce transfers without a new runtime image service. Original assets remain the fallback. Regenerate with `node scripts/generate-home-card-images.mjs` after `npm ci`; Sharp is already present through the locked Next dependency.
