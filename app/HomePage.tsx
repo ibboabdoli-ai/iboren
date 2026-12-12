@@ -113,6 +113,7 @@ function getSupabase() {
 export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
   const [activeFrame, setActiveFrame] = useState(0);
+  const [visitedFrames, setVisitedFrames] = useState([0]);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -130,7 +131,9 @@ export default function HomePage() {
   const progress = (activeFrame + 1) / frames.length;
 
   function stepFrame(direction: 1 | -1) {
-    setActiveFrame((current) => Math.max(0, Math.min(frames.length - 1, current + direction)));
+    const nextFrame = Math.max(0, Math.min(frames.length - 1, activeFrame + direction));
+    setActiveFrame(nextFrame);
+    setVisitedFrames((visited) => visited.includes(nextFrame) ? visited : [...visited, nextFrame]);
   }
 
   return (
@@ -141,7 +144,8 @@ export default function HomePage() {
 
       <section id="cinematic-scroll" className="relative min-h-[34rem] overflow-hidden bg-night sm:min-h-[38rem] lg:min-h-[42rem]">
         <div className="relative min-h-[34rem] overflow-hidden bg-night sm:min-h-[38rem] lg:min-h-[42rem]">
-          {frames.map((frame, index) => <img key={frame.counter} src={frame.image} alt={frame.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={index === 0 ? "auto" : "low"} sizes="100vw" style={{ opacity: activeFrame === index ? 1 : 0, transform: activeFrame === index ? "scale(1)" : "scale(1.025)", zIndex: activeFrame === index ? 2 : 1 }} className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none" />)}
+          {/* Lazy loading alone still fetches transparent slides near the viewport. */}
+          {frames.map((frame, index) => visitedFrames.includes(index) && <img key={frame.counter} src={frame.image} alt={frame.title} aria-hidden={activeFrame !== index} loading="lazy" decoding="async" fetchPriority="low" style={{ opacity: activeFrame === index ? 1 : 0, transform: activeFrame === index ? "scale(1)" : "scale(1.025)", zIndex: activeFrame === index ? 2 : 1 }} className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none" />)}
           <div className="absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(2,5,4,.50),rgba(2,5,4,.06)_48%,rgba(2,5,4,.50)),radial-gradient(circle_at_52%_46%,transparent_0_42%,rgba(0,0,0,.34)_100%)]" />
           <div className="absolute left-5 right-5 top-24 z-20 flex items-start justify-between md:left-[8vw] md:right-[8vw] md:top-[12vh]"><div><p className="text-[10px] font-black uppercase tracking-[.34em] text-gold/85">{activeScene.kicker}</p><p className="display mt-1 text-4xl font-normal uppercase tracking-[.02em] text-porcelain md:text-6xl">{activeScene.counter}</p></div><div className="h-24 w-1 overflow-hidden rounded-full bg-porcelain/15"><div className="w-full rounded-full bg-gold transition-all" style={{ height: `${Math.round(progress * 100)}%` }} /></div></div>
           <div className="absolute inset-x-0 bottom-10 z-20 px-5 md:bottom-16">
@@ -183,6 +187,10 @@ export default function HomePage() {
                 >
                   <img
                     src={service.image}
+                    srcSet={`${service.image.replace('.webp', '-480.webp')} 480w, ${service.image.replace('.webp', '-768.webp')} 768w, ${service.image} 900w`}
+                    sizes="(min-width: 1280px) 280px, (min-width: 1212px) 580px, (min-width: 768px) calc(50vw - 26px), calc(100vw - 24px)"
+                    width={900}
+                    height={1125}
                     alt=""
                     loading="lazy"
                     decoding="async"
@@ -205,7 +213,7 @@ export default function HomePage() {
                           Läs mer <span aria-hidden="true">↗</span>
                         </span>
                       </div>
-                      <h3 className="display text-4xl font-normal uppercase text-porcelain">{service.title}</h3>
+                      <h3 className="display break-words text-3xl font-normal uppercase text-porcelain xl:text-xl">{service.title === "Kontorsstädning" ? <>Kontors<wbr />städning</> : service.title}</h3>
                       <p className="iboren-text-muted-dark mt-4 max-w-[28ch] leading-7">{service.body}</p>
                       <ul className="mt-6 grid gap-2 border-t border-porcelain/15 pt-5 text-xs font-semibold text-porcelain/82">
                         {service.details.map((detail) => (

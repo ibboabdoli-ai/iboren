@@ -19,6 +19,22 @@ Official public email: hej@iboren.se
 
 ## Organic local acquisition (2026-12-07)
 
+### Official audit and homepage image delivery (2026-12-12)
+
+- The language link is now rendered in both homepage navigation bars beside the mobile menu. This reserves room before hydration and prevents the hover stylesheet from shifting it over the menu on narrow screens.
+
+- The second production PageSpeed run on December 12 (13:41 CET, report `e2gjv1cjqa13x2m6cflz2d`) scored 98 mobile and 99 desktop before this draft. The header switched from fixed to sticky after first paint, moving the hero. Both homepages now start with the existing final sticky geometry and mobile sizing. The hero image and preload request high priority in the initial document. Re-measure after release to assess the actual effect.
+
+- The Swedish hero and closing quote links now render visibly in the initial HTML. Both languages already render a request link alongside the price link. Removed the redundant client-side link injector, which could duplicate the English request button and retried up to 40 times on the Swedish homepage. Keep the two links in each section when editing these pages.
+
+- Official PageSpeed report `7vg1uc00d6iyjfr9mvzk4y` for production: mobile/desktop performance 97; accessibility, best practices and SEO 100. Mobile LCP 2.0s, TBT 40ms, CLS 0.089; CrUX has no field data. These are laboratory scores, not rankings or customer growth.
+- The homepage now mounts only visited gallery frames, preserving backward navigation and reduced-motion styles. Five unvisited raw images total 615,534 bytes and no longer load merely because transparent slides sit near the viewport. The separate hero image remains unchanged.
+- Static 480/768px service-card variants and responsive srcsets reduce transfers without a new runtime image service. Original assets remain the fallback. Regenerate with `node scripts/generate-home-card-images.mjs` after `npm ci`; Sharp is already present through the locked Next dependency.
+- Browser review also found long service titles clipped in the four-column desktop cards; smaller headings at that breakpoint and word wrapping keep the service names readable.
+- The four original cards total 202,262 bytes; all 480px variants total 77,896 bytes, all 768px variants 144,716 bytes. Actual savings depend on viewport/device pixel ratio. No post-release PageSpeed score is claimed.
+- Booking, RUT, pricing, auth, database and third-party profiles are outside this change. Rollback is a deployment revert; no migration is required. Final build, CI and browser evidence belong in the PR record; production release is separate.
+- PR #119 is a separate draft search-snippet change awaiting specific owner release approval; do not merge it as part of this image work.
+
 - The user prioritizes customer acquisition without paid advertising. Do not invent reviews, customer stories or real-work photographs.
 - A truthful Swedish flyttstädning post was published and verified LIVE on Iboren's Google Business Profile, linking to `/flyttstadning-sodertalje`.
 - PR #111 (`14d5d82`) improved the Södertälje hub's local service links and carried service/area context into quote links. Production reached READY and the live page was checked.

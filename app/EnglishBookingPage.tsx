@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import WebsiteServiceLink from "./components/WebsiteServiceLink";
+import HomeMobileLanguageButton from "./HomeMobileLanguageButton";
 import { BadgeCheck, Building2, Calculator, CheckCircle2, Home, LocateFixed, Mail, MapPin, Menu, ShieldCheck, Truck, UserRound, X } from "lucide-react";
 import { createClient, type User } from "@supabase/supabase-js";
 import ReviewShowcase from "./components/reviews/ReviewShowcase";
@@ -376,7 +377,7 @@ export default function EnglishBookingPage() {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-night text-porcelain">
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
+      <header data-iboren-sticky-nav="1" className="sticky top-[env(safe-area-inset-top,0px)] z-[90] w-full border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
         <nav className="luxe-container flex h-20 items-center justify-between">
           <Link href="/en" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren English homepage">
             <span className="sr-only">Iboren</span>
@@ -393,6 +394,7 @@ export default function EnglishBookingPage() {
             <Link href={user ? "/en/profile" : "/en/login"} className="inline-flex items-center gap-2 rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold"><UserRound size={17} /> {user ? "My profile" : "Log in"}</Link>
             <Link href="/en/boka-utan-konto" className="rounded-full border border-gold/40 bg-gold px-5 py-3 text-night transition hover:bg-porcelain">Send request</Link>
           </div>
+          <HomeMobileLanguageButton language="en" />
           <button type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="english-mobile-menu" onClick={() => setMenuOpen(!menuOpen)} className="grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-porcelain/5 text-gold transition hover:bg-gold/10 xl:hidden">{menuOpen ? <X size={19} /> : <Menu size={19} />}</button>
         </nav>
         {menuOpen && (
@@ -412,7 +414,7 @@ export default function EnglishBookingPage() {
       </header>
 
       <section id="top" className="relative grid min-h-screen place-items-center overflow-hidden px-5 pt-28 text-center">
-        <Image src="/cinematic/03-home-after.webp" alt="Clean home" fill priority sizes="100vw" className="object-cover" />
+        <Image src="/cinematic/03-home-after.webp" alt="Clean home" fill priority fetchPriority="high" sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,5,4,.58),rgba(2,5,4,.16)_48%,rgba(2,5,4,.62)),radial-gradient(circle_at_center,transparent_0_38%,rgba(0,0,0,.34)_100%)]" />
         <div className="relative z-10 mx-auto max-w-6xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.36em] text-gold/90 md:tracking-[0.44em]">Södertälje · Stockholm · RUT deduction</p>

@@ -236,7 +236,8 @@ function enhanceBookingSuccess() {
 
 function applyAccessibilityLabels() {
   const menuButton = document.querySelector<HTMLButtonElement>('header nav > button');
-  if (menuButton) {
+  // Both homepage menus already provide localized labels and expanded state.
+  if (menuButton && !menuButton.matches('[aria-controls="home-mobile-menu"], [aria-controls="english-mobile-menu"]')) {
     const isOpen = Boolean(document.querySelector('header div.border-t'));
     menuButton.setAttribute("aria-label", isOpen ? "Stäng meny" : "Öppna meny");
     menuButton.setAttribute("aria-expanded", String(isOpen));
