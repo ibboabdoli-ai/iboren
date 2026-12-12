@@ -1,6 +1,6 @@
 # Iboren project handoff
 
-Last updated: 2026-12-07
+Last updated: 2026-12-12
 Project: Iboren cleaning/booking website
 Production: https://iboren.se
 Vercel preview/main: https://iboren.vercel.app
@@ -16,6 +16,15 @@ Official public email: hej@iboren.se
 - Avoid unnecessary Vercel deploys and avoid wasting build minutes.
 - After meaningful project changes, update this handoff.
 - Treat this handoff as the project lead source of truth for future Iboren work.
+
+## Organic local acquisition follow-up (2026-12-12)
+
+- PR #120 is live at production commit `51d365fe1f6c3e802b6288be2f081024ba816351`. Standalone window-cleaning requests and the calculator omit floor area, rooms and bathrooms. Live www/bare-domain checks passed without submitting requests; all 59 tests and CI passed.
+- PR #119 clarifies the existing Södertälje home-cleaning title and description around price examples with RUT and the no-account enquiry path. Its branch includes current main, including the published window-form fix. No prices, services, booking logic or schema are changed by the SEO diff.
+- The saved Search Console baseline is Web, 2026-11-12 through 2026-12-09, all countries/devices: 7,336 impressions and 5 clicks; `hemstädning södertälje` has 166 impressions, 0 clicks and average position 47.4. Do not import this report twice or describe average position as a fixed rank.
+- Google profile read-back confirms the approved cleaning plus website-development description, tracked website link, public phone and five cleaning services. All-time reviews returned 0 on December 12. True operating hours still need owner confirmation; never invent work photos or reviews. Existing Bing listing remains pending in the last December 12 dashboard check; do not register again.
+- Search Console inspection on December 12 confirms `/tjanster/storstadning` is now indexed. Last crawl: December 8, 20:51:33, Googlebot smartphone; fetch successful, indexing allowed and Google-selected canonical matches the inspected URL. Do not repeat the prior indexing request.
+- Robin's historical 23% is a vendor score, not a Google ranking or customer-growth percentage. No refreshed Robin report or verified customer-growth result exists. Preserve unknowns and the distinction between public profiles, candidate channels and measurement tools.
 
 ## Organic local acquisition (2026-12-07)
 
