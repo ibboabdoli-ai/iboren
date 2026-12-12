@@ -28,6 +28,14 @@ Official public email: hej@iboren.se
 
 ## Organic local acquisition (2026-12-07)
 
+### Södertälje service paths (2026-12-12)
+
+- Search Console's November 13–December 10 export records 2,053 impressions and zero clicks for `/stadning-sodertalje`, average position 56.12. This is a prioritization signal, not proof that page copy caused low clicks.
+- The existing hub now explains all five bookable services, including windows and deep cleaning, with links to real service pages and direct request links that carry the selected service and Södertälje. Window guidance asks for window count/sides instead of residential size.
+- Hero copy explains the customer outcome, a shared public phone link offers contact, and the final request CTA now opens the request form. The search title/description and matching visible FAQ clarify service selection and quote expectations. Canonical and language pairs still use the existing helper.
+- The analytics endpoint previously allowed preview traffic into shared `site_events`. It now ignores events when the server's `VERCEL_ENV` is `preview`, before creating a database client. Isolated tests cover all five ignored events and unchanged production validation/storage. Existing rows are not changed; historical preview contamination remains unquantified.
+- See PR #122 for verification, deployment and rollback information.
+
 ### Official audit and homepage image delivery (2026-12-12)
 
 - The language link is now rendered in both homepage navigation bars beside the mobile menu. This reserves room before hydration and prevents the hover stylesheet from shifting it over the menu on narrow screens.
@@ -42,7 +50,7 @@ Official public email: hej@iboren.se
 - Browser review also found long service titles clipped in the four-column desktop cards; smaller headings at that breakpoint and word wrapping keep the service names readable.
 - The four original cards total 202,262 bytes; all 480px variants total 77,896 bytes, all 768px variants 144,716 bytes. Actual savings depend on viewport/device pixel ratio. No post-release PageSpeed score is claimed.
 - Booking, RUT, pricing, auth, database and third-party profiles are outside this change. Rollback is a deployment revert; no migration is required. Final build, CI and browser evidence belong in the PR record; production release is separate.
-- PR #119 is a separate draft search-snippet change awaiting specific owner release approval; do not merge it as part of this image work.
+- The homepage improvements in PR #121 went live at commit `5bb818b`. The 14:40 CET PageSpeed run returned 100 for all four categories on mobile and desktop. The Södertälje home-cleaning snippet change was merged separately in PR #119 at `733e9d3`.
 
 - The user prioritizes customer acquisition without paid advertising. Do not invent reviews, customer stories or real-work photographs.
 - A truthful Swedish flyttstädning post was published and verified LIVE on Iboren's Google Business Profile, linking to `/flyttstadning-sodertalje`.
