@@ -15,7 +15,7 @@ export default function HomeHeader({ user }: Props) {
   const mobileLinkClass = "rounded-2xl px-4 py-3 font-semibold transition hover:bg-gold/10 hover:text-gold";
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
+    <header data-iboren-sticky-nav="1" className="sticky top-[env(safe-area-inset-top,0px)] z-[90] w-full border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
       <nav className="luxe-container flex h-20 items-center justify-between">
         <Link href="/" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren startsida">
           <span className="sr-only">Iboren</span>

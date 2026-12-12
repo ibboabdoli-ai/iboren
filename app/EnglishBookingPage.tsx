@@ -376,7 +376,7 @@ export default function EnglishBookingPage() {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-night text-porcelain">
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
+      <header data-iboren-sticky-nav="1" className="sticky top-[env(safe-area-inset-top,0px)] z-[90] w-full border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
         <nav className="luxe-container flex h-20 items-center justify-between">
           <Link href="/en" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren English homepage">
             <span className="sr-only">Iboren</span>
@@ -412,7 +412,7 @@ export default function EnglishBookingPage() {
       </header>
 
       <section id="top" className="relative grid min-h-screen place-items-center overflow-hidden px-5 pt-28 text-center">
-        <Image src="/cinematic/03-home-after.webp" alt="Clean home" fill priority sizes="100vw" className="object-cover" />
+        <Image src="/cinematic/03-home-after.webp" alt="Clean home" fill priority fetchPriority="high" sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,5,4,.58),rgba(2,5,4,.16)_48%,rgba(2,5,4,.62)),radial-gradient(circle_at_center,transparent_0_38%,rgba(0,0,0,.34)_100%)]" />
         <div className="relative z-10 mx-auto max-w-6xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.36em] text-gold/90 md:tracking-[0.44em]">Södertälje · Stockholm · RUT deduction</p>
