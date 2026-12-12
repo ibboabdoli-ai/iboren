@@ -14,6 +14,7 @@ type LocalServicePageProps = {
   titleSizeClassName?: string;
   description: string;
   intro: string;
+  leadPriceExample?: string;
   bullets: string[];
   included: string[];
   faq: FaqItem[];
@@ -68,6 +69,12 @@ export default function LocalServicePage(props: LocalServicePageProps) {
             <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">{props.eyebrow}</p>
             <h1 className={`display mt-4 [overflow-wrap:anywhere] font-bold leading-[.9] text-porcelain ${props.titleSizeClassName ?? "text-[clamp(2.35rem,10vw,3.75rem)] md:text-8xl"}`}>{props.title}</h1>
             <p className="iboren-text-muted-dark mt-7 max-w-2xl text-lg leading-8 md:text-xl">{props.intro}</p>
+            {props.leadPriceExample && (
+              <p className="iboren-text-muted-dark mt-5 max-w-xl rounded-2xl border border-gold/25 bg-gold/5 px-4 py-3 text-sm leading-6">
+                <strong className="text-porcelain">Prisexempel. </strong>
+                {props.leadPriceExample}
+              </p>
+            )}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={priceHref} className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
               <Link href={requestHref} className="btn-secondary">Skicka förfrågan</Link>
