@@ -154,29 +154,6 @@ function ensureSafeNavStyles() {
         scroll-padding-top: calc(5rem + ${safeTop});
       }
 
-      header[data-iboren-sticky-nav="1"] nav,
-      #iboren-global-nav nav {
-        min-height: 4.5rem !important;
-        height: auto !important;
-        gap: .5rem !important;
-        padding-top: .55rem !important;
-        padding-bottom: .55rem !important;
-      }
-
-      header[data-iboren-sticky-nav="1"] .iboren-header-logo-link,
-      #iboren-global-nav .iboren-header-logo-link {
-        width: clamp(7.9rem, 36vw, 9.8rem) !important;
-        height: clamp(2.65rem, 12vw, 3.2rem) !important;
-        flex: 0 0 auto !important;
-      }
-
-      header[data-iboren-sticky-nav="1"] .iboren-header-logo,
-      #iboren-global-nav .iboren-header-logo {
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: contain !important;
-      }
-
       #iboren-global-nav .iboren-fallback-actions {
         margin-left: auto !important;
         flex: 0 0 auto !important;
@@ -270,9 +247,6 @@ function ensureSafeNavStyles() {
         display: none !important;
       }
 
-      #top {
-        padding-top: calc(6.2rem + ${safeTop}) !important;
-      }
     }
 
     @media (min-width: 768px) and (max-width: 1279px) {

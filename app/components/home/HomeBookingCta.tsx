@@ -1,7 +1,6 @@
 "use client";
 
 import type { User } from "@supabase/supabase-js";
-import { motion, useReducedMotion } from "framer-motion";
 import { Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import AnalyticsBookingLink from "./AnalyticsBookingLink";
@@ -11,8 +10,6 @@ type Props = {
 };
 
 export default function HomeBookingCta({ user }: Props) {
-  const reduceMotion = useReducedMotion();
-
   return (
     <section id="booking" className="relative overflow-hidden bg-ink py-24 text-porcelain md:py-32">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -32,13 +29,7 @@ export default function HomeBookingCta({ user }: Props) {
           </div>
         </div>
 
-        <motion.div
-          className="w-full"
-          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.35 }}
-          transition={{ duration: reduceMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="w-full">
           <div className="iboren-card-glass iboren-card-glass-hover mx-auto max-w-3xl rounded-2xl p-8">
             <h3 className="text-2xl font-bold text-porcelain">Beräkna pris direkt</h3>
             <p className="iboren-text-muted-dark mt-3">Se en prisuppskattning eller gå direkt till formuläret. Din förfrågan är inte bindande.</p>
@@ -47,7 +38,7 @@ export default function HomeBookingCta({ user }: Props) {
               <Link href="/boka-utan-konto" data-site-analytics-event="booking_cta_click" className="btn-secondary">Skicka förfrågan</Link>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

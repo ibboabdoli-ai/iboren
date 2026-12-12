@@ -1,6 +1,6 @@
 # Iboren project handoff
 
-Last updated: 2026-12-07
+Last updated: 2026-12-12
 Project: Iboren cleaning/booking website
 Production: https://iboren.se
 Vercel preview/main: https://iboren.vercel.app
@@ -17,6 +17,15 @@ Official public email: hej@iboren.se
 - After meaningful project changes, update this handoff.
 - Treat this handoff as the project lead source of truth for future Iboren work.
 
+## Organic local acquisition follow-up (2026-12-12)
+
+- PR #120 is live at production commit `51d365fe1f6c3e802b6288be2f081024ba816351`. Standalone window-cleaning requests and the calculator omit floor area, rooms and bathrooms. Live www/bare-domain checks passed without submitting requests; all 59 tests and CI passed.
+- PR #119 clarifies the existing Södertälje home-cleaning title and description around price examples with RUT and the no-account enquiry path. Its branch includes current main, including the published window-form fix. No prices, services, booking logic or schema are changed by the SEO diff.
+- The saved Search Console baseline is Web, 2026-11-12 through 2026-12-09, all countries/devices: 7,336 impressions and 5 clicks; `hemstädning södertälje` has 166 impressions, 0 clicks and average position 47.4. Do not import this report twice or describe average position as a fixed rank.
+- Google profile read-back confirms the approved cleaning plus website-development description, tracked website link, public phone and five cleaning services. All-time reviews returned 0 on December 12. True operating hours still need owner confirmation; never invent work photos or reviews. Existing Bing listing remains pending in the last December 12 dashboard check; do not register again.
+- Search Console inspection on December 12 confirms `/tjanster/storstadning` is now indexed. Last crawl: December 8, 20:51:33, Googlebot smartphone; fetch successful, indexing allowed and Google-selected canonical matches the inspected URL. Do not repeat the prior indexing request.
+- Robin's historical 23% is a vendor score, not a Google ranking or customer-growth percentage. No refreshed Robin report or verified customer-growth result exists. Preserve unknowns and the distinction between public profiles, candidate channels and measurement tools.
+
 ## Organic local acquisition (2026-12-07)
 
 ### Södertälje service paths (2026-12-12)
@@ -25,7 +34,23 @@ Official public email: hej@iboren.se
 - The existing hub now explains all five bookable services, including windows and deep cleaning, with links to real service pages and direct request links that carry the selected service and Södertälje. Window guidance asks for window count/sides instead of residential size.
 - Hero copy explains the customer outcome, a shared public phone link offers contact, and the final request CTA now opens the request form. The search title/description and matching visible FAQ clarify service selection and quote expectations. Canonical and language pairs still use the existing helper.
 - The analytics endpoint previously allowed preview traffic into shared `site_events`. It now ignores events when the server's `VERCEL_ENV` is `preview`, before creating a database client. Isolated tests cover all five ignored events and unchanged production validation/storage. Existing rows are not changed; historical preview contamination remains unquantified.
-- Validation and preview evidence belong in the PR record. No new landing pages, promises, customer claims, price/RUT changes, booking form/API changes, migrations or third-party profile edits. No production release is included; PRs #119 and #121 remain separate drafts.
+- See PR #122 for verification, deployment and rollback information.
+
+### Official audit and homepage image delivery (2026-12-12)
+
+- The language link is now rendered in both homepage navigation bars beside the mobile menu. This reserves room before hydration and prevents the hover stylesheet from shifting it over the menu on narrow screens.
+
+- The second production PageSpeed run on December 12 (13:41 CET, report `e2gjv1cjqa13x2m6cflz2d`) scored 98 mobile and 99 desktop before this draft. The header switched from fixed to sticky after first paint, moving the hero. Both homepages now start with the existing final sticky geometry and mobile sizing. The hero image and preload request high priority in the initial document. Re-measure after release to assess the actual effect.
+
+- The Swedish hero and closing quote links now render visibly in the initial HTML. Both languages already render a request link alongside the price link. Removed the redundant client-side link injector, which could duplicate the English request button and retried up to 40 times on the Swedish homepage. Keep the two links in each section when editing these pages.
+
+- Official PageSpeed report `7vg1uc00d6iyjfr9mvzk4y` for production: mobile/desktop performance 97; accessibility, best practices and SEO 100. Mobile LCP 2.0s, TBT 40ms, CLS 0.089; CrUX has no field data. These are laboratory scores, not rankings or customer growth.
+- The homepage now mounts only visited gallery frames, preserving backward navigation and reduced-motion styles. Five unvisited raw images total 615,534 bytes and no longer load merely because transparent slides sit near the viewport. The separate hero image remains unchanged.
+- Static 480/768px service-card variants and responsive srcsets reduce transfers without a new runtime image service. Original assets remain the fallback. Regenerate with `node scripts/generate-home-card-images.mjs` after `npm ci`; Sharp is already present through the locked Next dependency.
+- Browser review also found long service titles clipped in the four-column desktop cards; smaller headings at that breakpoint and word wrapping keep the service names readable.
+- The four original cards total 202,262 bytes; all 480px variants total 77,896 bytes, all 768px variants 144,716 bytes. Actual savings depend on viewport/device pixel ratio. No post-release PageSpeed score is claimed.
+- Booking, RUT, pricing, auth, database and third-party profiles are outside this change. Rollback is a deployment revert; no migration is required. Final build, CI and browser evidence belong in the PR record; production release is separate.
+- The homepage improvements in PR #121 went live at commit `5bb818b`. The 14:40 CET PageSpeed run returned 100 for all four categories on mobile and desktop. The Södertälje home-cleaning snippet change was merged separately in PR #119 at `733e9d3`.
 
 - The user prioritizes customer acquisition without paid advertising. Do not invent reviews, customer stories or real-work photographs.
 - A truthful Swedish flyttstädning post was published and verified LIVE on Iboren's Google Business Profile, linking to `/flyttstadning-sodertalje`.

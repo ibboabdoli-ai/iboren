@@ -389,7 +389,7 @@ main:has(#booking-address) form textarea::placeholder {
 
   #top {
     min-height: 86svh !important;
-    padding-top: 5.8rem !important;
+    padding-top: calc(6.2rem + env(safe-area-inset-top, 0px)) !important;
     padding-bottom: 2rem !important;
     place-items: center !important;
   }
