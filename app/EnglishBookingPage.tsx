@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import WebsiteServiceLink from "./components/WebsiteServiceLink";
+import HomeMobileLanguageButton from "./HomeMobileLanguageButton";
 import { BadgeCheck, Building2, Calculator, CheckCircle2, Home, LocateFixed, Mail, MapPin, Menu, ShieldCheck, Truck, UserRound, X } from "lucide-react";
 import { createClient, type User } from "@supabase/supabase-js";
 import ReviewShowcase from "./components/reviews/ReviewShowcase";
@@ -393,6 +394,7 @@ export default function EnglishBookingPage() {
             <Link href={user ? "/en/profile" : "/en/login"} className="inline-flex items-center gap-2 rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold"><UserRound size={17} /> {user ? "My profile" : "Log in"}</Link>
             <Link href="/en/boka-utan-konto" className="rounded-full border border-gold/40 bg-gold px-5 py-3 text-night transition hover:bg-porcelain">Send request</Link>
           </div>
+          <HomeMobileLanguageButton language="en" />
           <button type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="english-mobile-menu" onClick={() => setMenuOpen(!menuOpen)} className="grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-porcelain/5 text-gold transition hover:bg-gold/10 xl:hidden">{menuOpen ? <X size={19} /> : <Menu size={19} />}</button>
         </nav>
         {menuOpen && (

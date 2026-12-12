@@ -21,6 +21,8 @@ Official public email: hej@iboren.se
 
 ### Official audit and homepage image delivery (2026-12-12)
 
+- The language link is now rendered in both homepage navigation bars beside the mobile menu. This reserves room before hydration and prevents the hover stylesheet from shifting it over the menu on narrow screens.
+
 - The second production PageSpeed run on December 12 (13:41 CET, report `e2gjv1cjqa13x2m6cflz2d`) scored 98 mobile and 99 desktop before this draft. The header switched from fixed to sticky after first paint, moving the hero. Both homepages now start with the existing final sticky geometry and mobile sizing. The hero image and preload request high priority in the initial document. Re-measure after release to assess the actual effect.
 
 - The Swedish hero and closing quote links now render visibly in the initial HTML. Both languages already render a request link alongside the price link. Removed the redundant client-side link injector, which could duplicate the English request button and retried up to 40 times on the Swedish homepage. Keep the two links in each section when editing these pages.

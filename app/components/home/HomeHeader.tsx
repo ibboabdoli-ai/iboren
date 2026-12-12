@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { Menu, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import HomeMobileLanguageButton from "../../HomeMobileLanguageButton";
 
 type Props = {
   user: User | null;
@@ -37,6 +38,7 @@ export default function HomeHeader({ user }: Props) {
           </Link>
         </div>
 
+        <HomeMobileLanguageButton language="sv" />
         <button
           type="button"
           aria-label={menuOpen ? "Stäng meny" : "Öppna meny"}
