@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { publicPageMetadata } from "../lib/siteMetadata";
 
 export const metadata = publicPageMetadata("/avaonava", {
@@ -13,7 +14,7 @@ export default function AvaONavaPage() {
     <main lang="en" style={{ background: "#15100e", color: "#fff4ea", minHeight: "100svh", padding: "clamp(28px, 7vw, 88px) clamp(18px, 5vw, 40px)", lineHeight: 1.65 }}>
       <div style={{ maxWidth: 760, margin: "0 auto" }}>
         <nav aria-label="Parent brand" style={{ marginBottom: "clamp(26px, 6vw, 60px)" }}>
-          <a href="/" style={{ color: "#ffbd91", textDecoration: "underline" }}>Iboren home</a>
+          <Link href="/" style={{ color: "#ffbd91", textDecoration: "underline" }}>Iboren home</Link>
         </nav>
         <header style={{ borderBottom: "1px solid #6b4634", paddingBottom: 26 }}>
           <p style={{ color: "#ffbd91", fontWeight: 700, letterSpacing: ".14em", margin: "0 0 12px" }}>AVA O NAVA · LISTENER CLUB</p>
