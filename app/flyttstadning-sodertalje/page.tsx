@@ -45,13 +45,11 @@ export default function Page() {
       city={city}
       service={service}
       slug={slug}
-      eyebrow="Städning inför överlämning"
       title="Flyttstädning i Södertälje"
       description={description}
       intro="Ange när bostaden blir ledig och när du ska lämna nycklarna. Beräkna först ett pris eller skicka en förfrågan utan konto, så stämmer vi av vad som behöver städas och vilken tid som passar."
       leadPriceExample={leadPriceExample}
       priceText="Räkna på din egen bostad med yta, skick, antal badrum och eventuella tillval. Vi bekräftar vad som ingår och slutpriset innan du tackar ja."
-      rutText="RUT kan gälla arbetskostnaden om Skatteverkets villkor är uppfyllda."
       bullets={["Beräkna pris utifrån bostadens yta och skick", "Ange datum för besiktning eller överlämning", "Skicka förfrågan utan konto"]}
       included={[
         "Kök och badrum enligt det vi kommer överens om inför städningen.",

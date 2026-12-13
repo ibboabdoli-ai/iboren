@@ -2,6 +2,10 @@ import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import LocalServicePage from "../LocalServicePage";
 
+import { formatSek } from "../lib/pricingCalculator";
+import { windowCleaningExamples } from "../lib/windowCleaningExamples";
+
+const smallExample = windowCleaningExamples[0].estimate;
 const faq = [
   { q: "Vad kostar fönsterputs i Stockholm?", a: "Priset beror på antal fönster, storlek, åtkomst, våningsplan och skick. Iborens prisberäknare ger en första indikation." },
   { q: "Gäller RUT för fönsterputs i Stockholm?", a: "Ja, fönsterputs för privatpersoner kan normalt omfattas av RUT på arbetskostnaden om Skatteverkets villkor uppfylls." },
@@ -11,10 +15,22 @@ const faq = [
 
 export const metadata: Metadata = publicPageMetadata("/fonsterputs-stockholm", {
   title: "Fönsterputs Stockholm | Pris med RUT | Iboren",
-  description: "Boka fönsterputs i Stockholm. Få prisindikation, RUT-information och enkel bokningsförfrågan online hos Iboren.",
+  description: "Se pris för 8 fönster före och efter RUT. Välj vilka sidor du vill få putsade och be om offert för fönsterputs i Stockholm utan konto.",
   keywords: ["fönsterputs Stockholm", "putsa fönster Stockholm", "fönsterputs pris Stockholm", "RUT fönsterputs Stockholm"],
 });
 
 export default function Page() {
-  return <LocalServicePage city="Stockholm" service="Fönsterputs" slug="fonsterputs-stockholm" eyebrow="Fönsterputs Stockholm" title="Fönsterputs i Stockholm" description="Fönsterputs i Stockholm med prisindikation, RUT-avdrag och enkel bokningsförfrågan online." intro="Boka fönsterputs i Stockholm med tydligt underlag. Ange bostadens storlek, område, önskat datum och eventuella tillval så återkommer Iboren med bekräftelse." priceText="Fönsterputs påverkas av antal fönster, åtkomst, våningsplan, skick och om tjänsten kombineras med annan städning." rutText="För privatpersoner kan fönsterputs normalt omfattas av RUT på arbetskostnaden om villkoren är uppfyllda." bullets={["För lägenhet, villa och radhus", "RUT för privatpersoner", "Kan bokas separat eller som tillval", "Tydligt underlag innan bekräftelse"]} included={["Fönsterputs enligt överenskommen omfattning", "Bedömning utifrån åtkomst, fönstertyp och skick", "Möjlighet att kombinera med hemstädning eller flyttstädning", "Slutpris och praktiska detaljer bekräftas innan uppdraget utförs"]} faq={faq} />;
+  return (
+    <LocalServicePage
+      city="Stockholm" service="Fönsterputs" slug="fonsterputs-stockholm"
+      title="Fönsterputs i Stockholm"
+      description="Fönsterputs i Stockholm med prisindikation, RUT-avdrag och enkel bokningsförfrågan online."
+      intro="Vilka fönster går att öppna inåt? Ange antal fönster, vilka sidor du vill ha putsade och om någon ruta är svår att nå."
+      leadPriceExample={`8 fönster på båda sidor, ${formatSek(smallExample.afterRut)} efter RUT eller ${formatSek(smallExample.beforeRut)} före RUT, inklusive moms. Gäller markplan, normalt skick och enkel åtkomst utan tillval.`}
+      priceText="Antal fönster, spröjs och åtkomst påverkar priset. Ange inglasad balkong separat. Vi bekräftar omfattning och pris före bokning."
+      bullets={["För lägenhet, villa och radhus", "RUT för privatpersoner", "Kan bokas separat eller som tillval", "Tydligt underlag innan bekräftelse"]}
+      included={["Fönsterputs enligt överenskommen omfattning", "Bedömning utifrån åtkomst, fönstertyp och skick", "Möjlighet att kombinera med hemstädning eller flyttstädning", "Slutpris och praktiska detaljer bekräftas innan uppdraget utförs"]}
+      faq={faq}
+    />
+  );
 }

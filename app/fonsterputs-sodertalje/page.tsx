@@ -19,21 +19,20 @@ const faq = [
 ];
 
 export const metadata: Metadata = publicPageMetadata("/fonsterputs-sodertalje", {
-  title: "Fönsterputs i Södertälje – Prisexempel med RUT | Iboren",
-  description: "Fönsterputs i Södertälje: se prisexempel före och efter RUT, välj insida, utsida eller båda sidor och skicka en förfrågan utan konto.",
+  title: "Fönsterputs i Södertälje – Pris för 8 och 20 fönster | Iboren",
+  description: `Vad kostar fönsterputs i Södertälje? Exempel för 8 fönster på båda sidor är ${formatSek(smallExample.afterRut)} efter RUT på markplan utan tillval. Beräkna ditt pris och be om offert.`,
   keywords: ["fönsterputs Södertälje", "fönsterputs priser Södertälje", "putsa fönster Södertälje"],
 });
 
 export default function Page() {
   return (
     <LocalServicePage
-      city="Södertälje" service="Fönsterputs" slug="fonsterputs-sodertalje"
-      eyebrow="Fönsterputs Södertälje" title="Fönsterputs i Södertälje"
+      city="Södertälje" service="Fönsterputs" slug="fonsterputs-sodertalje" title="Fönsterputs i Södertälje"
       titleSizeClassName="text-[clamp(2.35rem,8vw,3.75rem)] md:text-6xl xl:text-7xl"
       description="Fönsterputs i Södertälje med prisexempel före och efter RUT, val av insida, utsida eller båda sidor och förfrågan utan konto."
-      intro="Få hjälp med fönstren i din lägenhet, villa eller ditt radhus i Södertälje. Ange antal fönster och om du vill ha insidan, utsidan eller båda sidor putsade. Se ett prisförslag och skicka en förfrågan utan konto – vi stämmer av omfattning, tid och slutpris med dig."
-      priceText={`Exempel: 8 fönster på båda sidor kostar uppskattningsvis ${formatSek(smallExample.afterRut)} efter RUT (${formatSek(smallExample.beforeRut)} före RUT) inklusive moms. Se förutsättningarna nedan och beräkna ditt eget förslag.`}
-      rutText="RUT kan gälla för godkänd arbetskostnad när Skatteverkets villkor är uppfyllda."
+      intro="Välj insida, utsida eller båda sidor. Ange antal fönster och önskat datum så stämmer vi av pris och tid före bokning."
+      leadPriceExample={`8 fönster på båda sidor, ${formatSek(smallExample.afterRut)} efter RUT eller ${formatSek(smallExample.beforeRut)} före RUT, inklusive moms. Gäller markplan, normalt skick och enkel åtkomst utan tillval.`}
+      priceText="Antal fönster, vilka sidor vi putsar och hur vi kommer åt glaset påverkar priset. Se även exemplet med 20 fönster längre ner."
       bullets={["Välj insida, utsida eller båda sidor", "Prisexempel före och efter RUT", "Förfrågan utan konto", "Pris och tid stäms av innan du tackar ja"]}
       included={["Putsning av de glasytor vi har kommit överens om", "Avstämning av fönstertyp, antal, våningsplan och åtkomst", "Separat bedömning av spröjs, mellanglas och inglasad balkong", "Möjlighet att kombinera med hemstädning efter överenskommelse"]}
       faq={faq}

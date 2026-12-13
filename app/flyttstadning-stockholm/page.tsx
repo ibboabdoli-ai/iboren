@@ -45,12 +45,11 @@ export default function Page() {
       city="Stockholm"
       service="Flyttstädning"
       slug="flyttstadning-stockholm"
-      eyebrow="Inför flytt och överlämning"
       title="Flyttstädning i Stockholm"
       description={description}
-      intro="Ska du lämna en lägenhet eller villa i Stockholm? Iboren hjälper dig med flyttstädningen enligt överenskommen omfattning. Se prisexempel, välj de tillval du behöver och ange önskat datum. Vi bekräftar pris och tid före bokning."
-      priceText={`Exempel för en tom bostad på 65 m²: ${formatSek(mediumExample.beforeRut)} före RUT och ${formatSek(mediumExample.afterRut)} efter RUT, inklusive moms. Se förutsättningarna nedan och beräkna priset för din bostad.`}
-      rutText="RUT kan gälla godkänd arbetskostnad om Skatteverkets villkor är uppfyllda."
+      intro="När blir bostaden tom och när ska du lämna nycklarna? Ange båda tiderna i din förfrågan så stämmer vi av när vi kan städa."
+      leadPriceExample={`65 m², ${formatSek(mediumExample.afterRut)} efter RUT eller ${formatSek(mediumExample.beforeRut)} före RUT, inklusive moms. Tom bostad med tre rum och ett badrum i normalt skick, utan tillval.`}
+      priceText="Jämför 35, 65 och 95 m² längre ner. Välj till exempel ugn eller fönsterputs som tillval när du räknar på ditt hem."
       bullets={[
         "Pris utifrån bostadens yta, skick och tillval",
         "Önskat datum före besiktning eller överlämning",
