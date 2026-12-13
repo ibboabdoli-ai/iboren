@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import ServicePage from "../ServicePage";
 
 export const metadata: Metadata = publicPageMetadata("/tjanster/flyttstadning", {
-  title: "Flyttstädning | Iboren",
-  description: "Flyttstädning i Södertälje och Stockholm. Se vad som påverkar priset, lämna bostadsuppgifter och få en tydlig prisindikation innan du skickar en förfrågan.",
+  title: "Flyttstädning – beräkna pris och välj tillval | Iboren",
+  description: "Flyttar du i Södertälje eller Stockholm? Beräkna pris utifrån bostadens storlek och skick, välj tillval och skicka en förfrågan utan konto.",
 });
 
 export default function Page() {
