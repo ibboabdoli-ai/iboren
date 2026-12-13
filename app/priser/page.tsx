@@ -6,16 +6,8 @@ import RutInfo from "../RutInfo";
 import { readPricingContext } from "../lib/quoteRequest";
 
 export const metadata = publicPageMetadata("/priser", {
-  title: "Priser städning Södertälje & Stockholm | Iboren",
-  description: "Beräkna uppskattat pris för hemstädning, flyttstädning, storstädning, kontorsstädning och fönsterputs i Södertälje och Stockholm med RUT-avdrag.",
-  openGraph: {
-    title: "Priser städning Södertälje & Stockholm | Iboren",
-    description: "Få en tydlig prisindikation för städning med RUT-avdrag och skicka bokningsförfrågan online.",
-    url: "https://iboren.se/priser",
-    siteName: "Iboren",
-    locale: "sv_SE",
-    type: "website"
-  }
+  title: "Beräkna pris för städning i Södertälje & Stockholm | Iboren",
+  description: "Vad kostar städning i Södertälje och Stockholm? Välj tjänst och se ett uppskattat pris direkt. Ta med priset i din förfrågan utan att skapa konto."
 });
 
 const priceNotes = [
@@ -31,7 +23,7 @@ const serviceLinks = [
   { label: "Flyttstädning", href: "/tjanster/flyttstadning" },
   { label: "Kontorsstädning", href: "/tjanster/kontorsstadning" },
   { label: "Fönsterputs", href: "/tjanster/fonsterputs" },
-  { label: "Jobba hos oss", href: "/jobba-hos-oss" }
+  { label: "Storstädning", href: "/tjanster/storstadning" }
 ];
 
 export default async function PriserPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -44,7 +36,10 @@ export default async function PriserPage({ searchParams }: { searchParams: Promi
             <Link href="/" className="price-back-link mb-10 inline-flex text-sm font-bold">← Tillbaka</Link>
             <p className="price-page-eyebrow text-xs font-black uppercase tracking-[.32em]">Pris direkt</p>
             <h1 className="price-page-title display mt-4 text-6xl font-bold leading-[.88] md:text-8xl">Beräkna pris för städning</h1>
-            <p className="price-page-lead mt-7 max-w-2xl text-lg leading-8 md:text-xl">Räkna fram ett uppskattat pris för hemstädning, flyttstädning, storstädning, kontorsstädning eller fönsterputs i Södertälje och Stockholm.</p>
+            <p className="price-page-lead mt-7 max-w-2xl text-lg leading-8 md:text-xl">Välj tjänst och se ett uppskattat pris för städning i Södertälje eller Stockholm. Du kan skicka en förfrågan med dina val utan att skapa konto.</p>
+            <div className="mt-6 lg:hidden">
+              <a href="#pris-kalkylator" className="btn-primary">Till prisberäkningen <ArrowRight aria-hidden="true" className="h-4 w-4 rotate-90" /></a>
+            </div>
             <div className="price-info-card iboren-card-glass iboren-card-glass-hover mt-8 rounded-2xl border p-5 text-sm leading-7">
               <p className="iboren-text-muted-dark flex gap-3"><Info className="iboren-gold-accent mt-1 h-5 w-5 shrink-0" /> Kalkylen visar en prisindikation med tydlig RUT-beräkning. Alla priser för privatpersoner visas inklusive moms. Efter din förfrågan bekräftar Iboren slutligt pris, tid och eventuella tillval.</p>
             </div>
@@ -62,8 +57,8 @@ export default async function PriserPage({ searchParams }: { searchParams: Promi
       <section className="price-service-section py-16">
         <div className="luxe-container">
           <p className="price-page-eyebrow text-xs font-black uppercase tracking-[.32em]">Tjänster</p>
-          <h2 className="price-page-title display mt-4 max-w-3xl text-5xl font-bold leading-[.92] md:text-6xl">Gå vidare till rätt tjänst eller skicka förfrågan.</h2>
-          <div className="mt-10 grid gap-4 md:grid-cols-5">
+          <h2 className="price-page-title display mt-4 max-w-3xl text-5xl font-bold leading-[.92] md:text-6xl">Vad ingår i städningen?</h2>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
             {serviceLinks.map((item) => <Link key={item.href} href={item.href} className="price-service-card iboren-card-glass iboren-card-glass-hover iboren-gold-accent rounded-[1.6rem] p-5 font-black">{item.label}<ArrowRight className="mt-4 h-4 w-4" /></Link>)}
           </div>
         </div>

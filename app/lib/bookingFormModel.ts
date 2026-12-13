@@ -1,4 +1,5 @@
 import { offersSupplies, isSuppliesChoice, suppliesCopy, suppliesProvider } from "./cleaningSupplies";
+import { isWindowCleaning } from "./windowCleaningRequest";
 import {
   allowsBalconyGlass,
   estimatePrice,
@@ -58,6 +59,7 @@ export type BookingFormDraft = {
 
 export type BookingFormVisibility = {
   isOffice: boolean;
+  isWindow: boolean;
   showMoveFields: boolean;
   showWindowFields: boolean;
   showBalconyFields: boolean;
@@ -243,6 +245,7 @@ export function bookingFormVisibility(draft: BookingFormDraft): BookingFormVisib
   const isOffice = normalizedService === "Kontorsstädning";
   return {
     isOffice,
+    isWindow: isWindowCleaning(draft.service),
     showMoveFields: normalizedService === "Flyttstädning",
     showWindowFields: normalizedService === "Fönsterputs" || normalizedAddOns.includes("Fönsterputs"),
     showBalconyFields: allowsBalconyGlass(normalizedService, normalizedAddOns),
@@ -286,16 +289,16 @@ export function buildBookingPricingInput(draft: BookingFormDraft): PricingEstima
   return {
     service,
     supplies: offersSupplies(draft.service) && isSuppliesChoice(draft.supplies) ? draft.supplies : undefined,
-    sqm: parseBookingNumber(draft.size, 0),
+    sqm: visibility.isWindow ? 0 : parseBookingNumber(draft.size, 0),
     frequency: normalizePricingFrequency(draft.frequency),
-    bathrooms: parseBookingNumber(draft.bathrooms, 1),
-    rooms: parseBookingNumber(draft.rooms, 3),
+    bathrooms: visibility.isWindow ? 0 : parseBookingNumber(draft.bathrooms, 1),
+    rooms: visibility.isWindow ? 0 : parseBookingNumber(draft.rooms, 3),
     windows: parseBookingNumber(draft.windows, Math.max(8, Math.round(parseBookingNumber(draft.size, 75) / 10))),
     officeVisits: parseBookingNumber(draft.officeVisits, 1),
     officeToilets: draft.officeToilets && Number(draft.officeToilets) === 0 ? 0 : parseBookingNumber(draft.officeToilets, parseBookingNumber(draft.bathrooms, 1)),
     condition: normalizeBookingCondition(draft.condition),
     furnished: normalizeBookingFurnished(draft.furnished),
-    pets: normalizePricingYesNo(draft.pets),
+    pets: visibility.isWindow ? "Nej" : normalizePricingYesNo(draft.pets),
     floor: parseBookingNumber(draft.floor, 0),
     elevator: normalizePricingYesNo(draft.elevator),
     parking: normalizePricingYesNo(draft.parking),
@@ -335,15 +338,15 @@ export function buildBookingSummary(draft: BookingFormDraft, language: BookingFo
     `${labels.area}: ${displayValue(draft.area, labels)}`,
     `${labels.postalCode}: ${displayValue(draft.postalCode, labels)}`,
     `${labels.address}: ${displayValue(draft.address, labels)}`,
-    `${labels.size}: ${displayValue(draft.size, labels)}`,
+    visibility.isWindow ? "" : `${labels.size}: ${displayValue(draft.size, labels)}`,
     language === "sv" ? "--- Objekt & detaljer ---" : "--- Property & details ---",
     pricingInput.supplies ? `${suppliesCopy[language].title}: ${suppliesProvider(pricingInput.supplies, language)}` : "",
     `${labels.propertyType}: ${displayValue(draft.propertyType, labels)}`,
-    visibility.isOffice ? `${labels.officeVisits}: ${pricingInput.officeVisits}` : `${labels.rooms}: ${displayValue(draft.rooms, labels)}`,
-    visibility.isOffice ? `${labels.officeToilets}: ${pricingInput.officeToilets}` : `${labels.bathrooms}: ${displayValue(draft.bathrooms, labels)}`,
+    visibility.isOffice ? `${labels.officeVisits}: ${pricingInput.officeVisits}` : visibility.isWindow ? "" : `${labels.rooms}: ${displayValue(draft.rooms, labels)}`,
+    visibility.isOffice ? `${labels.officeToilets}: ${pricingInput.officeToilets}` : visibility.isWindow ? "" : `${labels.bathrooms}: ${displayValue(draft.bathrooms, labels)}`,
     visibility.isOffice ? `${labels.kitchen}: ${displayValue(draft.kitchen, labels)}` : "",
     visibility.showMoveFields ? `${labels.furnished}: ${displayValue(draft.furnished, labels)}` : "",
-    `${labels.pets}: ${displayValue(draft.pets, labels)}`,
+    visibility.isWindow ? "" : `${labels.pets}: ${displayValue(draft.pets, labels)}`,
     `${labels.floor}: ${displayValue(draft.floor, labels)}`,
     `${labels.elevator}: ${displayValue(draft.elevator, labels)}`,
     `${labels.parking}: ${displayValue(draft.parking, labels)}`,
@@ -377,9 +380,12 @@ const bookingDetailFields = [
 ] as const satisfies readonly (keyof BookingFormDraft)[];
 
 export function bookingDetailsForSubmission(draft: BookingFormDraft) {
+  const visibility = bookingFormVisibility(draft);
   return {
-    ...Object.fromEntries(bookingDetailFields.map((field) => [field, draft[field]])),
-    balconyGlass: bookingFormVisibility(draft).showBalconyFields ? draft.balconyGlass : "",
+    ...Object.fromEntries(bookingDetailFields
+      .filter((field) => !visibility.isWindow || !["rooms", "bathrooms", "pets"].includes(field))
+      .map((field) => [field, draft[field]])),
+    balconyGlass: visibility.showBalconyFields ? draft.balconyGlass : "",
     extras: draft.extras,
     notes: draft.notes
   };

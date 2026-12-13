@@ -9,6 +9,7 @@ const hiddenPrefixes = ["/admin", "/profile", "/login"];
 
 const localLinks = [
   { href: "/om-oss", label: "Om Iboren" },
+  { href: "/webbutveckling", label: "Webbutveckling" },
   { href: "/stadning-sodertalje", label: "Städning i Södertälje" },
   { href: "/stadning-stockholm", label: "Städning i Stockholm" },
   { href: "/tjanster/hemstadning", label: "Hemstädning" },
@@ -19,6 +20,7 @@ const localLinks = [
 
 const englishLocalLinks = [
   { href: "/en/about", label: "About Iboren" },
+  { href: "/en/website-development", label: "Website development" },
   { href: "/en/cleaning-sodertalje", label: "Cleaning in Södertälje" },
   { href: "/en/cleaning-stockholm", label: "Cleaning in Stockholm" },
   { href: "/en/home-cleaning", label: "Home cleaning" },
@@ -234,7 +236,8 @@ function enhanceBookingSuccess() {
 
 function applyAccessibilityLabels() {
   const menuButton = document.querySelector<HTMLButtonElement>('header nav > button');
-  if (menuButton) {
+  // Both homepage menus already provide localized labels and expanded state.
+  if (menuButton && !menuButton.matches('[aria-controls="home-mobile-menu"], [aria-controls="english-mobile-menu"]')) {
     const isOpen = Boolean(document.querySelector('header div.border-t'));
     menuButton.setAttribute("aria-label", isOpen ? "Stäng meny" : "Öppna meny");
     menuButton.setAttribute("aria-expanded", String(isOpen));

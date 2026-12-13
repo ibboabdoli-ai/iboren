@@ -1,3 +1,4 @@
+import { isWindowCleaning, submittedWindowError } from "../../lib/windowCleaningRequest";
 import { suppliesSelectionError } from "../../lib/cleaningSupplies";
 import { submittedCountError } from "../../lib/bookingCounts";
 import { NextResponse } from "next/server";
@@ -169,13 +170,13 @@ function detailNumber(notes: string, labels: string[]) {
 
 function validatePublicBooking(payload: NormalizedPublicBooking, language: Language) {
   const size = numberFromText(payload.size);
-  if (!size || size < 10 || size > 500) throw new PublicBookingValidationError(message(language, "Storlek måste vara mellan 10 och 500 kvm.", "Size must be between 10 and 500 sqm."));
+  if (!isWindowCleaning(payload.service) && (!size || size < 10 || size > 500)) throw new PublicBookingValidationError(message(language, "Storlek måste vara mellan 10 och 500 kvm.", "Size must be between 10 and 500 sqm."));
 
   const rooms = detailNumber(payload.notes, ["Antal rum", "Rooms", "Number of rooms"]);
-  if (rooms !== null && (rooms < 1 || rooms > 20)) throw new PublicBookingValidationError(message(language, "Antal rum verkar fel. Ange ett värde mellan 1 och 20.", "Number of rooms looks incorrect. Use a value between 1 and 20."));
+  if (!isWindowCleaning(payload.service) && rooms !== null && (rooms < 1 || rooms > 20)) throw new PublicBookingValidationError(message(language, "Antal rum verkar fel. Ange ett värde mellan 1 och 20.", "Number of rooms looks incorrect. Use a value between 1 and 20."));
 
   const bathrooms = detailNumber(payload.notes, ["Antal badrum", "Bathrooms", "Number of bathrooms"]);
-  if (bathrooms !== null && (bathrooms < 1 || bathrooms > 10)) throw new PublicBookingValidationError(message(language, "Antal badrum verkar fel. Ange ett värde mellan 1 och 10.", "Number of bathrooms looks incorrect. Use a value between 1 and 10."));
+  if (!isWindowCleaning(payload.service) && bathrooms !== null && (bathrooms < 1 || bathrooms > 10)) throw new PublicBookingValidationError(message(language, "Antal badrum verkar fel. Ange ett värde mellan 1 och 10.", "Number of bathrooms looks incorrect. Use a value between 1 and 10."));
 
   const floor = detailNumber(payload.notes, ["Våning", "Floor"]);
   if (floor !== null && (floor < 0 || floor > 60)) throw new PublicBookingValidationError(message(language, "Våning verkar fel. Ange ett värde mellan 0 och 60.", "Floor looks incorrect. Use a value between 0 and 60."));
@@ -287,7 +288,7 @@ function normalizePayload(json: PublicBookingPayload) {
     service,
     area: firstFilled(json.area),
     address: firstFilled(json.address),
-    size: firstFilled(json.size, json.sizeSqm, json.size_sqm),
+    size: isWindowCleaning(service) ? "" : firstFilled(json.size, json.sizeSqm, json.size_sqm),
     frequency: firstFilled(json.frequency) || "Engång",
     date: firstFilled(json.date, json.preferredDate, json.preferred_date),
     timeWindow: firstFilled(json.timeWindow, json.time, json.time_window) || "Flexibel",
@@ -362,10 +363,10 @@ export async function POST(request: Request) {
     }
 
     const payload = normalizePayload(json);
-    const selectionError = submittedCountError(payload.service, json.bookingDetails, language) || suppliesSelectionError(payload.service, json.bookingDetails, language);
+    const selectionError = submittedWindowError(payload.service, json.bookingDetails, language) || submittedCountError(payload.service, json.bookingDetails, language) || suppliesSelectionError(payload.service, json.bookingDetails, language);
     if (selectionError) throw new PublicBookingValidationError(selectionError);
     payload.notes = buildSubmittedBookingNotes(payload, json.bookingDetails, language);
-    const missing = required.filter((key) => !payload[key]);
+    const missing = required.filter((key) => !(key === "size" && isWindowCleaning(payload.service)) && !payload[key]);
     if (missing.length) {
       const readableMissing = missing.map((key) => requiredLabels[key] || key).join(", ");
       return NextResponse.json({ ok: false, missing, message: language === "en" ? `Missing required fields: ${readableMissing}.` : `Saknade obligatoriska fält / Missing required fields: ${readableMissing}.` }, { status: 400 });

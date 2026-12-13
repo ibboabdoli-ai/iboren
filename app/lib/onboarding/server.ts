@@ -6,8 +6,8 @@ import { NextResponse } from "next/server";
 import { contractDigest, identityKey, onboardingKey, seal, unseal } from "./crypto";
 import {
   buildContract, employeeStatuses, identifyDocument, identityBucket, isUuid, legalName,
-  maxIdentityBytes, parseDocumentUpload, readEmployerDefaults, record, validateEmployeeProfile,
-  type ContractDocument, type EmployeeDocument, type EmployeeOnboarding, type EmployeeProfile,
+  maxIdentityBytes, parseDocumentUpload, plannedContractStart, readEmployerDefaults, record, validateEmployeeProfile,
+  type ContractDocument, type ContractDownload, type ContractSummary, type EmployerSignature, type EmployeeDocument, type EmployeeOnboarding, type EmployeeProfile,
   type EmployeeStatus, type IdentityMethod, type IdentityMime, type IdentitySide,
 } from "./model";
 
@@ -51,8 +51,13 @@ type DocumentRow = {
 };
 type ContractRow = {
   id: string; employee_id: string; version: number; identity_key: string; sealed_contract: string; document_sha256: string; created_at: string;
+  planned_start_at: string | null;
 };
 type AcceptanceRow = { contract_id: string; accepted_at: string; sealed_signer: string };
+type DecisionKind = "approved" | "withdrawn" | "mutual_end";
+type DecisionRow = {
+  contract_id: string; kind: DecisionKind; recorded_at: string; effective_on: string | null; sealed_details: string;
+};
 
 function queryData<T>(result: { data: T; error: unknown }) {
   if (result.error) throw new Error("Onboarding database request failed");
@@ -69,6 +74,7 @@ function mutationData<T>(result: { data: T; error: { code?: string } | null }) {
 const profileContext = (id: string) => "employee-profile:" + id;
 const contractContext = (employeeId: string, id: string) => "employee-contract:" + employeeId + ":" + id;
 const signerContext = (employeeId: string, id: string) => "employee-signer:" + employeeId + ":" + id;
+const decisionContext = (employeeId: string, id: string, kind: DecisionKind) => "employee-contract-decision:" + employeeId + ":" + id + ":" + kind;
 const objectPath = (employeeId: string, id: string) => employeeId + "/" + id;
 
 async function authenticate(request: Request, admin: boolean): Promise<Actor> {
@@ -131,25 +137,52 @@ function readContract(actor: Actor, row: ContractRow) {
   return doc;
 }
 
+function contractDecisions(actor: Actor) {
+  return actor.db.from("employee_onboarding_contract_decisions")
+    .select("contract_id,kind,recorded_at,effective_on,sealed_details").eq("employee_id", actor.employeeId);
+}
+
+function decisionDetails<T>(actor: Actor, row: DecisionRow) {
+  return unseal<T>(actor.key, row.sealed_details, decisionContext(actor.employeeId, row.contract_id, row.kind));
+}
+
+function employerSignature(actor: Actor, row: DecisionRow): EmployerSignature {
+  const details = decisionDetails<string | { name: string; role: string }>(actor, row);
+  return typeof details === "string"
+    ? { name: details, role: null, recordedAt: row.recorded_at }
+    : { ...details, recordedAt: row.recorded_at };
+}
+
 async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
   const profile = await getProfile(actor, false);
   if (!profile) {
     return { employeeId: actor.employeeId, profile: null, status: null, updatedAt: null,
       verifiedAt: null, identityMethod: null, documents: [], contracts: [], latestContract: null, uploadEnabled: false, remoteIdRequested: false };
   }
-  const [documentResult, contractResult, acceptanceResult, uploadEnabled] = await Promise.all([
+  const [documentResult, contractResult, acceptanceResult, decisionResult, uploadEnabled] = await Promise.all([
     actor.db.from("employee_onboarding_documents").select("id,employee_id,side,mime_type,size_bytes,expires_at")
       .eq("employee_id", actor.employeeId).eq("state", "active").gt("expires_at", new Date().toISOString()).order("side").returns<DocumentRow[]>(),
     actor.db.from("employee_onboarding_contracts").select("*").eq("employee_id", actor.employeeId).order("version", { ascending: false }).returns<ContractRow[]>(),
     actor.db.from("employee_onboarding_acceptances").select("contract_id,accepted_at").eq("employee_id", actor.employeeId)
       .returns<Pick<AcceptanceRow, "contract_id" | "accepted_at">[]>(),
+    contractDecisions(actor).returns<DecisionRow[]>(),
     profile.remote_id_requested && !actor.admin && profile.status !== "inactive" && !profile.identity_verified_at && uploadIsEnabled(actor.db),
   ]);
   const versions = queryData(contractResult) ?? [];
   const signed = new Map((queryData(acceptanceResult) ?? []).map((row) => [row.contract_id, row.accepted_at]));
-  const contracts = versions.map((row) => ({
+  const approvals = new Map<string, NonNullable<ContractSummary["employerApproval"]>>();
+  const closures = new Map<string, NonNullable<ContractSummary["closure"]>>();
+  for (const decision of queryData(decisionResult) ?? []) {
+    if (decision.kind === "approved") {
+      approvals.set(decision.contract_id, employerSignature(actor, decision));
+    } else {
+      closures.set(decision.contract_id, { kind: decision.kind, recordedAt: decision.recorded_at, effectiveOn: decision.effective_on, details: decisionDetails<string>(actor, decision) });
+    }
+  }
+  const contracts = versions.map((row): ContractSummary => ({
     id: row.id, version: row.version, createdAt: row.created_at, digest: row.document_sha256,
-    signedAt: signed.get(row.id) ?? null,
+    signedAt: signed.get(row.id) ?? null, plannedStartAt: row.planned_start_at,
+    employerApproval: approvals.get(row.id) ?? null, closure: closures.get(row.id) ?? null,
   }));
   const latest = versions[0];
   return {
@@ -162,7 +195,8 @@ async function loadOnboarding(actor: Actor): Promise<EmployeeOnboarding> {
     latestContract: latest ? {
       ...contracts[0],
       text: readContract(actor, latest).text,
-      canSign: !actor.admin && !contracts[0].signedAt && profile.status !== "inactive" &&
+      canSign: !actor.admin && !contracts[0].signedAt && !contracts[0].closure && profile.status !== "inactive" &&
+        (!latest.planned_start_at || Date.parse(latest.planned_start_at) > Date.now()) &&
         latest.identity_key === profile.identity_key && process.env.EMPLOYEE_CONTRACT_SIGNING_ENABLED === "true",
     } : null,
     remoteIdRequested: profile.remote_id_requested, uploadEnabled,
@@ -177,17 +211,30 @@ async function findContract(actor: Actor, value: unknown) {
   return row;
 }
 
-async function getSignedContract(actor: Actor, value: unknown) {
+async function getSignedContract(actor: Actor, value: unknown): Promise<ContractDownload> {
   await getProfile(actor);
   const row = await findContract(actor, value);
   const acceptance = queryData(await actor.db.from("employee_onboarding_acceptances").select("contract_id,accepted_at,sealed_signer")
     .eq("employee_id", actor.employeeId).eq("contract_id", row.id).maybeSingle<AcceptanceRow>());
   if (!acceptance) throw new OnboardingError(409, "Avtalet har ännu inte undertecknats.");
   const name = unseal<string>(actor.key, acceptance.sealed_signer, signerContext(actor.employeeId, row.id));
+  const approval = queryData(await contractDecisions(actor)
+    .eq("contract_id", row.id).eq("kind", "approved").maybeSingle<DecisionRow>());
+  if (!actor.admin && row.planned_start_at && !approval) {
+    throw new OnboardingError(409, "Avtalet kan laddas ner när arbetsgivaren har undertecknat.");
+  }
+  const employer = approval ? employerSignature(actor, approval) : null;
+  const employerText = employer ? "\nArbetsgivarens underskrift\nNamn: " + employer.name +
+    "\nUndertecknat (UTC): " + employer.recordedAt + "\n" + (employer.role ? "Befattning: " + employer.role + "\n" : "") : "";
+  const body = readContract(actor, row).text;
   return {
     version: row.version,
-    text: readContract(actor, row).text + "\n\nUnderskrift\nNamn: " + name + "\nUndertecknat (UTC): " +
-      acceptance.accepted_at + "\nAvtalsversion: " + row.version + "\nDokumentets SHA-256: " + row.document_sha256 + "\n",
+    body,
+    digest: row.document_sha256,
+    employeeSignature: { name, recordedAt: acceptance.accepted_at },
+    employerSignature: employer,
+    text: body + "\n\nUnderskrift\nNamn: " + name + "\nUndertecknat (UTC): " +
+      acceptance.accepted_at + "\nAvtalsversion: " + row.version + "\nDokumentets SHA-256: " + row.document_sha256 + "\n" + employerText,
   };
 }
 
@@ -213,14 +260,48 @@ async function issueContract(actor: Actor, body: Record<string, unknown>) {
   const profile = await getProfile(actor);
   if (!profile?.sealed_profile) throw new OnboardingError(409, "Personalprofilen saknas.");
   const owner = unseal<EmployeeProfile>(actor.key, profile.sealed_profile, profileContext(actor.employeeId));
-  const doc = buildContract(owner, body.terms);
+  const start = plannedContractStart(body.terms);
+  if (!start) throw new OnboardingError(400, "Ange planerat startdatum och starttid i svensk tid.");
+  const doc = buildContract(owner, body.terms, start);
   if (!doc) throw new OnboardingError(400, "Fyll i alla avtalsvillkor med giltiga datum och belopp.");
   const id = randomUUID();
-  const version = mutationData(await actor.db.rpc("employee_onboarding_issue_contract", {
+  const version = mutationData(await actor.db.rpc("employee_onboarding_offer_contract", {
     p_employee: actor.employeeId, p_actor: actor.userId, p_contract: id, p_identity: profile.identity_key,
-    p_sha: contractDigest(doc.text), p_sealed: seal(actor.key, doc, contractContext(actor.employeeId, id)),
+    p_sha: contractDigest(doc.text), p_sealed: seal(actor.key, doc, contractContext(actor.employeeId, id)), p_local_start: start,
   }));
   return { id, version };
+}
+
+async function decideContract(actor: Actor, body: Record<string, unknown>, kind: DecisionKind) {
+  if (body.confirmed !== true) throw new OnboardingError(400, "Bekräfta uppgifterna innan du sparar.");
+  const row = await findContract(actor, body.contractId);
+  if (body.digest !== row.document_sha256) throw new OnboardingError(409, "Avtalsversionen har ändrats.");
+  const effectiveOn = kind === "mutual_end" ? body.effectiveOn : null;
+  if (kind === "mutual_end" && (typeof effectiveOn !== "string" ||
+      !plannedContractStart({ startDate: effectiveOn, startTime: "00:00" }))) {
+    throw new OnboardingError(400, "Ange datumet då överenskommelsen gäller.");
+  }
+  let details: string | { name: string; role: string };
+  if (kind === "approved") {
+    const name = legalName(body.signerName);
+    const role = typeof body.signerRole === "string" ? body.signerRole.trim() : "";
+    if (!name || !role || role.length > 80 || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(role)) {
+      throw new OnboardingError(400, "Ange namn och befattning för arbetsgivarens företrädare.");
+    }
+    details = { name, role };
+  } else {
+    details = kind === "withdrawn" ? "Arbetsgivaren har bekräftat att inget arbetspass avtalats separat." :
+      typeof body.details === "string" ? body.details.trim() : "";
+    if (!details || details.length > 1000) throw new OnboardingError(400, "Fyll i villkoren för överenskommelsen.");
+  }
+  if (kind === "approved" && process.env.EMPLOYEE_CONTRACT_SIGNING_ENABLED !== "true") {
+    throw new OnboardingError(503, "Avtalet är inte öppet för underskrift.");
+  }
+  const recordedAt = mutationData(await actor.db.rpc("employee_onboarding_decide_contract", {
+    p_employee: actor.employeeId, p_actor: actor.userId, p_contract: row.id, p_sha: row.document_sha256,
+    p_kind: kind, p_effective_on: effectiveOn, p_sealed: seal(actor.key, details, decisionContext(actor.employeeId, row.id, kind)),
+  }));
+  return { recordedAt };
 }
 
 async function beginDocument(actor: Actor, body: Record<string, unknown>) {
@@ -403,6 +484,9 @@ export async function adminPost(request: Request) {
     }
     case "verifyIdentity": return verifyIdentity(actor, body);
     case "issueContract": return issueContract(actor, body);
+    case "approveContract": return decideContract(actor, body, "approved");
+    case "withdrawContract": return decideContract(actor, body, "withdrawn");
+    case "recordMutualContractEnd": return decideContract(actor, body, "mutual_end");
     case "previewDocument": return previewDocument(actor, body.documentId);
     case "deleteDocument": return deleteDocument(actor, body.documentId);
     case "downloadContract": return getSignedContract(actor, body.contractId);

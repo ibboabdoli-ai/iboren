@@ -1,11 +1,12 @@
 import { publicPageMetadata } from "../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
+import WebsiteServiceLink from "../components/WebsiteServiceLink";
 import { ArrowRight, Building2, CircleHelp, Home, Sparkles, Truck, Waves } from "lucide-react";
 
 export const metadata: Metadata = publicPageMetadata("/tjanster", {
-  title: "Tjänster – Städning i Södertälje och Stockholm | Iboren",
-  description: "Se Iborens städtjänster: hemstädning, flyttstädning, kontorsstädning, fönsterputs, storstädning, byggstädning och visningsstädning.",
+  title: "Städning och webbutveckling – Tjänster | Iboren",
+  description: "Iboren erbjuder städning i Södertälje och Stockholm samt utveckling av webbplatser. Hitta rätt tjänst och kontakta oss om ditt uppdrag.",
 });
 
 const services = [
@@ -25,14 +26,16 @@ export default function TjansterPage() {
         <div className="luxe-container relative">
           <Link href="/" className="service-back-link mb-10 inline-flex text-sm font-bold">← Tillbaka</Link>
           <p className="service-eyebrow text-xs font-black uppercase tracking-[.32em]">Tjänster</p>
-          <h1 className="service-title display mt-4 max-w-5xl text-6xl font-bold leading-[.88] md:text-8xl">Städtjänster i Södertälje och Stockholm</h1>
-          <p className="service-lead mt-7 max-w-3xl text-lg leading-8 md:text-xl">Välj rätt städning för ditt hem, din flytt eller din arbetsplats. Du kan även beräkna ungefärligt pris innan du bokar.</p>
+          <h1 className="service-title display mt-4 max-w-5xl [overflow-wrap:anywhere] text-[clamp(2.35rem,10vw,3.75rem)] font-bold leading-[.95] md:text-8xl">Städning och webbutveckling</h1>
+          <p className="service-lead mt-7 max-w-3xl text-lg leading-8 md:text-xl">Vi hjälper till med städning i Södertälje och Stockholm samt utveckling av webbplatser. Välj tjänst nedan. Prisberäknaren gäller våra städtjänster.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/priser" className="btn-primary">Beräkna pris <ArrowRight size={18} /></Link>
             <Link href="/boka-utan-konto" className="btn-secondary">Boka städning</Link>
           </div>
         </div>
       </section>
+
+      <section className="luxe-container"><WebsiteServiceLink /></section>
 
       <section className="py-16">
         <div className="luxe-container grid gap-5 md:grid-cols-2">
@@ -55,7 +58,7 @@ export default function TjansterPage() {
       <section className="py-16">
         <div className="service-cta-card iboren-card-glass iboren-card-glass-hover luxe-container max-w-4xl rounded-[2rem] p-8 shadow-luxe">
           <div className="service-icon grid h-14 w-14 place-items-center rounded-full"><CircleHelp /></div>
-          <h2 className="display mt-6 text-4xl font-bold md:text-6xl">Osäker på vilken tjänst du behöver?</h2>
+          <h2 className="display mt-6 text-4xl font-bold md:text-6xl">Osäker på vilken städtjänst du behöver?</h2>
           <p className="mt-5 max-w-2xl leading-8">Börja med prisindikatorn eller skicka en bokningsförfrågan. Iboren återkommer med nästa steg.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Link href="/priser" className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Beräkna pris</Link><Link href="/boka-utan-konto" className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">Boka städning</Link></div>
         </div>

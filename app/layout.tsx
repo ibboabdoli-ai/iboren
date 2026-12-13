@@ -8,7 +8,6 @@ import BookingAddonDetailsEnhancer from "./BookingAddonDetailsEnhancer";
 import MobileMenuPolish from "./MobileMenuPolish";
 import PwaManifestSwitcher from "./PwaManifestSwitcher";
 import PublicBookingRequestEnhancer from "./PublicBookingRequestEnhancer";
-import PublicBookingRequestLink from "./PublicBookingRequestLink";
 import AdminBookingNotesFormatter from "./AdminBookingNotesFormatter";
 import ProfileAccessLinks from "./ProfileAccessLinks";
 import PublicSiteChat from "./PublicSiteChat";
@@ -108,7 +107,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MobileMenuPolish />
           <BookingMobilePolish />
           <PublicBookingRequestEnhancer />
-          <PublicBookingRequestLink />
           <AdminBookingNotesFormatter />
           <ProfileAccessLinks />
           <BookingNumberUiEnhancer />

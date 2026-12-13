@@ -13,24 +13,25 @@ type Employee = { id: string; name: string; status: EmployeeStatus | null; verif
 const initialTerms = Object.fromEntries(contractFields.map(([key]) => [key, ""])) as ContractTerms;
 
 function ContractEditor({ busy, defaults, employee, onSave }: {
-  busy: boolean; defaults?: EmployerDefaults; employee: EmployeeProfile; onSave: (terms: ContractTerms) => Promise<void>;
+  busy: boolean; defaults?: EmployerDefaults; employee: EmployeeProfile; onSave: (terms: ContractTerms & { startTime: string }) => Promise<void>;
 }) {
   const [terms, setTerms] = useState<ContractTerms>(() => ({ ...initialTerms, ...defaults }));
   const [reviewed, setReviewed] = useState(false);
+  const [startTime, setStartTime] = useState("");
   function changeTerm(field: keyof ContractTerms, value: string) {
     setTerms(previous => ({ ...previous, [field]: value }));
     setReviewed(false);
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (reviewed) void onSave(terms);
+    if (reviewed) void onSave({ ...terms, startTime });
   }
   return (
     <details className="mt-4 rounded-xl border border-burgundy/15 p-3">
       <summary className="min-h-11 cursor-pointer py-2 font-bold text-burgundy">Skapa ny avtalsversion</summary>
       <p className="my-2 text-sm"><b>Arbetstagare:</b> {employee.legalName}, {employee.address}, {employee.postalCode} {employee.city}</p>
       {defaults && <p className="mb-2 text-sm">Arbetsgivaruppgifter och arbetsområde är förifyllda. Ange de datum och lönevillkor som gäller för medarbetaren.</p>}
-      <p className="mb-3 text-sm text-ink/80">Kontrollera SÄVA, lönevillkor och tillämpligt kollektivavtal före signering. En ny version ersätter föregående osignerade version.</p>
+      <p className="mb-3 text-sm text-ink/80">Kontrollera anställningsvillkoren. Arbetstagaren kan underteckna förslaget först. Underteckna sedan för Iboren innan arbetet börjar.</p>
       <form autoComplete="off" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         {contractFields.map(([field, label]) => {
           const long = field === "employmentConditions" || field === "workingTime" || field === "paySchedule" || field === "workplaces";
@@ -46,11 +47,16 @@ function ContractEditor({ busy, defaults, employee, onSave }: {
             </label>
           );
         })}
+        <label className="block text-sm font-bold">
+          Planerad starttid första dagen (svensk tid)
+          <input required type="time" className={"mt-1 " + controlClass} value={startTime}
+            onChange={(event) => { setStartTime(event.target.value); setReviewed(false); }} />
+        </label>
         <label className="flex min-h-11 items-center gap-3 text-sm font-semibold sm:col-span-2">
           <input type="checkbox" required checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
           Jag har kontrollerat att villkoren stämmer för den här anställningen.
         </label>
-        <button type="submit" className={"w-fit " + actionClass} disabled={busy}>Spara avtalsversion</button>
+        <button type="submit" className={"w-fit " + actionClass} disabled={busy}>Spara avtalsförslag</button>
       </form>
     </details>
   );
@@ -167,7 +173,7 @@ function EmployeeDetail({ employeeId, api, updateList }: { employeeId: string; a
             <pre className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-cream p-4 font-sans text-sm leading-relaxed">{data.latestContract.text}</pre>
           </details>
         )}
-        <ContractHistory api={api} employeeId={employeeId} versions={data.contracts} />
+        <ContractHistory api={api} employeeId={employeeId} versions={data.contracts} onDecision={update} deciding={busy} />
         {data.status !== "inactive" && <ContractEditor key={data.latestContract?.id ?? "first"} busy={busy} defaults={data.employerDefaults} employee={person} onSave={(terms) => update("issueContract", { terms, reviewed: true }, "Avtalsversionen har sparats.")} />}
       </section>
       {message && <div className="sticky bottom-2 flex items-center justify-between gap-2 rounded-xl border border-burgundy/20 bg-porcelain p-3 shadow-soft" role="status">

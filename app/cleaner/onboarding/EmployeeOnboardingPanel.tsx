@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import ContractHistory from "../../components/onboarding/ContractHistory";
+import ContractHistory, { contractStatus } from "../../components/onboarding/ContractHistory";
 import IdentityDocuments from "../../components/onboarding/IdentityDocuments";
 import OnboardingGate, { actionClass, controlClass, panelClass, secondaryClass, shortDate, userMessage, type OnboardingApi } from "../../components/onboarding/OnboardingGate";
 import { emptyProfile, type EmployeeOnboarding, type EmployeeProfile } from "../../lib/onboarding/model";
@@ -133,9 +133,9 @@ function EmployeeWorkspace({ api }: { api: OnboardingApi }) {
                   <input required maxLength={150} autoComplete="off" className={"mt-1 " + controlClass}
                     value={signerName} onChange={(event) => setSignerName(event.target.value)} />
                 </label>
-                <button className={actionClass} type="submit" disabled={busy}>Underteckna avtalet</button>
+                <button className={actionClass} type="submit" disabled={busy}>{data.latestContract.plannedStartAt ? "Underteckna avtalsförslaget" : "Underteckna avtalet"}</button>
               </form>
-            ) : <p className="mt-3 text-sm text-ink/80">{data.latestContract.signedAt ? "Undertecknat " + shortDate(data.latestContract.signedAt) : "Den här versionen är inte öppen för underskrift."}</p>}
+            ) : <p className="mt-3 text-sm text-ink/80">{contractStatus(data.latestContract)}</p>}
           </>
         ) : <p className="mt-2 text-sm text-ink/80">Inget avtal har lagts upp ännu.</p>}
         <ContractHistory versions={data.contracts} api={api} />

@@ -11,10 +11,21 @@ const faq = [
 
 export const metadata: Metadata = publicPageMetadata("/kontorsstadning-sodertalje", {
   title: "Kontorsstädning Södertälje | Företagsstädning | Iboren",
-  description: "Skicka förfrågan för kontorsstädning i Södertälje. Tydligt underlag för företagsstädning, återkommande service och offert.",
+  description: "Beräkna månadspris för kontorsstädning i Södertälje. Ange yta och antal besök per vecka och be om en offert för ert företag.",
   keywords: ["kontorsstädning Södertälje", "företagsstädning Södertälje", "städfirma företag Södertälje", "kontorsstäd Södertälje"],
 });
 
 export default function Page() {
-  return <LocalServicePage city="Södertälje" service="Kontorsstädning" slug="kontorsstadning-sodertalje" eyebrow="Kontorsstädning Södertälje" title="Kontorsstädning i Södertälje" description="Kontorsstädning i Södertälje med tydlig förfrågan, företagspris och återkommande service." intro="Behöver företaget kontorsstädning i Södertälje? Iboren samlar lokalens storlek, frekvens, område, önskat tidsfönster och kontaktuppgifter för en tydlig offertförfrågan." priceText="Kontorsstädning visas som företagspris/offert och påverkas av kvm, frekvens, lokaltyp och önskade tider." rutText="RUT gäller inte för kontorsstädning åt företag. Priset hanteras som företagspris eller offert." bullets={["För kontor och företagslokaler", "Återkommande service", "Företagspris/offert", "Tydlig förfrågan online"]} included={["Kontorsytor, entré, mötesrum och gemensamma ytor enligt överenskommelse", "Frekvens och tidsfönster anpassas efter verksamhetens behov", "Företagspris utan RUT", "Offert bekräftas innan uppdraget startar"]} faq={faq} />;
+  return (
+    <LocalServicePage
+      city="Södertälje" service="Kontorsstädning" slug="kontorsstadning-sodertalje"
+      title="Kontorsstädning i Södertälje"
+      description="Kontorsstädning i Södertälje med tydlig förfrågan, företagspris och återkommande service."
+      intro="Hur ofta behöver ni städning av arbetsplatser, mötesrum och pentry? Ange yta och önskade tider så tar vi fram en offert för ert kontor i Södertälje."
+      priceText="Räkna på månadskostnaden med lokalens yta, antal besök per vecka, toaletter och pentry. Vi stämmer av tillträde, tider och slutpris med er."
+      bullets={["För kontor och företagslokaler", "Återkommande service", "Företagspris/offert", "Tydlig förfrågan online"]}
+      included={["Kontorsytor, entré, mötesrum och gemensamma ytor enligt överenskommelse", "Frekvens och tidsfönster anpassas efter verksamhetens behov", "Företagspris utan RUT", "Offert bekräftas innan uppdraget startar"]}
+      faq={faq}
+    />
+  );
 }

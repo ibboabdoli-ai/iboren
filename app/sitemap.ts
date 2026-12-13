@@ -6,6 +6,8 @@ const routes = [
   { path: "", priority: 1, changeFrequency: "weekly" as const },
   { path: "/priser", priority: 0.95, changeFrequency: "weekly" as const },
   { path: "/tjanster", priority: 0.9, changeFrequency: "monthly" as const },
+  { path: "/webbutveckling", priority: 0.8, changeFrequency: "monthly" as const },
+  { path: "/en/website-development", priority: 0.7, changeFrequency: "monthly" as const },
   { path: "/tjanster/hemstadning", priority: 0.86, changeFrequency: "monthly" as const },
   { path: "/tjanster/flyttstadning", priority: 0.86, changeFrequency: "monthly" as const },
   { path: "/tjanster/kontorsstadning", priority: 0.82, changeFrequency: "monthly" as const },

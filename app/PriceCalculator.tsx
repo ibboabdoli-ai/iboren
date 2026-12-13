@@ -1,5 +1,7 @@
 "use client";
 
+import { windowCountError } from "./lib/windowCleaningRequest";
+
 import Link from "next/link";
 import SuppliesCards from "./components/SuppliesCards";
 import { isSuppliesChoice, offersSupplies, suppliesCopy, suppliesSelectionError, type SuppliesChoice } from "./lib/cleaningSupplies";
@@ -330,6 +332,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
 
   const rutEligible = customerType === "Privatperson" && serviceAllowsRut(service);
   const useRut = rutEligible && rutRequested;
+  const isWindow = service === "Fönsterputs";
   const showOfficeFields = service === "Kontorsstädning";
   const showMoveFields = service === "Flyttstädning";
   const applicableAddOns = useMemo(() => {
@@ -343,11 +346,11 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   const visibleAddOns = service === "Fönsterputs" ? addOnOptions.filter((item) => item.value !== "Fönsterputs") : addOnOptions;
   const sizeValid = isInRange(sqm, 10, 500);
   const suppliesError = suppliesSelectionError(service, { supplies }, locale);
-  const detailsReady = sizeValid && !suppliesError
-    && (showOfficeFields ? isInRange(officeVisits, 1) && isInRange(officeToilets, 0) : isInRange(rooms, 1, 20) && isInRange(bathrooms, 1, 10))
-    && (!showWindowFields || isInRange(windows, 1))
+  const detailsReady = (isWindow || sizeValid) && !suppliesError
+    && (isWindow || (showOfficeFields ? isInRange(officeVisits, 1) && isInRange(officeToilets, 0) : isInRange(rooms, 1, 20) && isInRange(bathrooms, 1, 10)))
+    && (isWindow ? !windowCountError(windows, locale) : !showWindowFields || isInRange(windows, 1))
     && (showOfficeFields || !floor || isInRange(floor, 0, 60));
-  const result = useMemo(() => estimatePrice({ service, supplies: isSuppliesChoice(supplies) ? supplies : undefined, sqm: parseNumber(sqm, 75), frequency, bathrooms: parseNumber(bathrooms, 1), rooms: parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [service, supplies, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
+  const result = useMemo(() => estimatePrice({ service, supplies: isSuppliesChoice(supplies) ? supplies : undefined, sqm: isWindow ? 0 : parseNumber(sqm, 75), frequency, bathrooms: isWindow ? 0 : parseNumber(bathrooms, 1), rooms: isWindow ? 0 : parseNumber(rooms, 3), windows: parseNumber(windows, 8), officeVisits: parseNumber(officeVisits, 1), officeToilets: parseNumber(officeToilets, 1), condition, furnished, pets: isWindow ? "Nej" : pets, floor: parseNumber(floor, 0), elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, selectedAddOns: applicableAddOns, useRut }), [isWindow, service, supplies, sqm, frequency, bathrooms, rooms, windows, officeVisits, officeToilets, condition, furnished, pets, floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, kitchen, applicableAddOns, useRut]);
 
   function setSelectedService(nextService: Service) {
     setService(nextService);
@@ -374,8 +377,8 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   if (result.dateSurchargePercent > 0) factors.push(`${result.monthly ? t.singleVisitSurcharge : t.dateSurcharge} +${result.dateSurchargePercent} %`);
   const customerTypeLabel = optionLabel(customerTypeOptions.find((item) => item.value === customerType) || customerTypeOptions[0], locale);
   const hoursValue = result.hours ? locale === "en" ? result.hours.toFixed(1) : result.hours.toFixed(1).replace(".", ",") : "";
-  const requestHref = buildRequestHref({ supplies, locale, service, area, customerType, sqm, rooms: showOfficeFields ? "" : rooms, bathrooms: showOfficeFields ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
-  const missingDetails = locale === "en"
+  const requestHref = buildRequestHref({ supplies, locale, service, area, customerType, sqm: isWindow ? "" : sqm, rooms: showOfficeFields || isWindow ? "" : rooms, bathrooms: showOfficeFields || isWindow ? "" : bathrooms, officeVisits, officeToilets, kitchen, furnished, windows: showWindowFields ? windows : "", postalCode, frequency, condition, pets, floor: showOfficeFields ? "" : floor, elevator, parking, access, shortNotice, weekend, date, windowSide, balconyGlass, rutRequested: useRut, selectedAddOns: applicableAddOns });
+  const missingDetails = isWindow ? (windowCountError(windows, locale) || (locale === "en" ? "Check the window details and floor (0–60)." : "Kontrollera fönsteruppgifterna och våning (0–60).")) : locale === "en"
     ? "Enter a size from 10 to 500 m² and fill in the other details for your service to see an estimate."
     : "Ange en storlek på 10–500 kvm och fyll i övriga uppgifter för tjänsten för att se en prisindikation.";
 
@@ -386,9 +389,9 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
         {area && <p className="text-sm font-bold text-gold">{locale === "en" ? "Area" : "Område"}: {area}</p>}
         <OptionSelect label={t.service} value={service} options={serviceOptions} locale={locale} onChange={(value) => setSelectedService(value as Service)} />
         <OptionButtons label={t.customerType} options={customerTypeOptions} value={customerType} locale={locale} onChange={(value) => setSelectedCustomerType(value as CustomerType)} />
-        <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.size} value={sqm} onChange={setSqm} />{!showOfficeFields && <NumberField label={t.rooms} value={rooms} onChange={setRooms} />}{!showOfficeFields && <NumberField label={t.bathrooms} value={bathrooms} onChange={setBathrooms} />}</div>
+        {!isWindow && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.size} value={sqm} onChange={setSqm} />{!showOfficeFields && <NumberField label={t.rooms} value={rooms} onChange={setRooms} />}{!showOfficeFields && <NumberField label={t.bathrooms} value={bathrooms} onChange={setBathrooms} />}</div>}
         <div className="grid gap-4 sm:grid-cols-2">{!showOfficeFields && <OptionSelect label={t.frequency} value={frequency} options={frequencyOptions} locale={locale} onChange={(value) => setFrequency(value as Frequency)} />}<label className="block"><span className="mb-2 block text-sm font-bold">{t.postalCode}</span><input value={postalCode} onChange={(event) => setPostalCode(event.target.value.slice(0, 12))} className="w-full rounded-2xl border border-porcelain/15 bg-night px-4 py-4 text-porcelain outline-none transition focus:border-gold" placeholder="151 46" /></label></div>
-        {showBalconyGlass && <div className="grid gap-4 sm:grid-cols-3">{showWindowFields && <><NumberField label={t.windows} value={windows} onChange={setWindows} /><OptionSelect label={t.windowSide} value={windowSide} options={windowSideOptions} locale={locale} onChange={(value) => setWindowSide(value as WindowSide)} /></>}<OptionSelect label={t.balconyGlass} value={balconyGlass} options={balconyGlassOptions} locale={locale} onChange={(value) => setBalconyGlass(value as BalconyGlass)} /></div>}
+        {showBalconyGlass && <div className="grid gap-4 sm:grid-cols-3">{showWindowFields && <><NumberField label={t.windows} value={windows} onChange={setWindows} preserveInput={isWindow} /><OptionSelect label={t.windowSide} value={windowSide} options={windowSideOptions} locale={locale} onChange={(value) => setWindowSide(value as WindowSide)} /></>}<OptionSelect label={t.balconyGlass} value={balconyGlass} options={balconyGlassOptions} locale={locale} onChange={(value) => setBalconyGlass(value as BalconyGlass)} /></div>}
         {showOfficeFields && <div className="grid gap-4 sm:grid-cols-3"><NumberField label={t.officeVisits} value={officeVisits} onChange={setOfficeVisits} /><NumberField label={t.officeToilets} value={officeToilets} onChange={setOfficeToilets} /><OptionSelect label={t.kitchen} value={kitchen} options={yesNoOptions} locale={locale} onChange={(value) => setKitchen(value as YesNo)} /></div>}
         <label className="block">
           <span className="mb-2 block text-sm font-bold">{t.date}</span>
@@ -406,7 +409,7 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
         </button>
         <div id={optionsId} className={`${optionsOpen ? "grid" : "hidden"} gap-4 md:grid`}>
           <div className="grid gap-4 sm:grid-cols-2"><OptionSelect label={t.condition} value={condition} options={conditionOptions} locale={locale} onChange={(value) => setCondition(value as Condition)} />{showMoveFields && <OptionSelect label={t.moveStatus} value={furnished} options={furnishedOptions} locale={locale} onChange={(value) => setFurnished(value as Furnished)} />}</div>
-          {!showOfficeFields && <div className="grid gap-4 sm:grid-cols-3"><OptionSelect label={t.pets} value={pets} options={yesNoOptions} locale={locale} onChange={(value) => setPets(value as YesNo)} /><NumberField label={t.floor} value={floor} onChange={setFloor} /><OptionSelect label={t.elevator} value={elevator} options={yesNoOptions} locale={locale} onChange={(value) => setElevator(value as YesNo)} /></div>}
+          {!showOfficeFields && <div className="grid gap-4 sm:grid-cols-3">{!isWindow && <OptionSelect label={t.pets} value={pets} options={yesNoOptions} locale={locale} onChange={(value) => setPets(value as YesNo)} />}<NumberField label={t.floor} value={floor} onChange={setFloor} /><OptionSelect label={t.elevator} value={elevator} options={yesNoOptions} locale={locale} onChange={(value) => setElevator(value as YesNo)} /></div>}
           <div className="grid gap-4 sm:grid-cols-3"><OptionSelect label={t.parking} value={parking} options={yesNoOptions} locale={locale} onChange={(value) => setParking(value as YesNo)} /><OptionSelect label={t.access} value={access} options={accessOptions} locale={locale} onChange={(value) => setAccess(value as Access)} /><OptionSelect label={t.shortNotice} value={shortNotice} options={yesNoOptions} locale={locale} onChange={(value) => setShortNotice(value as YesNo)} /></div>
           <OptionSelect label={t.weekend} value={weekend} options={yesNoOptions} locale={locale} onChange={(value) => setWeekend(value as YesNo)} />
           {showAddOns && <div><p className="mb-2 text-sm font-bold">{t.addOns}</p><div className="grid gap-2 sm:grid-cols-2">{visibleAddOns.map((item) => <button type="button" key={item.value} aria-pressed={selectedAddOns.includes(item.value)} onClick={() => toggleAddOn(item.value)} className={`rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedAddOns.includes(item.value) ? "border-gold bg-gold text-night" : "border-porcelain/15 bg-porcelain/[.06] text-porcelain"}`}>{optionLabel(item, locale)}</button>)}</div></div>}
@@ -428,8 +431,8 @@ export default function PriceCalculator({ locale = "sv", initialService = "Hemst
   );
 }
 
-function NumberField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <label className="block"><span className="mb-2 block text-sm font-bold">{label}</span><input inputMode="numeric" value={value} onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ""))} className="w-full rounded-2xl border border-porcelain/15 bg-night px-4 py-4 text-porcelain outline-none transition focus:border-gold" /></label>;
+function NumberField({ label, value, onChange, preserveInput = false }: { label: string; value: string; onChange: (value: string) => void; preserveInput?: boolean }) {
+  return <label className="block"><span className="mb-2 block text-sm font-bold">{label}</span><input inputMode="numeric" value={value} onChange={(event) => onChange(preserveInput ? event.target.value : event.target.value.replace(/[^0-9]/g, ""))} className="w-full rounded-2xl border border-porcelain/15 bg-night px-4 py-4 text-porcelain outline-none transition focus:border-gold" /></label>;
 }
 
 function OptionSelect<T extends string>({ label, value, options, locale, onChange }: { label: string; value: T; options: BookingPricingOption<T>[]; locale: BookingPricingLocale; onChange: (value: T) => void }) {

@@ -11,10 +11,21 @@ const faq = [
 
 export const metadata: Metadata = publicPageMetadata("/kontorsstadning-stockholm", {
   title: "Kontorsstädning Stockholm | Företagsstädning | Iboren",
-  description: "Skicka förfrågan för kontorsstädning i Stockholm. Tydligt underlag för företagsstädning, återkommande service och offert.",
+  description: "Beräkna månadspris för kontorsstädning i Stockholm. Ange yta och antal besök per vecka och be om en offert för ert företag.",
   keywords: ["kontorsstädning Stockholm", "företagsstädning Stockholm", "städfirma företag Stockholm", "kontorsstäd Stockholm"],
 });
 
 export default function Page() {
-  return <LocalServicePage city="Stockholm" service="Kontorsstädning" slug="kontorsstadning-stockholm" eyebrow="Kontorsstädning Stockholm" title="Kontorsstädning i Stockholm" description="Kontorsstädning i Stockholm med tydlig förfrågan, företagspris och återkommande service." intro="Behöver företaget kontorsstädning i Stockholm? Iboren samlar lokalens storlek, frekvens, område, önskat tidsfönster och kontaktuppgifter för en tydlig offertförfrågan." priceText="Kontorsstädning visas som företagspris/offert och påverkas av kvm, frekvens, lokaltyp och önskade tider." rutText="RUT gäller inte för kontorsstädning åt företag. Priset hanteras som företagspris eller offert." bullets={["För kontor och företagslokaler", "Återkommande service", "Företagspris/offert", "Tydlig förfrågan online"]} included={["Kontorsytor, entré, mötesrum och gemensamma ytor enligt överenskommelse", "Frekvens och tidsfönster anpassas efter verksamhetens behov", "Företagspris utan RUT", "Offert bekräftas innan uppdraget startar"]} faq={faq} />;
+  return (
+    <LocalServicePage
+      city="Stockholm" service="Kontorsstädning" slug="kontorsstadning-stockholm"
+      title="Kontorsstädning i Stockholm"
+      description="Kontorsstädning i Stockholm med tydlig förfrågan, företagspris och återkommande service."
+      intro="Vill ni ha entré och toaletter städade oftare än mötesrummen? Beskriv vilka ytor ni använder mest och när vi kan komma till kontoret i Stockholm."
+      priceText="Räkna på månadskostnaden med lokalens yta, antal besök per vecka, toaletter och pentry. Vi stämmer av tillträde, tider och slutpris med er."
+      bullets={["För kontor och företagslokaler", "Återkommande service", "Företagspris/offert", "Tydlig förfrågan online"]}
+      included={["Kontorsytor, entré, mötesrum och gemensamma ytor enligt överenskommelse", "Frekvens och tidsfönster anpassas efter verksamhetens behov", "Företagspris utan RUT", "Offert bekräftas innan uppdraget startar"]}
+      faq={faq}
+    />
+  );
 }

@@ -12,7 +12,7 @@ export function bookingCountError(field: BookingCount, value: unknown, language:
 
 // Older clients can send notes without structured counts.
 export function submittedCountError(service: string, details: unknown, language: "sv" | "en") {
-  if (service === "Kontorsstädning" || service === "Office cleaning" || !details || typeof details !== "object") return "";
+  if (service === "Fönsterputs" || service === "Window cleaning" || service === "Kontorsstädning" || service === "Office cleaning" || !details || typeof details !== "object") return "";
   const fields = details as Record<string, unknown>;
   for (const field of ["rooms", "bathrooms"] as const) {
     if (fields[field] === undefined || fields[field] === "") continue;

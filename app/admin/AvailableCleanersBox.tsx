@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Car, CheckCircle2, Clock3, Loader2, Phone, RefreshCw, Save, Send, UserCheck, UsersRound, XCircle } from "lucide-react";
 
 type Suggestion = { employee: { id: string; email: string; name: string; phone: string | null; has_car: boolean; max_hours_per_day: number }; slots: Array<{ id: string; start_time: string; end_time: string; weekday: number }>; matchesService: boolean; matchesArea: boolean; score: number };
-type Offer = { assignment: { id: string; employee_id: string; status: string; updated_at: string }; employee: Suggestion["employee"] | null };
+type Offer = { assignment: { id: string; employee_id: string; status: string; updated_at: string }; employee: (Suggestion["employee"] & { active: boolean; role: string }) | null };
 type SuggestionsResponse = { ok?: boolean; message?: string; weekday?: number; suggestions?: Suggestion[] };
 type CleanerEmailResult = { sent?: boolean; skipped?: boolean; reason?: string | null };
 type OffersResponse = { ok?: boolean; message?: string; offers?: Offer[]; assignment?: Offer["assignment"]; employee?: Suggestion["employee"] | null; cleanerEmail?: CleanerEmailResult };
@@ -49,7 +49,25 @@ export default function AvailableCleanersBox({ bookingId, getToken, onStaffChang
   async function loadOffers() { const headers = await authHeaders(false); const response = await fetch(`/api/admin/bookings/${bookingId}/offers`, { headers }); const result = await response.json().catch(() => null) as OffersResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not load offers."); setOffers(result.offers || []); }
   async function loadSuggestions() { setLoading(true); setMessage(""); try { const headers = await authHeaders(false); const response = await fetch(`/api/admin/bookings/${bookingId}/available-cleaners`, { headers }); const result = await response.json().catch(() => null) as SuggestionsResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not load available cleaners."); setWeekday(typeof result.weekday === "number" ? result.weekday : null); setSuggestions(result.suggestions || []); await loadOffers(); await loadCrew(); setLoaded(true); if (result.message) setMessage(result.message); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load available cleaners."); } setLoading(false); }
   async function saveCrewNeeded() { setSavingCrew(true); setMessage(""); try { const headers = await authHeaders(true); const response = await fetch(`/api/admin/bookings/${bookingId}/crew`, { method: "PATCH", headers, body: JSON.stringify({ cleaners_needed: cleanersNeeded }) }); const result = await response.json().catch(() => null) as CrewResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not save cleaners needed."); applyCrew(result); setCrewMigrationNeeded(false); setMessage(`Cleaners needed saved: ${result.cleaners_needed || cleanersNeeded}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save cleaners needed."); } setSavingCrew(false); }
-  async function sendOffer(employee: Suggestion["employee"]) { setSendingId(employee.id); setMessage(""); try { const headers = await authHeaders(true); const response = await fetch(`/api/admin/bookings/${bookingId}/offers`, { method: "POST", headers, body: JSON.stringify({ employee_id: employee.id }) }); const result = await response.json().catch(() => null) as OffersResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not send offer."); setOffers(result.offers || []); setMessage(offerMessage(result.employee || employee, result.cleanerEmail)); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not send offer."); } setSendingId(null); }
+  async function sendOffer(employee: Suggestion["employee"], expectedUpdatedAt?: string) {
+    setSendingId(employee.id);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/bookings/${bookingId}/offers`, {
+        method: "POST",
+        headers: await authHeaders(true),
+        body: JSON.stringify({ employee_id: employee.id, expected_updated_at: expectedUpdatedAt })
+      });
+      const result = await response.json().catch(() => null) as OffersResponse | null;
+      if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not send offer.");
+      setOffers(result.offers || []);
+      setMessage(offerMessage(result.employee || employee, result.cleanerEmail));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not send offer.");
+    } finally {
+      setSendingId(null);
+    }
+  }
   async function confirmOffer(offer: Offer) { setConfirmingId(offer.assignment.id); setMessage(""); try { const headers = await authHeaders(true); const response = await fetch(`/api/admin/bookings/${bookingId}/offers`, { method: "PATCH", headers, body: JSON.stringify({ assignment_id: offer.assignment.id, status: "confirmed" }) }); const result = await response.json().catch(() => null) as OffersResponse | null; if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not confirm cleaner."); setOffers(result.offers || []); setMessage(confirmMessage(result.employee || offer.employee, result.cleanerEmail)); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not confirm cleaner."); } setConfirmingId(null); }
   async function cancelAssignment(offer: Offer) {
     const name = offer.employee?.name || "this cleaner";
@@ -160,7 +178,43 @@ export default function AvailableCleanersBox({ bookingId, getToken, onStaffChang
       </div>
     )}
 
-    {sortedOffers.length > 0 && <div className="mt-3 rounded-2xl bg-cream p-3 ring-1 ring-burgundy/10"><div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-black uppercase tracking-[.14em] text-ink/45">Offer status</p>{hasConfirmed && hasRemaining && <button type="button" disabled={offerControlsBusy} onClick={closeRemainingOffers} className="inline-flex items-center justify-center gap-2 rounded-full bg-red-100 px-3 py-2 text-xs font-black uppercase tracking-[.12em] text-red-800 ring-1 ring-red-200 disabled:opacity-50">{closing ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}Close remaining</button>}</div><div className="grid gap-2">{sortedOffers.map((offer) => offer.employee ? <div key={offer.assignment.id} className={`rounded-xl p-3 text-xs font-bold ${statusClass(offer.assignment.status)}`}><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><span className="inline-flex flex-wrap items-center gap-2"><UserCheck className="h-4 w-4" /> {offer.employee.name} · {offer.employee.email} · {statusLabel(offer.assignment.status)}</span>{offer.assignment.status === "accepted" && <button type="button" disabled={offerControlsBusy} onClick={() => confirmOffer(offer)} className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-3 py-2 text-xs font-black uppercase tracking-[.12em] text-porcelain disabled:opacity-50">{confirmingId === offer.assignment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Confirm cleaner</button>}</div><p className="mt-1 opacity-80">{statusHint(offer.assignment.status)}</p></div> : null)}</div></div>}
+    {sortedOffers.length > 0 && (
+      <div className="mt-3 rounded-2xl bg-cream p-3 ring-1 ring-burgundy/10">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-xs font-black uppercase tracking-[.14em] text-ink/45">Offer status</p>
+          {hasConfirmed && hasRemaining && <button type="button" disabled={offerControlsBusy} onClick={closeRemainingOffers} className="inline-flex items-center justify-center gap-2 rounded-full bg-red-100 px-3 py-2 text-xs font-black uppercase tracking-[.12em] text-red-800 ring-1 ring-red-200 disabled:opacity-50">{closing ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}Close remaining</button>}
+        </div>
+        <div className="grid gap-2">
+          {sortedOffers.map((offer) => {
+            const { assignment, employee } = offer;
+            if (!employee) return null;
+
+            const canResend = assignment.status === "declined" && employee.active && employee.role === "cleaner" && confirmedCount < savedCleanersNeeded;
+            return (
+              <div key={assignment.id} className={`rounded-xl p-3 text-xs font-bold ${statusClass(assignment.status)}`}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="inline-flex flex-wrap items-center gap-2"><UserCheck className="h-4 w-4" /> {employee.name} · {employee.email} · {statusLabel(assignment.status)}</span>
+                  {assignment.status === "accepted" && <button type="button" disabled={offerControlsBusy} onClick={() => confirmOffer(offer)} className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-3 py-2 text-xs font-black uppercase tracking-[.12em] text-porcelain disabled:opacity-50">{confirmingId === assignment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Confirm cleaner</button>}
+                  {canResend && (
+                    <button
+                      type="button"
+                      disabled={offerControlsBusy || !loaded}
+                      aria-label={`Resend offer to ${employee.name}`}
+                      onClick={() => sendOffer(employee, assignment.updated_at)}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-burgundy px-3 py-2 text-xs font-black uppercase tracking-[.12em] text-porcelain disabled:opacity-50"
+                    >
+                      {sendingId === employee.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                      {sendingId === employee.id ? "Sending" : "Resend offer"}
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 opacity-80">{statusHint(assignment.status)}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    )}
 
     <div role="status">{message && <p className="mt-3 rounded-xl bg-burgundy/10 p-3 text-xs font-bold text-burgundy">{message}</p>}</div>
 

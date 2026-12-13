@@ -1,11 +1,12 @@
 import { publicPageMetadata } from "../../lib/siteMetadata";
 import type { Metadata } from "next";
 import Link from "next/link";
+import WebsiteServiceLink from "../../components/WebsiteServiceLink";
 import { ArrowRight, CheckCircle2, Mail, MapPin, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = publicPageMetadata("/en/about", {
-  title: "About Iboren – Local cleaning company in Södertälje and Stockholm",
-  description: "Learn more about Iboren, a local cleaning company helping homes and businesses with home cleaning, move-out cleaning, office cleaning and window cleaning in Södertälje and Stockholm.",
+  title: "About Iboren – Cleaning and website development",
+  description: "Iboren offers cleaning in Södertälje and Stockholm and website development for individuals and businesses.",
 });
 
 const points = [
@@ -23,10 +24,10 @@ export default function EnglishAboutPage() {
         <div className="luxe-container relative grid gap-10 md:grid-cols-[1fr_.9fr] md:items-center">
           <div>
             <Link href="/en" className="service-back-link mb-10 inline-flex text-sm font-bold text-burgundy">← Back</Link>
-            <p className="service-eyebrow eyebrow">Local cleaning company</p>
+            <p className="service-eyebrow eyebrow">Cleaning and website development</p>
             <h1 className="service-title display mt-4 text-6xl font-bold leading-[.88] text-burgundy md:text-8xl">About Iboren</h1>
-            <p className="service-lead mt-7 max-w-2xl text-lg leading-8 text-ink/70 md:text-xl">Iboren helps private customers and businesses with careful cleaning in Södertälje and Stockholm. We focus on clear communication, reliable service and simple booking from first contact to completed job.</p>
-            <p className="mt-5 max-w-2xl leading-8 text-ink/65">When you send a request, we collect the right details from the start: service, address, size, date, contact details and special requests. This makes it easier to give the right response and confirm the job safely.</p>
+            <p className="service-lead mt-7 max-w-2xl text-lg leading-8 text-ink/70 md:text-xl">Iboren offers cleaning in Södertälje and Stockholm and website development for individuals and businesses. We review your needs, scope, timeline and price before confirming a project.</p>
+            <p className="mt-5 max-w-2xl leading-8 text-ink/65">For cleaning, we collect the right details from the start: service, address, size, date, contact details and special requests. This makes it easier to give the right response and confirm the job safely.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/en#booking" className="btn-primary">Send request <ArrowRight size={18} /></Link>
               <Link href="/en/prices" className="btn-secondary">Calculate price</Link>
@@ -41,6 +42,8 @@ export default function EnglishAboutPage() {
           </aside>
         </div>
       </section>
+
+      <section className="luxe-container pb-16"><WebsiteServiceLink language="en" /></section>
 
       <section className="bg-porcelain py-16">
         <div className="luxe-container grid gap-5 md:grid-cols-3">

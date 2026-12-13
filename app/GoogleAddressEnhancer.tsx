@@ -2,16 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-declare global {
-  interface Window {
-    google?: any;
-    initIborenGooglePlaces?: () => void;
-    __iborenGoogleMapsLoading?: Promise<void>;
-  }
-}
-
-const GOOGLE_MAPS_SCRIPT_ID = "iboren-google-maps-places";
+import { disableGooglePlaces, hasGooglePlacesFailed, loadGooglePlaces, subscribeToGooglePlacesFailure } from "./lib/googlePlacesLoader";
 const ADDRESS_SELECTORS = [
   'input[placeholder="Gatuadress"]',
   'input[placeholder="Gatuadress och nummer"]',
@@ -24,48 +15,6 @@ const AREA_SELECTORS = [
 ];
 const ADDRESS_LABELS = ["adress", "address"];
 const AREA_LABELS = ["område", "area"];
-
-function loadGooglePlaces(apiKey: string) {
-  if (typeof window === "undefined") return Promise.resolve();
-  if (window.google?.maps?.places?.Autocomplete) return Promise.resolve();
-  if (window.__iborenGoogleMapsLoading) return window.__iborenGoogleMapsLoading;
-
-  window.__iborenGoogleMapsLoading = new Promise<void>((resolve, reject) => {
-    const finish = () => {
-      if (window.google?.maps?.places?.Autocomplete) resolve();
-      else reject(new Error("Google Places Autocomplete did not load."));
-    };
-
-    window.initIborenGooglePlaces = finish;
-
-    const existing = document.getElementById(GOOGLE_MAPS_SCRIPT_ID) as HTMLScriptElement | null;
-    if (existing) {
-      let tries = 0;
-      const timer = window.setInterval(() => {
-        tries += 1;
-        if (window.google?.maps?.places?.Autocomplete) {
-          window.clearInterval(timer);
-          resolve();
-        }
-        if (tries > 40) {
-          window.clearInterval(timer);
-          reject(new Error("Google Maps script timeout."));
-        }
-      }, 250);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.id = GOOGLE_MAPS_SCRIPT_ID;
-    script.async = true;
-    script.defer = true;
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&callback=initIborenGooglePlaces`;
-    script.onerror = () => reject(new Error("Google Maps script failed to load."));
-    document.head.appendChild(script);
-  });
-
-  return window.__iborenGoogleMapsLoading;
-}
 
 function setNativeInputValue(input: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
@@ -101,6 +50,7 @@ function areaInputForForm(form: HTMLFormElement | null) {
 }
 
 function attachAutocomplete(input: HTMLInputElement) {
+  if (hasGooglePlacesFailed()) return;
   if (input.dataset.iborenGoogleAutocomplete === "1") return;
   if (!window.google?.maps?.places?.Autocomplete) return;
   input.dataset.iborenGoogleAutocomplete = "1";
@@ -130,7 +80,13 @@ function collectAddressInputs() {
 }
 
 function attachAll() {
-  collectAddressInputs().forEach(attachAutocomplete);
+  if (hasGooglePlacesFailed()) return;
+  try {
+    collectAddressInputs().forEach(attachAutocomplete);
+  } catch {
+    // A partially initialized widget must not own the customer's input.
+    disableGooglePlaces();
+  }
 }
 
 export default function GoogleAddressEnhancer() {
@@ -146,23 +102,32 @@ export default function GoogleAddressEnhancer() {
     let retryTimer: number | null = null;
     let retryTimeout: number | null = null;
     let cancelled = false;
+    const stopWatching = () => {
+      observer?.disconnect();
+      if (retryTimer) window.clearInterval(retryTimer);
+      if (retryTimeout) window.clearTimeout(retryTimeout);
+    };
+    const unsubscribe = subscribeToGooglePlacesFailure(stopWatching);
 
     loadGooglePlaces(apiKey)
       .then(() => {
-        if (cancelled) return;
+        if (cancelled || hasGooglePlacesFailed()) return;
         attachAll();
+        if (hasGooglePlacesFailed()) return;
         retryTimer = window.setInterval(attachAll, 1000);
         retryTimeout = window.setTimeout(() => { if (retryTimer) window.clearInterval(retryTimer); }, 15000);
         observer = new MutationObserver(() => attachAll());
         observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["placeholder", "value"] });
       })
-      .catch((error) => console.warn("Iboren Google address autocomplete disabled:", error));
+      .catch(() => {
+        disableGooglePlaces();
+        stopWatching();
+      });
 
     return () => {
       cancelled = true;
-      observer?.disconnect();
-      if (retryTimer) window.clearInterval(retryTimer);
-      if (retryTimeout) window.clearTimeout(retryTimeout);
+      stopWatching();
+      unsubscribe();
     };
   }, [isBookingPage]);
 
