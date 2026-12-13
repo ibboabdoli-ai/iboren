@@ -28,6 +28,12 @@ function JsonLd({ data }: { data: Record<string, unknown> }) {
 
 export default function LocalServicePage(props: LocalServicePageProps) {
   const isOfficeCleaning = props.service === "Kontorsstädning";
+  const isHomeCleaning = props.service === "Hemstädning";
+  const phoneLink = (
+    <a href={businessPhone.href} className="iboren-gold-accent mt-3 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">
+      <Phone size={17} aria-hidden="true" /> Ring {businessPhone.label}
+    </a>
+  );
   const context = { service: props.service, area: props.city };
   const requestHref = quoteRequestHref("sv", context);
   const priceHref = quotePriceHref("sv", context);
@@ -69,6 +75,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
             </Link>
             <h1 className={`display mt-4 [overflow-wrap:anywhere] font-bold leading-[.9] text-porcelain ${props.titleSizeClassName ?? "text-[clamp(2rem,8vw,3.75rem)] lg:text-[clamp(2.75rem,4.7vw,4rem)]"}`}>{props.title}</h1>
             <p className="iboren-text-muted-dark mt-4 max-w-2xl leading-7 md:text-lg">{props.intro}</p>
+            {isHomeCleaning && phoneLink}
             {props.leadPriceExample && (
               <p className="iboren-text-muted-dark mt-4 max-w-xl rounded-2xl border border-gold/25 bg-gold/5 px-4 py-3 text-sm leading-6">
                 <strong className="text-porcelain">Prisexempel. </strong>
@@ -79,9 +86,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
               <Link href={requestHref} className="btn-primary">Be om offert utan konto <ArrowRight size={18} aria-hidden="true" /></Link>
               <Link href={priceHref} className="btn-secondary">{isOfficeCleaning ? "Beräkna månadspris" : "Beräkna mitt pris"}</Link>
             </div>
-            <a href={businessPhone.href} className="iboren-gold-accent mt-3 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">
-              <Phone size={17} aria-hidden="true" /> Ring {businessPhone.label}
-            </a>
+            {!isHomeCleaning && phoneLink}
           </div>
 
           <div className="iboren-card-glass iboren-card-glass-hover min-w-0 rounded-[2.5rem] p-5 sm:p-8">
@@ -98,7 +103,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
       </section>
 
       <section className="iboren-section-dark py-16">
-        <div className="luxe-container grid gap-5 md:grid-cols-3">
+        <div className="luxe-container grid gap-5 lg:grid-cols-3">
           <Info icon={<Sparkles />} title="Prisindikation" text={props.priceText} />
           <Info
             icon={<ShieldCheck />}
@@ -146,5 +151,5 @@ export default function LocalServicePage(props: LocalServicePageProps) {
 }
 
 function Info({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
-  return <article className="iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6"><div className="iboren-gold-accent mb-6 grid h-12 w-12 place-items-center rounded-full border border-gold/30 bg-gold/10">{icon}</div><h3 className="iboren-gold-accent display text-3xl font-bold">{title}</h3><p className="iboren-text-muted-dark mt-3 leading-7">{text}</p></article>;
+  return <article className="iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6"><div className="iboren-gold-accent mb-6 grid h-12 w-12 place-items-center rounded-full border border-gold/30 bg-gold/10">{icon}</div><h3 className="iboren-gold-accent display break-words text-3xl font-bold">{title}</h3><p className="iboren-text-muted-dark mt-3 leading-7">{text}</p></article>;
 }

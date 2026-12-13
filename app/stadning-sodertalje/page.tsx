@@ -22,11 +22,11 @@ export const metadata: Metadata = publicPageMetadata("/stadning-sodertalje", {
 });
 
 const services = [
-  { icon: <Home />, service: "Hemstädning", href: "/hemstadning-sodertalje", text: "För löpande hjälp hemma eller en enstaka städning. Se prisexempel och vad du kan förbereda.", details: "Bostadens storlek, rum, badrum och hur ofta du vill ha hjälp." },
+  { icon: <Home />, service: "Hemstädning", href: "/hemstadning-sodertalje", text: "Börja med en betald engångsstädning. Om du vill fortsätta varannan vecka kommer vi överens om tid och pris per besök.", details: "Yta, antal rum och badrum samt önskemål om material." },
   { icon: <Truck />, service: "Flyttstädning", href: "/flyttstadning-sodertalje", text: "När bostaden ska lämnas över efter en flytt. Läs checklistan och se prisexempel med RUT.", details: "Yta, om bostaden är tömd och datum för besiktning eller nyckelöverlämning." },
   { icon: <PanelsTopLeft />, service: "Fönsterputs", href: "/fonsterputs-sodertalje", text: "För insida, utsida eller båda sidor av fönstren. Se prisexempel och ange vilka glasytor du behöver hjälp med.", details: "Antal fönster, vilka sidor, inglasad balkong och eventuell svår åtkomst." },
   { icon: <Sparkles />, service: "Storstädning", href: "/tjanster/storstadning", text: "När hemmet behöver en grundligare genomgång än vanlig hemstädning. Omfattningen stäms av före bokning.", details: "Bostadens storlek, skick och vilka rum eller moment som behöver extra tid." },
-  { icon: <Building2 />, service: "Kontorsstädning", href: "/kontorsstadning-sodertalje", text: "För företag och lokaler med ett upplägg utifrån verksamhetens behov.", details: "Lokalens yta, önskad frekvens, tider och kontaktperson." }
+  { icon: <Building2 />, service: "Kontorsstädning", href: "/kontorsstadning-sodertalje", text: "För mindre kontor kan vi komma överens om en checklista för arbetsytor, toaletter och pentry. Be om ett månadspris utan RUT.", details: "Yta, antal besök i veckan, tider och tillträde." },
 ];
 
 const faq = [
@@ -45,15 +45,18 @@ export default function StadningSodertaljePage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(212,165,116,.35),transparent_32%),radial-gradient(circle_at_18%_75%,rgba(107,39,55,.14),transparent_34%)]" />
         <div className="luxe-container relative grid gap-10 lg:grid-cols-[1fr_.9fr] lg:items-center">
           <div>
-            <Link href="/" className="iboren-gold-accent mb-10 inline-flex text-sm font-bold">← Tillbaka</Link>
+            <Link href="/" className="iboren-gold-accent mb-4 inline-flex text-sm font-bold">← Tillbaka</Link>
             <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">Lokal städservice</p>
             <h1 className="display mt-4 max-w-full break-words text-[clamp(2.4rem,8vw,4.5rem)] font-bold leading-[.95] text-porcelain">Städning i Södertälje</h1>
-            <p className="iboren-text-muted-dark mt-7 max-w-2xl text-lg leading-8 md:text-xl">Behöver du städhjälp hemma, inför flytten eller på kontoret i Södertälje? Välj tjänst, se vad som påverkar priset och be om offert utan konto. Vi stämmer av omfattning, tid och slutpris innan du bokar.</p>
+            <p className="iboren-text-muted-dark mt-5 max-w-2xl text-lg leading-7">Behöver du städhjälp en gång eller regelbundet? Be om offert utan konto. Vi stämmer av tid, omfattning och pris före bokning.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+              <a href={businessPhone.href} className="iboren-gold-accent inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"><Phone size={17} aria-hidden="true" /> Ring {businessPhone.label}</a>
+              <Link href="/hemstadning-sodertalje" className="inline-flex min-h-11 items-center font-bold text-porcelain underline underline-offset-4">Hemstädning varannan vecka</Link>
+            </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="#tjanster" className="btn-primary">Välj städtjänst <ArrowRight size={18} aria-hidden="true" /></Link>
               <Link href={quotePriceHref("sv", { area })} data-site-analytics-event="quote_cta_click" className="btn-secondary">Beräkna pris</Link>
             </div>
-            <a href={businessPhone.href} className="iboren-gold-accent mt-5 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"><Phone size={18} aria-hidden="true" /> Frågor? Ring {businessPhone.label}</a>
           </div>
           <aside className="iboren-card-glass iboren-card-glass-hover rounded-[2.5rem] p-8">
             <div className="iboren-gold-accent mb-12 grid h-16 w-16 place-items-center rounded-full border border-gold/30 bg-gold/10"><MapPin size={30} /></div>
@@ -78,7 +81,10 @@ export default function StadningSodertaljePage() {
                 </h3>
                 <p className="iboren-text-muted-dark mt-3 leading-7">{service.text}</p>
                 <p className="iboren-text-muted-dark mt-4 text-sm leading-6"><span className="font-bold text-porcelain">Bra att ange:</span> {service.details}</p>
-                <div className="mt-auto pt-6"><Link href={quoteRequestHref("sv", { service: service.service, area })} aria-label={`Be om offert för ${service.service.toLowerCase()} i Södertälje`} data-site-analytics-event="booking_cta_click" className="btn-primary">Be om offert <ArrowRight size={16} aria-hidden="true" /></Link></div>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-6">
+                  <Link href={quoteRequestHref("sv", { service: service.service, area })} aria-label={`Be om offert för ${service.service.toLowerCase()} i Södertälje`} data-site-analytics-event="booking_cta_click" className="btn-primary">Be om offert <ArrowRight size={16} aria-hidden="true" /></Link>
+                  <Link href={quotePriceHref("sv", { service: service.service, area })} aria-label={`Beräkna pris för ${service.service.toLowerCase()} i Södertälje`} className="iboren-gold-accent inline-flex min-h-11 items-center font-bold underline underline-offset-4">Beräkna pris</Link>
+                </div>
               </article>
             ))}
           </div>

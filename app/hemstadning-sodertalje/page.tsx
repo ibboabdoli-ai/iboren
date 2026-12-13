@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LocalServicePage from "../LocalServicePage";
+import { businessPhone } from "../lib/businessContact";
 import { suppliesFeeSek } from "../lib/cleaningSupplies";
 import { homeCleaningExamples as examples } from "../lib/homeCleaningExamples";
 import { formatSek } from "../lib/pricingCalculator";
@@ -30,7 +31,7 @@ export default function Page() {
     },
     {
       q: "Kan jag få hjälp en gång eller återkommande?",
-      a: "Ja. Du kan önska ett enstaka besök, varje vecka, varannan vecka eller var fjärde vecka. Vi bekräftar ett upplägg och tider tillsammans med dig innan bokningen blir bindande."
+      a: "Ja. Välj Engång om du vill börja med ett separat, betalt besök. Efteråt kan vi komma överens om en tid varannan vecka, vad som ska ingå och priset per besök. Ett enstaka besök innebär ingen automatisk fortsättning."
     },
     {
       q: "Ingår ugn, kyl/frys och fönsterputs?",
@@ -51,7 +52,7 @@ export default function Page() {
       priceText="Jämför ett enstaka besök med städning varannan vecka längre ner. Du väljer om vi ska ta med städmaterial."
       bullets={[
         "För lägenheter och villor i Södertälje",
-        "Ett enstaka besök eller återkommande hjälp",
+        "Börja med ett betalt besök eller fråga om städning varannan vecka",
         "Omfattning och pris bekräftas före bokning",
         "Välj egna städmaterial eller Iborens material"
       ]}
@@ -85,16 +86,16 @@ export default function Page() {
 
       <section className="iboren-page-dark py-16" aria-labelledby="hemstadning-first-visit">
         <div className="luxe-container max-w-4xl">
-          <h2 id="hemstadning-first-visit" className="display text-4xl font-bold text-porcelain md:text-6xl">Inför första besöket.</h2>
+          <h2 id="hemstadning-first-visit" className="display text-4xl font-bold text-porcelain md:text-6xl">Från första besök till städning varannan vecka</h2>
           <ul className="iboren-text-muted-dark mt-6 list-disc space-y-3 pl-5 leading-7">
-            <li>Ange bostadens yta, antal rum och badrum, önskat datum och hur ofta du vill ha hjälp.</li>
+            <li>Välj Engång för ett separat första besök. Ange yta, antal rum och badrum samt önskat datum.</li>
             <li>Berätta om husdjur, parkering, hiss och hur vi får tillträde till bostaden.</li>
             <li>Välj städmaterial och ange eventuella tillval eller ytor som behöver extra omsorg.</li>
-            <li>Vi stämmer av omfattning, tid och slutpris med dig innan bokningen blir bindande.</li>
+            <li>Vi bekräftar omfattning, tid och pris tillsammans. Efter besöket bestämmer du om du vill gå vidare med ett återkommande upplägg.</li>
           </ul>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href={quoteRequestHref("sv", context)} className="btn-primary">Skicka förfrågan</Link>
-            <a href="tel:+46760354141" className="btn-secondary">Ring 076-035 41 41</a>
+            <a href={businessPhone.href} className="btn-secondary">Ring {businessPhone.label}</a>
           </div>
           <p className="iboren-text-muted-dark mt-8 leading-7">Behöver fönstren också putsas? Se prisexempel för <Link href="/fonsterputs-sodertalje" className="iboren-gold-accent underline underline-offset-4">fönsterputs i Södertälje</Link>. Ska du lämna bostaden? Läs om <Link href="/flyttstadning-sodertalje" className="iboren-gold-accent underline underline-offset-4">flyttstädning i Södertälje</Link>. Du kan också se <Link href="/stadning-sodertalje" className="iboren-gold-accent underline underline-offset-4">alla våra städtjänster i Södertälje</Link>.</p>
         </div>
