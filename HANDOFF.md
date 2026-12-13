@@ -358,3 +358,9 @@ Tax/accounting caution:
 - Information in this handoff is based on the user's Skatteverket letters and project decisions.
 - Confirm exact moms reporting period in Skatteverket before deadlines.
 - For invoice handling, verify with accounting/bookkeeping if unsure.
+
+## Local price guides and enquiries (2026-12-13)
+
+- The Swedish home price guide links directly to the calculator and guest enquiry with Hemstädning selected. The general RUT guide links to the existing price examples for home and window cleaning in Södertälje and move-out cleaning in Stockholm.
+- Those three example sections now offer both routes with service and city retained. Example prices in descriptions use the same estimates as the pages. No pricing, RUT, booking logic, database or tracking changes.
+- Local lint, typecheck, 65 tests and build passed. Four widths from 320 to 1280 px, canonical URLs, sitemap, structured data and eight calculator and guest journeys passed without submitting requests. Search performance needs fresh post-release data.
