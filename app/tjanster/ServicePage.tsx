@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { ArrowRight, BadgePercent, CheckCircle2, ShieldCheck } from "lucide-react";
 import { quotePriceHref, quoteRequestHref } from "../lib/quoteRequest";
+import { businessPhone } from "../lib/businessContact";
+
+const localServices: Record<string, { slug: string; label: string }> = {
+  Hemstädning: { slug: "hemstadning", label: "Se prisexempel för ditt hem" },
+  Flyttstädning: { slug: "flyttstadning", label: "Se prisexempel inför flytten" },
+  Kontorsstädning: { slug: "kontorsstadning", label: "Planera städningen på ert kontor" },
+  Fönsterputs: { slug: "fonsterputs", label: "Se prisexempel för fönsterputs" }
+};
 
 export type ServicePageData = {
   title: string;
@@ -12,6 +20,7 @@ export type ServicePageData = {
 
 export default function ServicePage({ service, children }: { service: ServicePageData; children?: React.ReactNode }) {
   const isOfficeCleaning = service.title === "Kontorsstädning";
+  const local = localServices[service.title];
   const requestHref = quoteRequestHref("sv", { service: service.title });
   const priceHref = quotePriceHref("sv", { service: service.title });
   const heroImages: Record<string, { src: string; alt: string }> = {
@@ -24,7 +33,7 @@ export default function ServicePage({ service, children }: { service: ServicePag
   const trustItems = isOfficeCleaning
     ? [
         { title: "Tydlig offert", text: "Vi anpassar upplägg, tider och omfattning efter lokalen och återkommer med en tydlig offert." },
-        { title: "Företagsanpassat upplägg", text: "Välj städfrekvens, tider och kontaktväg som passar verksamheten." },
+        { title: "Tider och tillträde", text: "Ange när ni vill ha städat och hur vi kommer in i lokalen." },
         { title: "Tydlig uppföljning", text: "Förfrågan samlar underlaget som behövs innan upplägg och pris bekräftas." },
       ]
     : [
@@ -38,22 +47,39 @@ export default function ServicePage({ service, children }: { service: ServicePag
       <section className="service-hero relative isolate overflow-hidden py-20 md:py-28">
         {heroImage && <img src={heroImage.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />}
         {heroImage && <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(24,25,23,.78)_0%,rgba(24,25,23,.54)_46%,rgba(24,25,23,.18)_100%)]" />}
-        <div className="luxe-container relative z-10 grid gap-10 md:grid-cols-[1fr_.9fr] md:items-start">
-          <div>
+        <div className="luxe-container relative z-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.9fr)] lg:items-start">
+          <div className="min-w-0">
             <Link href="/tjanster" className="service-back-link mb-10 inline-flex text-sm font-bold">← Alla tjänster</Link>
             <p className="service-eyebrow text-xs font-black uppercase tracking-[.32em]">Tjänst</p>
-            <h1 className="service-title display mt-4 max-w-full text-[clamp(2.35rem,10vw,3.15rem)] font-bold leading-[.9] md:text-8xl">{service.title}</h1>
+            <h1 className="service-title display mt-4 max-w-full text-[clamp(2.35rem,10vw,3.15rem)] font-bold leading-[.95] [overflow-wrap:anywhere] md:text-6xl lg:text-[clamp(3rem,5.5vw,4.5rem)]">{service.title}</h1>
             <p className="service-lead mt-7 max-w-2xl text-lg leading-8 md:text-xl">{service.intro}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col flex-wrap gap-3 sm:flex-row">
               <Link href={priceHref} className="btn-primary">Få pris direkt <ArrowRight size={18} /></Link>
               <Link href={requestHref} className="btn-secondary">Skicka förfrågan</Link>
             </div>
+            {local && (
+              <a href={businessPhone.href} className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-porcelain underline underline-offset-4">
+                Ring {businessPhone.label}
+              </a>
+            )}
           </div>
 
           <aside className="service-panel iboren-card-glass iboren-card-glass-hover rounded-[2.5rem] p-8 shadow-luxe backdrop-blur-xl">
             <div className="service-icon mb-10 grid h-16 w-16 place-items-center rounded-full"><BadgePercent size={30} /></div>
             <h2 className="display text-4xl font-bold">{isOfficeCleaning ? "Offert och upplägg" : "Pris och RUT"}</h2>
             <p className="mt-5 leading-8">{service.priceText}</p>
+            {local && (
+              <nav className="mt-5" aria-label={local.label}>
+                <h3 className="font-bold">{local.label}</h3>
+                {(["Södertälje", "Stockholm"] as const).map((city) => (
+                  <Link key={city} href={`/${local.slug}-${city === "Stockholm" ? "stockholm" : "sodertalje"}`}
+                    className="flex min-h-11 items-center justify-between gap-2 py-2 text-gold underline underline-offset-4">
+                    {service.title} i {city}
+                    <ArrowRight size={16} aria-hidden="true" className="shrink-0" />
+                  </Link>
+                ))}
+              </nav>
+            )}
             <p className="service-card mt-5 rounded-2xl p-4 text-sm leading-7">Priset är en uppskattning. Slutligt pris bekräftas efter bokningsförfrågan.</p>
           </aside>
         </div>
@@ -73,7 +99,7 @@ export default function ServicePage({ service, children }: { service: ServicePag
       </section>
 
       <section className="py-16">
-        <div className="luxe-container grid gap-5 md:grid-cols-3">
+        <div className="luxe-container grid gap-5 lg:grid-cols-3">
           {trustItems.map((item) => <article key={item.title} className="iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6 shadow-soft"><ShieldCheck className="iboren-gold-accent mb-5" /><h3 className="display text-3xl font-bold">{item.title}</h3><p className="iboren-text-muted-dark mt-3 leading-7">{item.text}</p></article>)}
         </div>
       </section>

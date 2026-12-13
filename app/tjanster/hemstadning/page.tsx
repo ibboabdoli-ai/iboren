@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import ServicePage from "../ServicePage";
 
 export const metadata: Metadata = publicPageMetadata("/tjanster/hemstadning", {
-  title: "Hemstädning – Iboren Städning i Södertälje och Stockholm",
-  description: "Hemstädning i Södertälje och Stockholm med tydlig prisbild, RUT-avdrag och enkel bokning online.",
+  title: "Hemstädning – beräkna pris per besök | Iboren",
+  description: "Behöver du hemstädning en gång eller varannan vecka i Södertälje eller Stockholm? Räkna på din bostad och be om offert utan konto.",
 });
 
 export default function Page() {
