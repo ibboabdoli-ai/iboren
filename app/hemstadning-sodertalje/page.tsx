@@ -8,16 +8,16 @@ import { quotePriceHref, quoteRequestHref } from "../lib/quoteRequest";
 import { publicPageMetadata } from "../lib/siteMetadata";
 
 const context = { service: "Hemstädning", area: "Södertälje" };
-const description = "Se prisexempel med RUT för hemstädning i Södertälje, en gång eller varannan vecka. Beräkna priset för ditt hem och skicka en förfrågan utan konto.";
+const recurringPrice = formatSek(examples[1].estimate.afterRut);
+const description = `Hemstädning i Södertälje för 65 m² med eget material. Prisexempel varannan vecka: ${recurringPrice} per besök efter RUT. Jämför med ett enstaka besök.`;
 
 export const metadata: Metadata = publicPageMetadata("/hemstadning-sodertalje", {
-  title: "Hemstädning i Södertälje – Pris med RUT | Iboren",
+  title: "Hemstädning i Södertälje – Priser per besök med RUT | Iboren",
   description,
   keywords: ["hemstädning Södertälje", "städhjälp Södertälje", "städfirma Södertälje", "RUT hemstädning Södertälje"],
 });
 
 export default function Page() {
-  const recurringPrice = formatSek(examples[1].estimate.afterRut);
   const suppliesPrice = formatSek(suppliesFeeSek);
   const faq = [
     {
@@ -46,7 +46,7 @@ export default function Page() {
     <LocalServicePage
       city="Södertälje" service="Hemstädning" slug="hemstadning-sodertalje" title="Hemstädning i Södertälje"
       description={description}
-      intro="Välj ett enstaka besök eller återkommande hjälp med kök, badrum och vardagsrum. Vi bekräftar tid och pris med dig före bokning."
+      intro="Jämför ett enstaka besök med städning varannan vecka. Vi bekräftar pris och tid före bokning."
       leadPriceExample={`65 m² varannan vecka, ${recurringPrice} efter RUT eller ${formatSek(examples[1].estimate.beforeRut)} före RUT per besök, inklusive moms. Tre rum, ett badrum och eget städmaterial, utan tillval.`}
       priceText="Jämför ett enstaka besök med städning varannan vecka längre ner. Du väljer om vi ska ta med städmaterial."
       bullets={[
@@ -65,7 +65,7 @@ export default function Page() {
       <section className="iboren-section-dark py-16" aria-labelledby="hemstadning-price-examples">
         <div className="luxe-container max-w-4xl">
           <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">Pris & upplägg</p>
-          <h2 id="hemstadning-price-examples" className="display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Prisexempel för ett hem på 65 m².</h2>
+          <h2 id="hemstadning-price-examples" className="scroll-mt-28 display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Prisexempel för ett hem på 65 m².</h2>
           <p className="iboren-text-muted-dark mt-5 leading-8">Exemplet gäller en möblerad bostad med tre rum och ett badrum. Priserna är per besök, inklusive moms.</p>
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
             {examples.map(({ label, estimate }) => (
@@ -79,7 +79,10 @@ export default function Page() {
           </div>
           <p className="iboren-text-muted-dark mt-6 text-sm leading-7">Förutsättningar: normalt skick, inga husdjur eller tillval, normal åtkomst och parkering. Inget kort varsel eller helg-/kvällstillägg. Du tillhandahåller städmaterial. RUT förutsätter att du uppfyller villkoren och har avdrag kvar. Detta är en uppskattning; vi bekräftar slutpriset före bokning.</p>
           <p className="iboren-text-muted-dark mt-4 leading-7">Vill du att Iboren tar med städmaterial? Det kostar {suppliesPrice} extra per besök inklusive moms. Materialkostnaden får inget RUT-avdrag.</p>
-          <Link href={quotePriceHref("sv", context)} className="btn-primary mt-7">Beräkna pris för ditt hem</Link>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href={quotePriceHref("sv", context)} className="btn-primary">Beräkna mitt pris</Link>
+            <Link href={quoteRequestHref("sv", context)} className="btn-secondary">Be om offert utan konto</Link>
+          </div>
         </div>
       </section>
 

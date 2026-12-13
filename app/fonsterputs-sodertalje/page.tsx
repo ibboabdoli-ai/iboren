@@ -30,7 +30,7 @@ export default function Page() {
       city="Södertälje" service="Fönsterputs" slug="fonsterputs-sodertalje" title="Fönsterputs i Södertälje"
       titleSizeClassName="text-[clamp(2.35rem,8vw,3.75rem)] md:text-6xl xl:text-7xl"
       description="Fönsterputs i Södertälje med prisexempel före och efter RUT, val av insida, utsida eller båda sidor och förfrågan utan konto."
-      intro="Välj insida, utsida eller båda sidor. Ange antal fönster och önskat datum så stämmer vi av pris och tid före bokning."
+      intro="Jämför priset för 8 och 20 fönster. Välj insida, utsida eller båda sidor när du räknar på dina egna fönster."
       leadPriceExample={`8 fönster på båda sidor, ${formatSek(smallExample.afterRut)} efter RUT eller ${formatSek(smallExample.beforeRut)} före RUT, inklusive moms. Gäller markplan, normalt skick och enkel åtkomst utan tillval.`}
       priceText="Antal fönster, vilka sidor vi putsar och hur vi kommer åt glaset påverkar priset. Se även exemplet med 20 fönster längre ner."
       bullets={["Välj insida, utsida eller båda sidor", "Prisexempel före och efter RUT", "Förfrågan utan konto", "Pris och tid stäms av innan du tackar ja"]}
@@ -40,7 +40,7 @@ export default function Page() {
       <section className="iboren-section-dark py-16" aria-labelledby="fonsterputs-prisexempel">
         <div className="luxe-container max-w-4xl">
           <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">Prisexempel</p>
-          <h2 id="fonsterputs-prisexempel" className="display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Vad kostar det att putsa fönstren?</h2>
+          <h2 id="fonsterputs-prisexempel" className="scroll-mt-28 display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Vad kostar det att putsa fönstren?</h2>
           <p className="iboren-text-muted-dark mt-5 leading-8">Exemplen kommer från vår prisberäknare och gäller fönsterputs som egen tjänst, på båda sidor. Alla belopp är inklusive moms per besök.</p>
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
             {windowCleaningExamples.map(({ windows, estimate }) => (
@@ -54,7 +54,10 @@ export default function Page() {
           </div>
           <p className="iboren-text-muted-dark mt-6 text-sm leading-7">Förutsättningar: normalt skick, markplan, normal åtkomst och parkering. Ingen inglasad balkong, inga tillval, inget kort varsel eller helg-/kvällstillägg. Exemplen räknar inte med separata material-, rese- eller andra avgifter. Eventuella sådana kostnader och särskilda fönstertyper stäms av i offerten innan bokning.</p>
           <p className="iboren-text-muted-dark mt-4 text-sm leading-7">RUT förutsätter att du uppfyller villkoren och har avdrag kvar. Endast godkänd arbetskostnad ger avdrag. Läs <a href="https://www.skatteverket.se/privat/fastigheterochbostad/rotarbeteochrutarbete/safungerarrutavdraget.html" className="iboren-gold-accent underline underline-offset-4">Skatteverkets villkor för RUT</a>.</p>
-          <Link href={quotePriceHref("sv", context)} className="btn-primary mt-7">Beräkna pris för dina fönster</Link>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href={quotePriceHref("sv", context)} className="btn-primary">Beräkna mitt pris</Link>
+            <Link href={quoteRequestHref("sv", context)} className="btn-secondary">Be om offert utan konto</Link>
+          </div>
         </div>
       </section>
       <section className="iboren-page-dark py-16" aria-labelledby="fonsterputs-forberedelser">
