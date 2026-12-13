@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LocalServicePage from "../LocalServicePage";
-import { estimatePrice, formatSek } from "../lib/pricingCalculator";
+import { moveOutExample as example } from "../lib/moveOutExample";
+import { formatSek } from "../lib/pricingCalculator";
 import { publicPageMetadata } from "../lib/siteMetadata";
 
 const city = "Södertälje";
@@ -31,13 +32,6 @@ const checklist = [
 ];
 
 export default function Page() {
-  const example = estimatePrice({
-    service, sqm: 65, rooms: 3, bathrooms: 1, frequency: "Engång", condition: "Normal",
-    furnished: "Tom bostad", pets: "Nej", floor: 0, elevator: "Ja", parking: "Ja",
-    access: "Normal", shortNotice: "Nej", weekend: "Nej", windows: 8,
-    windowSide: "Båda sidor", balconyGlass: "Nej", officeVisits: 1, officeToilets: 1,
-    kitchen: "Ja", selectedAddOns: [], useRut: true
-  });
   const leadPriceExample = `65 m²: ${formatSek(example.afterRut)} efter RUT eller ${formatSek(example.beforeRut)} före RUT, inklusive moms. Exemplet gäller en tom lägenhet med tre rum, ett badrum, normalt skick och utan tillval. Tid och slutpris bekräftas före bokning.`;
 
   return (

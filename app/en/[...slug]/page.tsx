@@ -1,6 +1,7 @@
 import { getLanguagePaths, publicPageMetadata } from "../../lib/siteMetadata";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import type { LocalCity } from "../LocalCleaningHero";
 import EnglishInfoPage from "../../EnglishInfoPage";
 import { formatSek } from "../../lib/pricingCalculator";
 import { windowCleaningExamples } from "../../lib/windowCleaningExamples";
@@ -11,7 +12,7 @@ type PageContent = {
   title: string;
   eyebrow: string;
   description: string;
-  city?: string;
+  city?: LocalCity;
   service?: string;
   urlPath?: string;
   points: string[];
@@ -186,35 +187,19 @@ const cityContent: Record<string, PageContent> = {
     eyebrow: "Local cleaning services",
     city: "Södertälje",
     urlPath: "/en/cleaning-sodertalje",
-    description: "Cleaning in Södertälje with a clear price indication for home cleaning, move-out cleaning, office cleaning and window cleaning, including RUT information for eligible private services.",
+    description: "Compare home, move-out, deep, office and window cleaning in Södertälje. Choose a service to ask for a quote in English without creating an account.",
     points: ["Home and business cleaning", "Clear request before confirmation", "Price indication and RUT information", "Preferred date, address and service details"],
-    included: ["Home cleaning for one-time or recurring needs", "Move-out cleaning before relocation or handover", "Office cleaning based on a business quote", "Window cleaning as a separate service or add-on"],
+    included: ["Home cleaning for one-time or recurring needs", "Move-out cleaning before relocation or handover", "Deep cleaning for rooms needing extra attention", "Office cleaning based on a business quote", "Window cleaning as a separate service or add-on"],
     priceText: "Use the price calculator for a first estimate. The final time, scope and price are confirmed before work starts.",
     rutText: "RUT deductions may apply to eligible private cleaning services. Office cleaning for companies is handled as a business quote.",
     faq: [
       { q: "Can I send a cleaning request in Södertälje online?", a: "Yes. Choose the service, add the address and preferred date, and Iboren reviews the request before confirmation." },
       { q: "Is the request binding immediately?", a: "No. Iboren confirms the time, scope and final price before the request becomes binding." },
-      { q: "Which cleaning services can I request?", a: "You can request home cleaning, move-out cleaning, office cleaning and window cleaning." }
-    ]
-  },
-  "cleaning-stockholm": {
-    title: "Cleaning in Stockholm",
-    eyebrow: "Local cleaning services",
-    city: "Stockholm",
-    urlPath: "/en/cleaning-stockholm",
-    description: "Cleaning in Stockholm with a clear price indication for home cleaning, move-out cleaning, office cleaning and window cleaning, including RUT information for eligible private services.",
-    points: ["Home and business cleaning", "Clear request before confirmation", "Price indication and RUT information", "Preferred date, address and service details"],
-    included: ["Home cleaning for one-time or recurring needs", "Move-out cleaning before relocation or handover", "Office cleaning based on a business quote", "Window cleaning as a separate service or add-on"],
-    priceText: "Use the price calculator for a first estimate. The final time, scope and price are confirmed before work starts.",
-    rutText: "RUT deductions may apply to eligible private cleaning services. Office cleaning for companies is handled as a business quote.",
-    faq: [
-      { q: "Can I send a cleaning request in Stockholm online?", a: "Yes. Choose the service, add the address and preferred date, and Iboren reviews the request before confirmation." },
-      { q: "Is the request binding immediately?", a: "No. Iboren confirms the time, scope and final price before the request becomes binding." },
-      { q: "Which cleaning services can I request?", a: "You can request home cleaning, move-out cleaning, office cleaning and window cleaning." }
+      { q: "Which cleaning services can I request?", a: "You can request home cleaning, move-out cleaning, deep cleaning, office cleaning and window cleaning." }
     ]
   },
   "home-cleaning-sodertalje": {
-    ...withCity(serviceContent["home-cleaning"], "Södertälje", "Home cleaning in Södertälje", "home-cleaning-sodertalje", "Home cleaning in Södertälje for apartments, houses and townhouses. Send your preferred date, address, size, frequency and cleaning needs for a clear request."),
+    ...withCity(serviceContent["home-cleaning"], "Södertälje", "Home cleaning in Södertälje", "home-cleaning-sodertalje", "Get help with your kitchen, bathroom and living areas in Södertälje. See an estimate for regular cleaning or ask for a single visit."),
     points: [
       "For homes in Södertälje",
       "One-time or recurring cleaning",
@@ -234,7 +219,7 @@ const cityContent: Record<string, PageContent> = {
       { q: "When is my home cleaning request confirmed?", a: "The request is reviewed first. Time, scope and final price are confirmed before the booking becomes binding." }
     ]
   },
-  "move-out-cleaning-sodertalje": withCity(serviceContent["move-out-cleaning"], "Södertälje", "Move-out cleaning in Södertälje", "move-out-cleaning-sodertalje", "Send a request for move-out cleaning in Södertälje. Iboren checks size, condition, access and availability before confirmation."),
+  "move-out-cleaning-sodertalje": withCity(serviceContent["move-out-cleaning"], "Södertälje", "Move-out cleaning in Södertälje", "move-out-cleaning-sodertalje", "Moving out in Södertälje? See an estimate for a 65 m² home with and without RUT. Ask for a quote before your key handover."),
   "window-cleaning-sodertalje": {
     ...withCity(serviceContent["window-cleaning"], "Södertälje", "Window cleaning in Södertälje", "window-cleaning-sodertalje", "Window cleaning in Södertälje: see price examples before and after RUT, choose inside, outside or both sides, and request a quote without an account."),
     points: ["Choose inside, outside or both sides", "Price examples before and after RUT", "Request a quote without an account", "We agree the scope, final price and time before confirming"],
@@ -250,9 +235,9 @@ const cityContent: Record<string, PageContent> = {
     ]
   },
   "office-cleaning-sodertalje": withCity(serviceContent["office-cleaning"], "Södertälje", "Office cleaning in Södertälje", "office-cleaning-sodertalje", "Request office cleaning in Södertälje for workplaces, offices and recurring business cleaning needs."),
-  "home-cleaning-stockholm": withCity(serviceContent["home-cleaning"], "Stockholm", "Home cleaning in Stockholm", "home-cleaning-stockholm", "Send a request for home cleaning in Stockholm with preferred date, address, size, frequency and cleaning needs."),
-  "move-out-cleaning-stockholm": withCity(serviceContent["move-out-cleaning"], "Stockholm", "Move-out cleaning in Stockholm", "move-out-cleaning-stockholm", "Send a request for move-out cleaning in Stockholm. Iboren checks size, condition, access and availability before confirmation."),
-  "window-cleaning-stockholm": withCity(serviceContent["window-cleaning"], "Stockholm", "Window cleaning in Stockholm", "window-cleaning-stockholm", "Send a request for window cleaning in Stockholm. Price depends on windows, access, floor level and condition."),
+  "home-cleaning-stockholm": withCity(serviceContent["home-cleaning"], "Stockholm", "Home cleaning in Stockholm", "home-cleaning-stockholm", "Choose a one-off visit or regular home cleaning in Stockholm. See an example price for 65 m² every other week and request a quote."),
+  "move-out-cleaning-stockholm": withCity(serviceContent["move-out-cleaning"], "Stockholm", "Move-out cleaning in Stockholm", "move-out-cleaning-stockholm", "Plan your move-out cleaning in Stockholm around your inspection. Check an example price for 65 m² and choose any extras you need."),
+  "window-cleaning-stockholm": withCity(serviceContent["window-cleaning"], "Stockholm", "Window cleaning in Stockholm", "window-cleaning-stockholm", "Choose inside, outside or both sides for your windows in Stockholm. See an example for eight windows and get an estimate for yours."),
   "office-cleaning-stockholm": withCity(serviceContent["office-cleaning"], "Stockholm", "Office cleaning in Stockholm", "office-cleaning-stockholm", "Request office cleaning in Stockholm for workplaces, offices and recurring business cleaning needs.")
 };
 
@@ -280,7 +265,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     };
   }
   return publicPageMetadata(`/en/${slug}`, {
-    title: `${content.title} | Iboren`,
+    title: content.city && content.service === "Move-out cleaning"
+      ? `${content.title} | Price & checklist | Iboren`
+      : `${content.title} | Iboren`,
     description: content.description
   });
 }
