@@ -17,6 +17,13 @@ Official public email: hej@iboren.se
 - After meaningful project changes, update this handoff.
 - Treat this handoff as the project lead source of truth for future Iboren work.
 
+## Recurring home cleaning paths (2026-12-13)
+
+- Existing Stockholm and Södertälje hubs link to the local home service and now offer both a calculator and a guest enquiry for each of five services. The phone link appears before the home price example. Tablet information cards use a wider layout.
+- Both home pages explain a separate paid first visit and an optional later agreement. Stockholm compares the calculator estimates for a single and a fortnightly visit. Availability and final prices require confirmation. No changes to calculators, booking, scheduling, RUT, database or tracking.
+- Based on main after #128. Keep #129 separate. Lint, typecheck, 65 tests and build passed locally. Checked server HTML, four widths (320–1280), phone hit targets, price and guest routes in both cities without submission. For a normal 65 m² home with three rooms, one bathroom and own supplies the current display with RUT is 840 kr once or 638 kr per fortnightly visit. Verify estimates against the calculator before editing.
+- After release, compare 28 days by local page. Keep phone taps, answered enquiries, genuine forms, tests, completed visits and new recurring agreements separate. No customer counts or endorsements on public pages.
+
 ## Organic local acquisition follow-up (2026-12-12)
 
 - PR #120 is live at production commit `51d365fe1f6c3e802b6288be2f081024ba816351`. Standalone window-cleaning requests and the calculator omit floor area, rooms and bathrooms. Live www/bare-domain checks passed without submitting requests; all 59 tests and CI passed.

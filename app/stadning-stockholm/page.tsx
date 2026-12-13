@@ -13,11 +13,11 @@ export const metadata: Metadata = publicPageMetadata("/stadning-stockholm", {
 });
 
 const services = [
-  { icon: <Home />, name: "Hemstädning", href: "/hemstadning-stockholm", text: "Välj en gång eller regelbundet. Ange antalet rum och badrum och om du vill att vi tar med städmaterial." },
+  { icon: <Home />, name: "Hemstädning", href: "/hemstadning-stockholm", text: "Börja med en betald engångsstädning. Om du vill fortsätta varannan vecka kommer vi överens om tid och pris per besök." },
   { icon: <Truck />, name: "Flyttstädning", href: "/flyttstadning-stockholm", text: "Jämför pris för 35, 65 och 95 m². Ange när bostaden blir tom och när du behöver lämna nycklarna." },
   { icon: <PanelsTopLeft />, name: "Fönsterputs", href: "/fonsterputs-stockholm", text: "Räkna fönstren och välj insida, utsida eller båda sidor. Ange om du även vill ha hjälp med en inglasad balkong." },
   { icon: <Sparkles />, name: "Storstädning", href: "/tjanster/storstadning", text: "För en grundligare genomgång när du bor kvar. Ange vilka rum och ytor som behöver extra tid." },
-  { icon: <Building2 />, name: "Kontorsstädning", href: "/kontorsstadning-stockholm", text: "Beräkna ett månadspris utifrån lokalens yta, pentry, toaletter och önskat antal besök i veckan." },
+  { icon: <Building2 />, name: "Kontorsstädning", href: "/kontorsstadning-stockholm", text: "För mindre kontor kan vi komma överens om en checklista för arbetsytor, toaletter och pentry. Be om ett månadspris utan RUT." },
 ];
 
 const faq = [
@@ -38,9 +38,12 @@ export default function StadningStockholmPage() {
             <p className="iboren-gold-accent text-xs font-bold uppercase tracking-[.25em]">Iboren för hem och företag</p>
             <h1 className="display mt-4 break-words text-[clamp(2.4rem,8vw,4.5rem)] font-bold leading-[.98] text-porcelain">Städfirma i Stockholm</h1>
             <p className="iboren-text-muted-dark mt-5 max-w-xl text-lg leading-7">Välj tjänst för att be om offert utan konto. Vill du räkna först? Se pris före och efter RUT för hemmet eller ett månadspris för kontoret.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+              <a href={businessPhone.href} className="iboren-gold-accent inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"><Phone size={17} aria-hidden="true" /> Ring {businessPhone.label}</a>
+              <Link href="/hemstadning-stockholm" className="inline-flex min-h-11 items-center font-bold text-porcelain underline underline-offset-4">Hemstädning varannan vecka</Link>
+            </div>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link href={quotePriceHref("sv", { area })} className="btn-primary">Beräkna pris <ArrowRight size={18} aria-hidden="true" /></Link>
-              <a href={businessPhone.href} className="iboren-gold-accent inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"><Phone size={17} aria-hidden="true" /> Ring {businessPhone.label}</a>
             </div>
           </div>
           <aside className="iboren-card-glass min-w-0 rounded-[2rem] p-5 sm:p-8" aria-labelledby="stockholm-offert">
@@ -72,8 +75,9 @@ export default function StadningStockholmPage() {
                   <Link href={href} className="underline decoration-gold/40 underline-offset-4">{name}</Link>
                 </h3>
                 <p className="iboren-text-muted-dark mt-3 leading-7">{text}</p>
-                <div className="mt-auto pt-5">
-                  <Link href={quotePriceHref("sv", { service: name, area })} aria-label={`Beräkna pris för ${name.toLowerCase()} i Stockholm`} className="btn-secondary">Beräkna pris</Link>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+                  <Link href={quoteRequestHref("sv", { service: name, area })} aria-label={`Be om offert för ${name.toLowerCase()} i Stockholm`} className="btn-primary">Be om offert</Link>
+                  <Link href={quotePriceHref("sv", { service: name, area })} aria-label={`Beräkna pris för ${name.toLowerCase()} i Stockholm`} className="iboren-gold-accent inline-flex min-h-11 items-center font-bold underline underline-offset-4">Beräkna pris</Link>
                 </div>
               </article>
             ))}
