@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LocalServicePage from "../LocalServicePage";
 import { suppliesFeeSek } from "../lib/cleaningSupplies";
-import { estimatePrice, formatSek, type PricingEstimateInput, type PricingFrequency } from "../lib/pricingCalculator";
+import { homeCleaningExamples as examples } from "../lib/homeCleaningExamples";
+import { formatSek } from "../lib/pricingCalculator";
 import { quotePriceHref, quoteRequestHref } from "../lib/quoteRequest";
 import { publicPageMetadata } from "../lib/siteMetadata";
 
@@ -15,22 +16,7 @@ export const metadata: Metadata = publicPageMetadata("/hemstadning-sodertalje", 
   keywords: ["hemstädning Södertälje", "städhjälp Södertälje", "städfirma Södertälje", "RUT hemstädning Södertälje"],
 });
 
-const exampleInput: PricingEstimateInput = {
-  service: "Hemstädning", sqm: 65, rooms: 3, bathrooms: 1, frequency: "Engång",
-  condition: "Normal", furnished: "Möblerad", pets: "Nej", floor: 0,
-  elevator: "Ja", parking: "Ja", access: "Normal", shortNotice: "Nej", weekend: "Nej",
-  windows: 0, windowSide: "Båda sidor", balconyGlass: "Nej", officeVisits: 1,
-  officeToilets: 1, kitchen: "Ja", selectedAddOns: [], useRut: true, supplies: "customer"
-};
-const frequencies: { label: string; value: PricingFrequency }[] = [
-  { label: "Ett enstaka besök", value: "Engång" },
-  { label: "Varannan vecka", value: "Varannan vecka" }
-];
-
 export default function Page() {
-  const examples = frequencies.map(({ label, value }) => ({
-    label, estimate: estimatePrice({ ...exampleInput, frequency: value })
-  }));
   const recurringPrice = formatSek(examples[1].estimate.afterRut);
   const suppliesPrice = formatSek(suppliesFeeSek);
   const faq = [
@@ -58,12 +44,11 @@ export default function Page() {
 
   return (
     <LocalServicePage
-      city="Södertälje" service="Hemstädning" slug="hemstadning-sodertalje"
-      eyebrow="Hemstädning Södertälje" title="Hemstädning i Södertälje"
+      city="Södertälje" service="Hemstädning" slug="hemstadning-sodertalje" title="Hemstädning i Södertälje"
       description={description}
-      intro="Få hjälp med kök, badrum och vardagsytor hemma i Södertälje. Önska ett enstaka besök eller återkommande städning, beräkna priset och skicka en förfrågan utan konto. Vi bekräftar omfattning, tid och slutpris med dig före bokning."
-      priceText={`Exempel: ${recurringPrice} per besök efter RUT för 65 m² varannan vecka med egna städmaterial, inklusive moms. Se förutsättningarna nedan. Slutpriset bekräftas före bokning.`}
-      rutText="RUT gäller godkänd arbetskostnad om du uppfyller villkoren och har avdrag kvar."
+      intro="Välj ett enstaka besök eller återkommande hjälp med kök, badrum och vardagsrum. Vi bekräftar tid och pris med dig före bokning."
+      leadPriceExample={`65 m² varannan vecka, ${recurringPrice} efter RUT eller ${formatSek(examples[1].estimate.beforeRut)} före RUT per besök, inklusive moms. Tre rum, ett badrum och eget städmaterial, utan tillval.`}
+      priceText="Jämför ett enstaka besök med städning varannan vecka längre ner. Du väljer om vi ska ta med städmaterial."
       bullets={[
         "För lägenheter och villor i Södertälje",
         "Ett enstaka besök eller återkommande hjälp",
