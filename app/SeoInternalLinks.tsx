@@ -32,19 +32,27 @@ const englishLocalLinks = [
 const keywordLinks = [
   { href: "/hemstadning-sodertalje", label: "Hemstädning Södertälje" },
   { href: "/flyttstadning-sodertalje", label: "Flyttstädning Södertälje" },
-  { href: "/stadning-sodertalje", label: "Städfirma Södertälje" },
-  { href: "/fonsterputs-sodertalje", label: "Fönsterputs Södertälje" },
+  { href: "/flyttstadning-stockholm", label: "Flyttstädning Stockholm" },
+  { href: "/fonsterputs-sodertalje", label: "Priser för fönsterputs i Södertälje" },
   { href: "/kontorsstadning-stockholm", label: "Kontorsstädning Stockholm" },
-  { href: "/stadning-stockholm", label: "Städfirma Stockholm" }
+  { href: "/hemstadning-stockholm", label: "Hemstädning Stockholm" }
 ];
 
 const englishKeywordLinks = [
   { href: "/en/home-cleaning-sodertalje", label: "Home cleaning Södertälje" },
   { href: "/en/move-out-cleaning-sodertalje", label: "Move-out cleaning Södertälje" },
-  { href: "/en/home-cleaning-sodertalje", label: "Cleaning company Södertälje" },
+  { href: "/en/move-out-cleaning-stockholm", label: "Move-out cleaning Stockholm" },
   { href: "/en/window-cleaning-sodertalje", label: "Window cleaning Södertälje" },
   { href: "/en/office-cleaning-stockholm", label: "Office cleaning Stockholm" },
-  { href: "/en/home-cleaning-stockholm", label: "Cleaning company Stockholm" }
+  { href: "/en/home-cleaning-stockholm", label: "Home cleaning Stockholm" }
+];
+
+const helpLinks = [
+  { sv: ["/kontakt", "Kontakta oss"], en: ["/en/contact", "Contact us"] },
+  { sv: ["/tjanster", "Alla tjänster"], en: ["/en/services", "All services"] },
+  { sv: ["/blogg", "Städguider"], en: ["/en/blog", "Cleaning guides"] },
+  { sv: ["/terms", "Villkor"], en: ["/en/terms", "Terms"] },
+  { sv: ["/privacy", "Integritet"], en: ["/en/privacy", "Privacy"] }
 ];
 
 type StoredSession = {
@@ -293,7 +301,12 @@ export default function SeoInternalLinks() {
         <div>
           <p className="text-[9px] font-bold uppercase tracking-[.24em] text-gold/70 md:text-[10px] md:tracking-[.32em]">{isEnglish ? "Local cleaning services" : "Lokala städtjänster"}</p>
           <h2 className="display mt-2 text-2xl font-normal uppercase leading-tight text-porcelain md:mt-3 md:text-4xl">{isEnglish ? "Find the right cleaning service faster." : "Hitta rätt städning snabbare."}</h2>
-          <p className="mt-3 max-w-xl text-xs leading-6 text-porcelain/50 md:mt-4 md:text-sm md:leading-7">{isEnglish ? "Iboren helps customers create clear cleaning requests in Södertälje and Stockholm." : "Iboren hjälper kunder skapa tydliga bokningsförfrågningar för städning i Södertälje och Stockholm."}</p>
+          <nav aria-label={isEnglish ? "Help and contact" : "Hjälp och kontakt"} className="mt-2 flex flex-wrap gap-x-4 text-sm text-porcelain/80">
+            {helpLinks.map((item) => {
+              const [href, label] = isEnglish ? item.en : item.sv;
+              return <Link key={href} href={href} className="inline-flex min-h-11 items-center underline decoration-gold/60 underline-offset-4 hover:text-gold">{label}</Link>;
+            })}
+          </nav>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 md:gap-5">
           <div>
@@ -307,7 +320,7 @@ export default function SeoInternalLinks() {
             </div>
           </div>
           <div>
-            <p className="mb-2 text-[10px] font-black uppercase tracking-[.18em] text-gold md:mb-3 md:text-xs md:tracking-[.22em]">{isEnglish ? "Popular searches" : "Populära sökningar"}</p>
+            <p className="mb-2 text-[10px] font-black uppercase tracking-[.18em] text-gold md:mb-3 md:text-xs md:tracking-[.22em]">{isEnglish ? "Local prices and quotes" : "Lokala priser och offerter"}</p>
             <div className="flex flex-wrap gap-1.5 md:gap-2">
               {searchLinks.map((link) => (
                 <Link key={link.label} href={link.href} className="rounded-full border border-porcelain/10 px-3 py-1.5 text-xs font-semibold text-porcelain/50 hover:border-gold hover:text-gold md:px-4 md:py-2 md:text-sm">

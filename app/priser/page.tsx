@@ -52,6 +52,10 @@ export default async function PriserPage({ searchParams }: { searchParams: Promi
         </div>
       </section>
 
+      <nav className="luxe-container flex flex-wrap gap-x-6 pb-6 text-sm font-bold" aria-label="Prisguider för städning">
+        <Link className="iboren-gold-accent inline-flex min-h-11 items-center underline underline-offset-4" href="/blogg/vad-kostar-hemstadning">Vad kostar hemstädning?</Link>
+        <Link className="iboren-gold-accent inline-flex min-h-11 items-center underline underline-offset-4" href="/blogg/rut-avdrag-stadning">Så fungerar RUT-avdraget</Link>
+      </nav>
       <RutInfo />
 
       <section className="price-service-section py-16">

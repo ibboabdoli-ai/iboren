@@ -50,6 +50,10 @@ export default async function EnglishPricesPage({ searchParams }: { searchParams
         </div>
       </section>
 
+      <nav className="luxe-container flex flex-wrap gap-x-6 pb-6 text-sm font-bold" aria-label="Cleaning price guides">
+        <Link className="iboren-gold-accent inline-flex min-h-11 items-center underline underline-offset-4" href="/en/blog/home-cleaning-prices">What does home cleaning cost?</Link>
+        <Link className="iboren-gold-accent inline-flex min-h-11 items-center underline underline-offset-4" href="/en/blog/rut-deduction-cleaning">How the RUT deduction works</Link>
+      </nav>
       <EnglishRutInfo />
 
       <section className="price-service-section py-16">

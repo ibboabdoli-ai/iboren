@@ -38,6 +38,10 @@ test("advertised cleaning examples match the stated inputs with no add-ons", () 
     balconyGlass: "Nej", officeVisits: 1, officeToilets: 1, kitchen: "Ja", selectedAddOns: [], useRut: true
   };
   const recurring = homeCleaningExamples[1];
+  assert.deepEqual(homeCleaningExamples.map(x => x.labelEn), ["One visit", "Every other week"]);
+  assert.deepEqual(homeCleaningExamples[0].estimate, estimatePrice({
+    ...base, service: "Hemstädning", frequency: "Engång", supplies: "customer"
+  }));
   assert.equal(recurring.label, "Varannan vecka");
   assert.deepEqual(recurring.estimate, estimatePrice({
     ...base, service: "Hemstädning", frequency: "Varannan vecka", supplies: "customer"
