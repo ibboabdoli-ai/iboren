@@ -2,18 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LocalServicePage from "../LocalServicePage";
 import { moveOutExample as example } from "../lib/moveOutExample";
-import { formatSek } from "../lib/pricingCalculator";
+import { estimatePrice, formatSek } from "../lib/pricingCalculator";
+import { quotePriceHref } from "../lib/quoteRequest";
 import { publicPageMetadata } from "../lib/siteMetadata";
 
 const city = "Södertälje";
 const service = "Flyttstädning";
 const slug = "flyttstadning-sodertalje";
-const description = "Flyttstädning i Södertälje. Se prisexempel för 65 m² före och efter RUT, vad som kan ingå och hur du önskar en tid inför nyckelöverlämningen.";
+const description = "Flyttstädning i Södertälje. Jämför pris för 35, 65 och 95 m² med och utan RUT. Se vad som ingår, välj tillval och be om offert utan konto.";
 
 export const metadata: Metadata = publicPageMetadata("/flyttstadning-sodertalje", {
-  title: "Flyttstädning i Södertälje – Pris & checklista | Iboren",
+  title: "Flyttstädning i Södertälje – Pris med RUT | Iboren",
   description,
 });
+
+const priceExamples = [
+  { sqm: 35, rooms: 1 },
+  { sqm: 65, rooms: 3 },
+  { sqm: 95, rooms: 4 },
+].map(({ sqm, rooms }) => ({
+  sqm,
+  rooms,
+  estimate: sqm === 65 ? example : estimatePrice({
+    service, sqm, rooms, bathrooms: 1, frequency: "Engång", condition: "Normal",
+    furnished: "Tom bostad", pets: "Nej", floor: 0, elevator: "Ja", parking: "Ja",
+    access: "Normal", shortNotice: "Nej", weekend: "Nej", windows: 0,
+    windowSide: "Båda sidor", balconyGlass: "Nej", officeVisits: 1, officeToilets: 1,
+    kitchen: "Ja", selectedAddOns: [], useRut: true,
+  }),
+}));
 
 const faq = [
   { q: "Vad kostar flyttstädning i Södertälje?", a: "Priset beror framför allt på bostadens yta, skick, antal badrum och vilka tillval du behöver. Prisberäknaren ger en uppskattning. Vi bekräftar omfattning, tid och slutpris innan du bokar." },
@@ -27,7 +44,7 @@ const faq = [
 const checklist = [
   "Ange adress, bostadens yta, antal rum och antal badrum.",
   "Berätta när bostaden blir tillgänglig och när nycklarna ska lämnas över.",
-  "Säg om bostaden är tömd och berätta om tillgång till hiss och parkering. Vi stämmer av nycklar och tillträde separat.",
+  "Säg om bostaden är tömd och berätta om tillgång till hiss och parkering. Vi stämmer av nycklar och tillträde separat. Skriv inte portkoder i förfrågan.",
   "Nämn önskade tillval och eventuella krav från hyresvärden eller köparen."
 ];
 
@@ -53,7 +70,24 @@ export default function Page() {
       ]}
       faq={faq}
     >
-      <section className="iboren-page-dark pb-16">
+      <section className="iboren-section-dark py-16" aria-labelledby="flyttstad-prisexempel">
+        <div className="luxe-container max-w-5xl">
+          <h2 id="flyttstad-prisexempel" className="display text-3xl font-bold text-porcelain sm:text-4xl">Vad kostar flyttstädning i Södertälje?</h2>
+          <p className="iboren-text-muted-dark mt-4 leading-7">Exemplen gäller tomma bostäder i normalt skick, med ett badrum, normal åtkomst och utan tillval eller tidstillägg. Beloppen är uppskattningar inklusive moms, inte fasta offerter.</p>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+            {priceExamples.map(({ sqm, rooms, estimate }) => (
+              <li key={sqm} className="iboren-card-glass min-w-0 rounded-[1.5rem] p-5">
+                <h3 className="text-xl font-bold text-porcelain">{sqm} m² · {rooms} rum</h3>
+                <p className="iboren-gold-accent mt-2 text-lg font-bold">{formatSek(estimate.afterRut)} efter RUT</p>
+                <p className="iboren-text-muted-dark mt-1 text-sm">{formatSek(estimate.beforeRut)} före RUT</p>
+              </li>
+            ))}
+          </ul>
+          <p className="iboren-text-muted-dark mt-5 leading-7">Behöver du även fönsterputs, ugn, kyl/frys, skåp eller balkong? Lägg till det i beräkningen. Vi bekräftar vad som ingår, slutpriset och tiden innan du bokar.</p>
+          <Link href={quotePriceHref("sv", { service, area: city })} className="btn-primary mt-5">Beräkna pris för din bostad</Link>
+        </div>
+      </section>
+      <section className="iboren-page-dark py-16">
         <div className="luxe-container max-w-4xl">
           <div className="iboren-card-glass rounded-[2rem] p-6 sm:p-8">
             <h2 className="display text-3xl font-bold text-porcelain sm:text-4xl">Checklista inför ditt flyttstäd</h2>
