@@ -29,27 +29,26 @@ const schema = {
 
 export default function OmIborenPage() {
   return (
-    <main className="service-page-dark min-h-screen bg-cream text-ink">
+    <main className="iboren-page-dark min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\u003c") }} />
-      <section className="service-hero relative overflow-hidden bg-cream py-20 md:py-28">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(212,165,116,.35),transparent_32%),radial-gradient(circle_at_18%_75%,rgba(107,39,55,.14),transparent_34%)]" />
-        <div className="luxe-container relative grid gap-10 md:grid-cols-[1fr_.9fr] md:items-center">
+      <section className="relative py-20 md:py-28">
+        <div className="luxe-container relative grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.9fr)] lg:items-center">
           <div>
-            <Link href="/" className="service-back-link mb-10 inline-flex text-sm font-bold text-burgundy">← Tillbaka</Link>
-            <p className="service-eyebrow eyebrow">Städning och webbutveckling</p>
-            <h1 className="service-title display mt-4 text-6xl font-bold leading-[.88] text-burgundy md:text-8xl">Om Iboren</h1>
-            <p className="service-lead mt-7 max-w-2xl text-lg leading-8 text-ink/70 md:text-xl">Iboren erbjuder städtjänster i Södertälje och Stockholm samt utveckling av webbplatser för privatpersoner och företag. Vi går igenom behov, omfattning, tid och pris innan ett uppdrag bekräftas.</p>
-            <p className="mt-5 max-w-2xl leading-8 text-ink/65">För städning samlar vi rätt information från början: tjänst, adress, storlek, datum, kontaktuppgifter och särskilda önskemål. Det gör det enklare att ge rätt återkoppling och bekräfta uppdraget på ett tryggt sätt.</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/" className="service-back-link iboren-gold-accent inline-flex min-h-11 items-center text-sm font-bold">← Tillbaka</Link>
+            <p className="iboren-gold-accent text-xs font-bold uppercase tracking-[.12em]">Städning och webbutveckling</p>
+            <h1 className="display mt-4">Om Iboren</h1>
+            <p className="iboren-text-muted-dark mt-4 max-w-2xl text-lg leading-7 md:text-xl md:leading-8">Iboren erbjuder städtjänster i Södertälje och Stockholm samt utveckling av webbplatser för privatpersoner och företag. Vi går igenom behov, omfattning, tid och pris innan ett uppdrag bekräftas.</p>
+            <p className="iboren-text-muted-dark mt-4 max-w-2xl leading-7">För städning samlar vi rätt information från början: tjänst, adress, storlek, datum, kontaktuppgifter och särskilda önskemål. Det gör det enklare att ge rätt återkoppling och bekräfta uppdraget på ett tryggt sätt.</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="/#booking" className="btn-primary">Starta förfrågan <ArrowRight size={18} /></Link>
               <Link href="/stadning-sodertalje" className="btn-secondary">Städning i Södertälje</Link>
             </div>
           </div>
-          <aside className="service-panel iboren-card-glass iboren-card-glass-hover rounded-[2.5rem] p-8 shadow-luxe">
-            <div className="mb-12 grid h-16 w-16 place-items-center rounded-full bg-burgundy text-porcelain"><ShieldCheck size={30} /></div>
-            <h2 className="display text-4xl font-bold text-burgundy">Tryggare städning från första kontakt.</h2>
+          <aside className="service-panel iboren-card-glass p-5 sm:p-8">
+            <div className="iboren-gold-accent mb-6 grid h-16 w-16 place-items-center rounded-full border border-gold/30 bg-gold/10"><ShieldCheck size={30} /></div>
+            <h2 className="display">Tryggare städning från första kontakt.</h2>
             <div className="mt-7 grid gap-4">
-              {points.map((item) => <p key={item} className="flex gap-3 text-ink/70"><CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-burgundy" /> {item}</p>)}
+              {points.map((item) => <p key={item} className="iboren-text-muted-dark flex gap-3"><CheckCircle2 className="mt-1 h-5 w-5 shrink-0 iboren-gold-accent" /> {item}</p>)}
             </div>
           </aside>
         </div>
@@ -57,7 +56,7 @@ export default function OmIborenPage() {
 
       <section className="luxe-container pb-16"><WebsiteServiceLink /></section>
 
-      <section className="bg-porcelain py-16">
+      <section className="iboren-section-dark py-16">
         <div className="luxe-container grid gap-5 md:grid-cols-3">
           <Info icon={<MapPin />} title="Lokalt fokus" text="Iboren arbetar med städning i Södertälje och Stockholm och bygger innehåll och serviceflöde runt lokala kundbehov." />
           <Info icon={<ShieldCheck />} title="Tydlig bekräftelse" text="En förfrågan är inte automatiskt bekräftad. Tid, omfattning, prisbild och villkor gås igenom innan uppdraget startar." />
@@ -65,15 +64,15 @@ export default function OmIborenPage() {
         </div>
       </section>
 
-      <section className="bg-cream py-16">
-        <div className="service-cta-card iboren-card-glass iboren-card-glass-hover luxe-container max-w-4xl rounded-[2rem] p-8 text-porcelain shadow-luxe">
+      <section className="py-16">
+        <div className="iboren-card-glass luxe-container max-w-4xl p-5 sm:p-8">
           <p className="text-xs font-black uppercase tracking-[.28em] text-gold">Iboren</p>
           <h2 className="display mt-3 text-4xl font-bold md:text-6xl">Städning med tydlighet och ansvar.</h2>
           <p className="mt-5 max-w-2xl leading-8 text-porcelain/72">Målet är att göra det enkelt att beskriva vad som ska städas, få rätt återkoppling och känna sig trygg innan uppdraget bekräftas.</p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/#booking" className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Skicka förfrågan</Link>
-            <a href="mailto:hej@iboren.se" className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">hej@iboren.se</a>
-            <a href="tel:+46760354141" className="inline-flex rounded-full border border-gold/35 px-5 py-3 text-sm font-bold text-gold">076 035 41 41</a>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href="/#booking" className="btn-primary">Skicka förfrågan</Link>
+            <a href="mailto:hej@iboren.se" className="btn-secondary">hej@iboren.se</a>
+            <a href="tel:+46760354141" className="btn-secondary">076 035 41 41</a>
           </div>
         </div>
       </section>
@@ -82,5 +81,5 @@ export default function OmIborenPage() {
 }
 
 function Info({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
-  return <article className="service-card iboren-card-glass iboren-card-glass-hover rounded-[2rem] p-6 shadow-soft"><div className="service-icon mb-6 grid h-12 w-12 place-items-center rounded-full">{icon}</div><h3 className="display text-3xl font-bold">{title}</h3><p className="iboren-text-muted-dark mt-3 leading-7">{text}</p></article>;
+  return <article className="iboren-card-glass p-6"><div className="iboren-gold-accent mb-6 grid h-12 w-12 place-items-center rounded-full border border-gold/30 bg-gold/10">{icon}</div><h3 className="display text-3xl font-bold">{title}</h3><p className="iboren-text-muted-dark mt-3 leading-7">{text}</p></article>;
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import HomeHero from "./components/home/HomeHero";
 import Link from "next/link";
+import HomeServices from "./components/home/HomeServices";
 import WebsiteServiceLink from "./components/WebsiteServiceLink";
 import HomeMobileLanguageButton from "./HomeMobileLanguageButton";
-import { BadgeCheck, Building2, Calculator, CheckCircle2, Home, LocateFixed, Mail, MapPin, Menu, ShieldCheck, Truck, UserRound, X } from "lucide-react";
+import { BadgeCheck, Calculator, Home, LocateFixed, Mail, MapPin, Menu, ShieldCheck, UserRound, X } from "lucide-react";
 import { createClient, type User } from "@supabase/supabase-js";
 import ReviewShowcase from "./components/reviews/ReviewShowcase";
 
@@ -105,7 +106,6 @@ const extraOptions: Option[] = [
 
 const services = [
   {
-    icon: Home,
     title: "Home cleaning",
     href: "/en/home-cleaning",
     price: "from 255 SEK/hour after RUT",
@@ -114,7 +114,6 @@ const services = [
     details: ["Kitchen & bathroom", "Vacuuming", "Recurring times"]
   },
   {
-    icon: Truck,
     title: "Move-out cleaning",
     href: "/en/move-out-cleaning",
     price: "custom quote",
@@ -123,7 +122,6 @@ const services = [
     details: ["Clear checklist", "Kitchen & bathroom", "Before handover"]
   },
   {
-    icon: Building2,
     title: "Office cleaning",
     href: "/en/office-cleaning",
     price: "custom quote",
@@ -132,7 +130,6 @@ const services = [
     details: ["Workspaces", "Meeting rooms", "Shared areas"]
   },
   {
-    icon: CheckCircle2,
     title: "Window cleaning",
     href: "/en/window-cleaning",
     price: "custom quote",
@@ -165,7 +162,6 @@ const trustPoints = [
   }
 ];
 
-const trustBadges = ["RUT deduction", "Online price estimate", "Non-binding request"];
 
 const displayMap = new Map<string, string>([
   ...serviceOptions.map((option) => [option.value, option.label] as const),
@@ -376,24 +372,30 @@ export default function EnglishBookingPage() {
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-night text-porcelain">
-      <header data-iboren-sticky-nav="1" className="sticky top-[env(safe-area-inset-top,0px)] z-[90] w-full border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
+    <main className="home-page min-h-screen bg-night text-porcelain">
+      <header
+        data-iboren-sticky-nav="1"
+        onKeyDown={(event) => {
+          if (menuOpen && event.key === "Escape") {
+            setMenuOpen(false);
+            event.currentTarget.querySelector<HTMLButtonElement>("nav button[aria-expanded]")?.focus();
+          }
+        }}
+        className="sticky top-[env(safe-area-inset-top,0px)] z-[90] w-full border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
         <nav className="luxe-container flex h-20 items-center justify-between">
           <Link href="/en" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren English homepage">
-            <span className="sr-only">Iboren</span>
-            <img src="/ibbologo.svg" alt="Iboren" width={180} height={60} className="iboren-header-logo" decoding="async" />
+            <span className="iboren-wordmark">Iboren</span>
           </Link>
-          <div className="hidden items-center gap-2 text-sm font-semibold text-porcelain/68 xl:flex">
+          <div className="ml-auto hidden items-center gap-2 text-sm font-semibold text-porcelain/68 xl:flex">
             <a href="#services" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">Services</a>
             <Link href="/en/prices" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">Prices</Link>
-            <Link href="/en/boka-utan-konto" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">Request</Link>
             <Link href="/en/jobs" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">Work with us</Link>
             <Link href="/en/about" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">About us</Link>
             <Link href="/" className="rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold">SV</Link>
-            <Link href="/en" className="rounded-full bg-gold/10 px-3 py-2 text-gold">EN</Link>
             <Link href={user ? "/en/profile" : "/en/login"} className="inline-flex items-center gap-2 rounded-full px-3 py-2 transition hover:bg-gold/10 hover:text-gold"><UserRound size={17} /> {user ? "My profile" : "Log in"}</Link>
             <Link href="/en/boka-utan-konto" className="rounded-full border border-gold/40 bg-gold px-5 py-3 text-night transition hover:bg-porcelain">Send request</Link>
           </div>
+          <span data-chat-slot="" />
           <HomeMobileLanguageButton language="en" />
           <button type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="english-mobile-menu" onClick={() => setMenuOpen(!menuOpen)} className="grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-porcelain/5 text-gold transition hover:bg-gold/10 xl:hidden">{menuOpen ? <X size={19} /> : <Menu size={19} />}</button>
         </nav>
@@ -401,7 +403,6 @@ export default function EnglishBookingPage() {
           <div id="english-mobile-menu" className="max-h-[calc(100svh-5rem)] overflow-y-auto border-t border-gold/10 bg-night/95 px-4 pb-6 xl:hidden">
             <div className="mx-auto grid max-w-sm gap-2 pt-2 text-porcelain">
               <a href="#services" onClick={() => setMenuOpen(false)} className="rounded-2xl px-4 py-3 font-semibold">Services</a>
-              <Link href="/en/boka-utan-konto" onClick={() => setMenuOpen(false)} className="rounded-2xl px-4 py-3 font-semibold">Request</Link>
               <Link href="/en/prices" onClick={() => setMenuOpen(false)} className="rounded-2xl px-4 py-3 font-semibold">Prices</Link>
               <Link href="/en/jobs" onClick={() => setMenuOpen(false)} className="rounded-2xl px-4 py-3 font-semibold">Work with us</Link>
               <Link href="/en/about" onClick={() => setMenuOpen(false)} className="rounded-2xl px-4 py-3 font-semibold">About us</Link>
@@ -413,54 +414,8 @@ export default function EnglishBookingPage() {
         )}
       </header>
 
-      <section id="top" className="relative grid min-h-screen place-items-center overflow-hidden px-5 pt-28 text-center">
-        <Image src="/cinematic/03-home-after.webp" alt="Clean home" fill priority fetchPriority="high" sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,5,4,.58),rgba(2,5,4,.16)_48%,rgba(2,5,4,.62)),radial-gradient(circle_at_center,transparent_0_38%,rgba(0,0,0,.34)_100%)]" />
-        <div className="relative z-10 mx-auto max-w-6xl">
-          <p className="text-[11px] font-bold uppercase tracking-[0.36em] text-gold/90 md:tracking-[0.44em]">Södertälje · Stockholm · RUT deduction</p>
-          <h1 className="display mt-5 text-[clamp(3rem,12vw,8.5rem)] font-normal uppercase leading-[.9] tracking-[.01em] text-porcelain md:mt-6 md:leading-[.86]">Cleaning in Södertälje & Stockholm</h1>
-          <p className="mx-auto mt-6 max-w-3xl text-base font-semibold leading-7 text-porcelain/88 md:mt-7 md:text-2xl md:leading-8">Home cleaning, move-out cleaning, office cleaning and window cleaning. Get a price estimate online and send a non-binding request.</p>
-          {user && <p className="mt-5 inline-flex rounded-full border border-gold/25 bg-night/50 px-4 py-2 text-sm font-bold text-gold">Logged in as {user.email}</p>}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-2 md:mt-8">{trustBadges.map((badge) => <span key={badge} className="rounded-full border border-gold/25 bg-night/45 px-3 py-2 text-[10px] font-bold uppercase tracking-[.16em] text-gold md:px-4 md:text-xs md:tracking-[.18em]">{badge}</span>)}</div>
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-10"><Link href="/en/prices" className="btn-primary">Calculate price</Link><Link href="/en/boka-utan-konto" className="btn-secondary">Send request</Link></div>
-          <p className="mx-auto mt-5 max-w-xl text-sm font-bold leading-6 text-porcelain/75">We always confirm final time and price before the request becomes binding.</p>
-        </div>
-      </section>
-
-      <section id="services" className="bg-night py-24 md:py-32">
-        <div className="luxe-container">
-          <p className="text-[11px] font-bold uppercase tracking-[.38em] text-gold">I / Services</p>
-          <h2 className="display mt-4 max-w-4xl text-5xl font-normal uppercase leading-[.9] text-porcelain md:text-7xl">Cleaning services for homes and businesses.</h2>
-          <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {services.map((service, index) => {
-              const Icon = service.icon;
-              return (
-                <Link href={service.href} key={service.title} className="iboren-card-glass iboren-card-glass-hover group relative min-h-[27rem] overflow-hidden rounded-[2rem] border border-gold/15">
-                  <img src={service.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-45 transition duration-700 group-hover:scale-105 group-hover:opacity-60" />
-                  <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,5,4,.1)_0%,rgba(2,5,4,.5)_36%,rgba(2,5,4,.95)_100%)]" />
-                  <div className="relative z-10 flex h-full min-h-[27rem] flex-col p-7">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="iboren-gold-accent grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold/30 bg-night/45 backdrop-blur-sm"><Icon size={25} /></div>
-                      <span className="iboren-gold-accent max-w-[10rem] rounded-full border border-gold/20 bg-night/45 px-3 py-1 text-right text-[10px] font-bold uppercase tracking-[.16em] backdrop-blur-sm">{service.price}</span>
-                    </div>
-                    <div className="mt-auto">
-                      <div className="mb-5 flex items-center justify-between gap-4">
-                        <p className="text-[11px] font-bold uppercase tracking-[.28em] text-porcelain/72">0{index + 1}</p>
-                        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-porcelain/72 transition group-hover:text-gold">Learn more <span aria-hidden="true">↗</span></span>
-                      </div>
-                      <h3 className="display text-4xl font-normal uppercase text-porcelain">{service.title}</h3>
-                      <p className="iboren-text-muted-dark mt-4 max-w-[28ch] leading-7">{service.body}</p>
-                      <ul className="mt-6 grid gap-2 border-t border-porcelain/15 pt-5 text-xs font-semibold text-porcelain/82">
-                        {service.details.map((detail) => <li key={detail} className="flex items-center gap-2"><CheckCircle2 size={14} strokeWidth={2.5} className="shrink-0 text-gold" /><span>{detail}</span></li>)}
-                      </ul>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <HomeHero image="/cinematic/03-home-after.webp" language="en" />
+      <HomeServices services={services} english />
 
       <section className="luxe-container pb-16"><WebsiteServiceLink language="en" /></section>
 

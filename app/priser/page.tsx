@@ -30,25 +30,23 @@ export default async function PriserPage({ searchParams }: { searchParams: Promi
   const context = readPricingContext(await searchParams);
   return (
     <main className="price-page-dark min-h-screen">
-      <section className="price-page-hero relative overflow-hidden py-20 md:py-28">
-        <div className="luxe-container relative grid gap-10 lg:grid-cols-[.86fr_1.14fr] lg:items-start">
+      <section className="price-page-hero relative overflow-hidden">
+        <div className="luxe-container price-layout">
           <div>
-            <Link href="/" className="price-back-link mb-10 inline-flex text-sm font-bold">← Tillbaka</Link>
+            <Link href="/" className="price-back-link inline-flex text-sm font-bold">← Tillbaka</Link>
             <p className="price-page-eyebrow text-xs font-black uppercase tracking-[.32em]">Pris direkt</p>
             <h1 className="price-page-title display mt-4 text-6xl font-bold leading-[.88] md:text-8xl">Beräkna pris för städning</h1>
-            <p className="price-page-lead mt-7 max-w-2xl text-lg leading-8 md:text-xl">Välj tjänst och se ett uppskattat pris för städning i Södertälje eller Stockholm. Du kan skicka en förfrågan med dina val utan att skapa konto.</p>
-            <div className="mt-6 lg:hidden">
-              <a href="#pris-kalkylator" className="btn-primary">Till prisberäkningen <ArrowRight aria-hidden="true" className="h-4 w-4 rotate-90" /></a>
-            </div>
-            <div className="price-info-card iboren-card-glass iboren-card-glass-hover mt-8 rounded-2xl border p-5 text-sm leading-7">
+            <p className="price-page-lead">Välj tjänst och se ett uppskattat pris för städning i Södertälje eller Stockholm. Du kan skicka en förfrågan med dina val utan att skapa konto.</p>
+          </div>
+          <PriceCalculator key={JSON.stringify(context)} {...context} />
+          <div className="price-notes">
+            <div className="price-info-card iboren-card-glass rounded-2xl border p-5 text-sm leading-7">
               <p className="iboren-text-muted-dark flex gap-3"><Info className="iboren-gold-accent mt-1 h-5 w-5 shrink-0" /> Kalkylen visar en prisindikation med tydlig RUT-beräkning. Alla priser för privatpersoner visas inklusive moms. Efter din förfrågan bekräftar Iboren slutligt pris, tid och eventuella tillval.</p>
             </div>
-            <div className="price-check-list mt-8 grid gap-3 text-sm font-bold">
+            <div className="price-check-list mt-6 grid gap-3 text-sm leading-6">
               {priceNotes.map((item) => <p key={item} className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /> {item}</p>)}
             </div>
           </div>
-
-          <PriceCalculator key={JSON.stringify(context)} {...context} />
         </div>
       </section>
 
