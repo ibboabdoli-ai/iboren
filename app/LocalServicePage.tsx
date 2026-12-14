@@ -67,7 +67,6 @@ export default function LocalServicePage(props: LocalServicePageProps) {
       <JsonLd data={breadcrumbSchema} />
 
       <section className="relative overflow-hidden pt-7 pb-12 md:py-20">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(212,165,116,.35),transparent_32%),radial-gradient(circle_at_18%_75%,rgba(107,39,55,.14),transparent_34%)]" />
         <div className="luxe-container relative grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] lg:items-center">
           <div>
             <Link href={props.city === "Stockholm" ? "/stadning-stockholm" : "/stadning-sodertalje"} className="iboren-gold-accent inline-flex min-h-11 items-center gap-2 text-sm font-bold">
