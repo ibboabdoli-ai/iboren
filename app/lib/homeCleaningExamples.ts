@@ -7,11 +7,11 @@ const exampleInput: PricingEstimateInput = {
   windows: 0, windowSide: "Båda sidor", balconyGlass: "Nej", officeVisits: 1,
   officeToilets: 1, kitchen: "Ja", selectedAddOns: [], useRut: true, supplies: "customer"
 };
-const frequencies: { label: string; value: PricingFrequency }[] = [
-  { label: "Ett enstaka besök", value: "Engång" },
-  { label: "Varannan vecka", value: "Varannan vecka" }
+const frequencies: { label: string; labelEn: string; value: PricingFrequency }[] = [
+  { label: "Ett enstaka besök", labelEn: "One visit", value: "Engång" },
+  { label: "Varannan vecka", labelEn: "Every other week", value: "Varannan vecka" }
 ];
 
-export const homeCleaningExamples = frequencies.map(({ label, value }) => ({
-  label, estimate: estimatePrice({ ...exampleInput, frequency: value })
+export const homeCleaningExamples = frequencies.map(({ label, labelEn, value }) => ({
+  label, labelEn, estimate: estimatePrice({ ...exampleInput, frequency: value })
 }));

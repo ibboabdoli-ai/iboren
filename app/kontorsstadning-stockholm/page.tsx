@@ -3,15 +3,15 @@ import type { Metadata } from "next";
 import LocalServicePage from "../LocalServicePage";
 
 const faq = [
-  { q: "Vad kostar kontorsstädning i Stockholm?", a: "Kontorsstädning offereras normalt utifrån lokalens storlek, frekvens, typ av ytor och önskade tider. Prisindikationen visas som företagspris, ofta per månad." },
-  { q: "Gäller RUT för kontorsstädning i Stockholm?", a: "Nej, kontorsstädning för företag omfattas normalt inte av RUT. Priset visas som företagspris/offert." },
-  { q: "Kan vi boka återkommande kontorsstädning?", a: "Ja, ange lokalens storlek, önskad frekvens, område och kontaktuppgifter så återkommer Iboren." },
-  { q: "Kan städningen ske utanför kontorstid?", a: "Det kan ofta diskuteras beroende på lokal, nyckelhantering och schema. Ange önskat tidsfönster i förfrågan." }
+  { q: "Hur jämför vi månadspriset för ett eller två besök i veckan?", a: "Fyll i kontorets yta, antal toaletter och om det finns kök eller pentry. Välj först ett besök per vecka i prisberäknaren. Ändra sedan bara antalet besök till två för att se hur uppskattningen ändras." },
+  { q: "Gäller RUT för kontorsstädning?", a: "Nej, företaget får inget RUT-avdrag för kontorsstädning." },
+  { q: "Kan vi få pentryt städat oftare än mötesrummen?", a: "Ja, skriv vilka ytor ni vill ha städade vid varje besök och vilka som kan vänta. Vi går igenom förslaget med er och kommer överens om en checklista innan ni bokar." },
+  { q: "Kan ni städa utanför kontorstid?", a: "Ange vilka dagar och tider som passar er. Vi kontrollerar tillgängligheten och kommer överens om tillträde separat. Skriv inga port- eller larmkoder i formuläret." }
 ];
 
 export const metadata: Metadata = publicPageMetadata("/kontorsstadning-stockholm", {
-  title: "Kontorsstädning Stockholm | Företagsstädning | Iboren",
-  description: "Beräkna månadspris för kontorsstädning i Stockholm. Ange yta och antal besök per vecka och be om en offert för ert företag.",
+  title: "Kontorsstädning i Stockholm – beräkna månadspris | Iboren",
+  description: "Jämför månadspris för kontorsstädning i Stockholm med ett eller två besök i veckan. Ange yta, antal toaletter och pentry. Be om offert utan konto.",
   keywords: ["kontorsstädning Stockholm", "företagsstädning Stockholm", "städfirma företag Stockholm", "kontorsstäd Stockholm"],
 });
 
@@ -20,11 +20,11 @@ export default function Page() {
     <LocalServicePage
       city="Stockholm" service="Kontorsstädning" slug="kontorsstadning-stockholm"
       title="Kontorsstädning i Stockholm"
-      description="Kontorsstädning i Stockholm med tydlig förfrågan, företagspris och återkommande service."
-      intro="Vill ni ha entré och toaletter städade oftare än mötesrummen? Beskriv vilka ytor ni använder mest och när vi kan komma till kontoret i Stockholm."
+      description="Jämför månadskostnaden för kontorsstädning i Stockholm och be om en offert utifrån era lokaler och önskade besök."
+      intro="Ett eller två besök i veckan? Jämför månadskostnaden för ert kontor i Stockholm och be om en offert utan konto. Vi bekräftar tid och pris med er före bokning."
       priceText="Räkna på månadskostnaden med lokalens yta, antal besök per vecka, toaletter och pentry. Vi stämmer av tillträde, tider och slutpris med er."
-      bullets={["För kontor och företagslokaler", "Återkommande service", "Företagspris/offert", "Tydlig förfrågan online"]}
-      included={["Kontorsytor, entré, mötesrum och gemensamma ytor enligt överenskommelse", "Frekvens och tidsfönster anpassas efter verksamhetens behov", "Företagspris utan RUT", "Offert bekräftas innan uppdraget startar"]}
+      bullets={["Ange kontorets yta i m² och antal toaletter", "Välj om lokalen har kök eller pentry", "Jämför antal besök per vecka", "Ta med uppskattningen i er förfrågan utan RUT-avdrag"]}
+      included={["Entré och arbetsplatser. Ange vilka ytor som ska vara fria för avtorkning.", "Toaletter och pentry. Markera vad som behöver göras vid varje besök.", "Mötesrum. Berätta hur ofta de används och när de är lediga.", "Gemensamma utrymmen. Ange vilka som ingår i er lokal och vilka fastighetsägaren sköter."]}
       faq={faq}
     />
   );

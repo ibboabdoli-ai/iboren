@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { LocalCity } from "../LocalCleaningHero";
 import EnglishInfoPage from "../../EnglishInfoPage";
+import CleaningGuide, { guides } from "../CleaningGuide";
 import { formatSek } from "../../lib/pricingCalculator";
 import { windowCleaningExamples } from "../../lib/windowCleaningExamples";
 
@@ -53,38 +54,6 @@ const serviceContent: Record<string, PageContent> = {
   "deep-cleaning": { title: "Deep cleaning", eyebrow: "Service", service: "Deep cleaning", urlPath: "/en/deep-cleaning", description: "Deep cleaning for homes that need a more thorough cleaning before the next step.", points: ["Clear request before confirmation", "Scope based on home size and needs", "Suitable as a one-time service"], included: ["A more thorough cleaning based on agreed scope", "Details such as size, rooms and special needs collected in the request", "Final time and price confirmed before work starts"] },
   "construction-cleaning": { title: "Construction cleaning", eyebrow: "Service", service: "Construction cleaning", urlPath: "/en/construction-cleaning", description: "Construction cleaning for spaces after renovation, project work or building activity.", points: ["For renovated or project spaces", "Clear notes for dust, surfaces and access", "Quote confirmed before work starts"], included: ["Cleaning scope agreed after project or renovation work", "Area, access and special requirements collected in the request", "Final price confirmed before the service starts"] },
   "viewing-cleaning": { title: "Viewing cleaning", eyebrow: "Service", service: "Viewing cleaning", urlPath: "/en/viewing-cleaning", description: "Viewing cleaning before property viewings, photography or sale.", points: ["For viewings and photography", "Clear scope before confirmation", "Practical date and property details collected"], included: ["Cleaning based on the agreed viewing scope", "Property details and preferred date collected in the request", "Final time and price confirmed before work starts"] },
-  "blog": {
-    title: "Cleaning guides",
-    eyebrow: "Guides",
-    urlPath: "/en/blog",
-    description: "Practical guides about cleaning, prices, RUT deductions and booking requests.",
-    points: ["Home cleaning price guide", "RUT deduction information", "Move-out cleaning checklist"],
-    included: ["Home cleaning prices: what affects the estimate", "RUT deductions for eligible private cleaning services", "A practical checklist before requesting move-out cleaning"]
-  },
-  "blog/home-cleaning-prices": {
-    title: "What does home cleaning cost?",
-    eyebrow: "Price guide",
-    urlPath: "/en/blog/home-cleaning-prices",
-    description: "A short guide to the factors that affect the price of home cleaning and how RUT deductions can affect the customer price.",
-    points: ["Size, rooms and bathrooms", "Frequency and add-ons", "RUT information before confirmation"],
-    included: ["The estimate is affected by the home size, number of bathrooms, pets and selected add-ons", "Recurring cleaning and the requested service scope can affect time and price", "RUT may reduce the labour cost for eligible private customers when conditions are fulfilled"]
-  },
-  "blog/rut-deduction-cleaning": {
-    title: "RUT deduction for cleaning",
-    eyebrow: "RUT guide",
-    urlPath: "/en/blog/rut-deduction-cleaning",
-    description: "A short guide to RUT deductions for cleaning and how they can affect the price indication.",
-    points: ["Eligible private cleaning services", "Labour cost and customer conditions", "Final price confirmed before work starts"],
-    included: ["The price indication can show the total price and estimated customer price after RUT when relevant", "RUT depends on the customer's conditions and the type of service", "The final price is confirmed before the work starts"]
-  },
-  "blog/move-out-checklist": {
-    title: "Move-out cleaning checklist",
-    eyebrow: "Checklist",
-    urlPath: "/en/blog/move-out-checklist",
-    description: "A practical checklist of the details that help Iboren review a move-out cleaning request.",
-    points: ["Size in square metres", "Rooms, bathrooms and add-ons", "Date and contact details"],
-    included: ["Property size in square metres", "Number of rooms and bathrooms", "Preferred date and selected add-ons", "Address and contact details for a clear request"]
-  },
   "jobs": {
     title: "Work with Iboren",
     eyebrow: "Jobs",
@@ -252,11 +221,13 @@ function getContent(slug: string): PageContent | undefined {
 }
 
 export function generateStaticParams() {
-  return Object.keys(allContent).map((slug) => ({ slug: slug.split("/") }));
+  return [...Object.keys(allContent), ...guides.keys()].map((slug) => ({ slug: slug.split("/") }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }): Promise<Metadata> {
   const slug = slugFromParams(await params);
+  const guide = guides.get(slug);
+  if (guide) return publicPageMetadata(`/en/${slug}`, { title: `${guide.title} | Iboren`, description: guide.description });
   const content = getContent(slug);
   if (!content) {
     return {
@@ -274,6 +245,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function Page({ params }: { params: Promise<{ slug: string[] }> }) {
   const slug = slugFromParams(await params);
+  if (guides.has(slug)) return <CleaningGuide slug={slug} />;
   const content = getContent(slug);
   if (!content) notFound();
   const swedishHref = getLanguagePaths(`/en/${slug}`)?.sv ?? "/";
