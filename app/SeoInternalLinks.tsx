@@ -307,6 +307,10 @@ export default function SeoInternalLinks() {
               return <Link key={href} href={href} className="inline-flex min-h-11 items-center underline decoration-gold/60 underline-offset-4 hover:text-gold">{label}</Link>;
             })}
           </nav>
+          <div className="mt-2 text-sm text-porcelain/80">
+            <p>{isEnglish ? "Approved for F-tax. Liability insurance for cleaning services." : "Godkänd för F-skatt. Ansvarsförsäkring för städtjänster."}</p>
+            <a href="https://www.trustpilot.com/review/iboren.se" className="inline-flex min-h-11 items-center underline decoration-gold/60 underline-offset-4 hover:text-gold">{isEnglish ? "Iboren on Trustpilot" : "Iboren på Trustpilot"}</a>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 md:gap-5">
           <div>
