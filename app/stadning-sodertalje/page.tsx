@@ -98,6 +98,10 @@ export default function StadningSodertaljePage() {
             <h2 className="display mt-3 break-words text-3xl font-bold text-porcelain sm:text-4xl">Se ett prisförslag innan du skickar.</h2>
             <p className="iboren-text-muted-dark mt-4 leading-8">För privat städning visas pris före och efter RUT samt uppskattad tid. Alla privatpriser visas inklusive moms. Iboren bekräftar omfattning, tid och slutpris innan förfrågan blir bindande.</p>
           </div>
+          <section aria-labelledby="stadomraden" className="iboren-card-glass mb-12 rounded-[2rem] p-7">
+            <h2 id="stadomraden" className="display break-words text-3xl font-bold text-porcelain sm:text-4xl">Områden vi städar i</h2>
+            <p className="iboren-text-muted-dark mt-4 leading-8">Du kan be om offert för städning i Södertälje, till exempel i Blombacka, Pershagen, Ronna, Saltskog och Västergård. Ange adress och önskat datum så ser vi vilka tider som finns innan du bokar.</p>
+          </section>
           <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.38em]">FAQ</p>
           <h2 className="display mt-3 text-4xl font-bold text-porcelain md:text-6xl">Vanliga frågor om städning i Södertälje.</h2>
           <div className="mt-10 grid gap-4">
