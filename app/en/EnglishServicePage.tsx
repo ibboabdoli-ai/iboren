@@ -129,7 +129,7 @@ export function EnglishServicePage({ service }: { service: EnglishServiceKey }) 
   const context = { service: item.title };
   const requestHref = quoteRequestHref("en", context);
   return (
-    <main className="min-h-screen bg-[#181917] text-porcelain">
+    <main className="iboren-page-dark min-h-screen text-porcelain">
       <section className="relative isolate overflow-hidden py-20 md:py-28">
         <img src={item.image} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,21,18,.95)_0%,rgba(20,21,18,.82)_44%,rgba(20,21,18,.45)_100%)]" />

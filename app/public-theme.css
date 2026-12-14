@@ -1,0 +1,223 @@
+/* Shared public surfaces. The employee and admin layouts own their own palettes. */
+:is(.home-page, .iboren-page-dark, .service-page-dark, .price-page-dark, .request-page) {
+  --surface: #121c19;
+  --panel: #1b2723;
+  --line: #ffffff29;
+  --soft-text: #d3dbd6;
+  --accent: #efc592;
+  --gold: var(--accent);
+  background: var(--surface);
+  color: var(--porcelain);
+}
+
+:is(.home-page, .iboren-page-dark, .service-page-dark, .price-page-dark, .request-page) .display,
+section:is([aria-label="Popular cleaning pages"], [aria-label="Populära städsidor"]) h2 {
+  text-transform: none;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+  font-weight: 400;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+:is(.iboren-page-dark, .service-page-dark, .price-page-dark, .request-page) h1.display {
+  color: var(--porcelain);
+  font-size: clamp(2.15rem, 5vw, 4.65rem);
+  line-height: 1.07;
+  hyphens: auto;
+}
+
+:is(.home-page, .iboren-page-dark, .service-page-dark, .price-page-dark) h2.display {
+  font-size: clamp(1.9rem, 3.7vw, 3.5rem);
+}
+:is(.iboren-page-dark, .service-page-dark) :is(article, .iboren-card-glass, .service-panel) h2.display,
+.home-page .process-card .display {
+  font-size: clamp(1.55rem, 2.45vw, 2.15rem);
+}
+:is(.home-page, .iboren-page-dark, .service-page-dark) .iboren-text-muted-dark {
+  color: var(--soft-text);
+}
+:is(.home-page, .iboren-page-dark, .service-page-dark, .price-page-dark, .request-page) :is(.btn-primary,.btn-secondary) {
+  min-height: 3.15rem;
+  padding: .8rem 1.4rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+  box-shadow: none;
+  text-align: center;
+}
+:is(.home-page, .iboren-page-dark, .service-page-dark, .price-page-dark, .request-page) .btn-secondary {
+  color: var(--porcelain);
+  border-color: #fffdf87a;
+  background: #101a1666;
+}
+:is(.home-page, .iboren-page-dark, .service-page-dark, .price-page-dark, .request-page) .btn-secondary:hover {
+  background: var(--porcelain);
+  color: var(--surface);
+}
+:is(.home-page, .iboren-page-dark, .service-page-dark, .price-page-dark, .request-page) :is(a,button,summary,input,textarea,select):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  scroll-margin-block: 6rem;
+}
+
+header[data-iboren-sticky-nav="1"] {
+  background: #101a17 !important;
+  box-shadow: none;
+}
+header[data-iboren-sticky-nav="1"] nav::before { content: none; }
+header[data-iboren-sticky-nav="1"] .iboren-wordmark {
+  color: #fff9ee;
+  font: bold 2.25rem/1 Georgia, serif;
+  letter-spacing: -.045em;
+}
+header[data-iboren-sticky-nav="1"] nav a.bg-gold {
+  background: #efc592;
+  color: #101a17;
+  font-weight: 650;
+}
+header[data-iboren-sticky-nav="1"] nav a.bg-gold:hover {
+  background: var(--porcelain);
+  color: #101a17 !important;
+}
+header[data-iboren-sticky-nav="1"] nav a:hover { text-decoration: underline; text-underline-offset: .25em; }
+#iboren-global-nav .iboren-fallback-actions > a { min-height: 2.75rem; align-items: center; }
+#iboren-global-nav .iboren-fallback-actions a.bg-gold:not(.iboren-fallback-cta) { display: none; }
+#iboren-global-menu:not([hidden]) { max-height: calc(100svh - 5rem); overflow-y: auto; }
+@media (max-width: 767px) {
+  header[data-iboren-sticky-nav="1"] nav {
+    width: calc(100% - 2rem) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none;
+  }
+  header[data-iboren-sticky-nav="1"] .iboren-wordmark { font-size: 1.9rem; }
+  header[data-iboren-sticky-nav="1"] .iboren-header-logo-link { display: flex; align-items: center; }
+  header[data-iboren-sticky-nav="1"] nav > button { width: 2.9rem !important; height: 2.9rem !important; }
+  header[data-iboren-sticky-nav="1"] .border-t.bg-night\/95 { overflow-y: auto; }
+}
+
+/* Keep chat in the navigation so it cannot cover form fields or links. */
+header [data-chat-slot] { flex: none; }
+header [data-chat-slot]:empty { display: none; }
+.home-page nav [data-chat-slot] { margin-left: 1.15rem; }
+.chat-launch {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: transparent;
+  color: #efc592;
+  border: 1px solid #efc59255;
+  border-radius: 50%;
+}
+.chat-launch:hover { background: #efc59220; }
+@media (max-width: 1279px) {
+  .home-page nav [data-chat-slot] { margin-left: auto; margin-right: .4rem; }
+  .home-page nav [data-chat-slot]:not(:empty) + a { margin-left: 0; }
+}
+@media (max-width: 380px) {
+  header[data-iboren-sticky-nav="1"] nav,
+  #iboren-global-nav nav { gap: .25rem !important; }
+  .home-page nav [data-chat-slot] { margin-right: 0; }
+  #iboren-home-mobile-language-button { margin-right: 0; }
+  header[data-iboren-sticky-nav="1"] nav .iboren-header-logo-link { width: auto !important; }
+  #iboren-global-nav .iboren-fallback-actions { max-width: none !important; }
+}
+
+/* Service, area, about, jobs, web development and information pages. */
+:is(.iboren-page-dark, .service-page-dark) > section:first-of-type,
+.price-page-dark .price-page-hero {
+  padding-block: clamp(2rem, 5vw, 4.75rem);
+  background: linear-gradient(115deg,#101c19 12%,#1d3029);
+}
+:is(.iboren-page-dark, .service-page-dark) :is(.service-back-link,.service-eyebrow,.eyebrow) {
+  letter-spacing: .1em;
+}
+:is(.iboren-page-dark, .service-page-dark) :is(.service-back-link,.price-back-link) { margin-bottom: 1.35rem; }
+:is(.iboren-page-dark, .home-page) .iboren-card-glass {
+  border-radius: 1.25rem;
+  border-color: var(--line);
+  box-shadow: none;
+}
+:is(.home-page,.iboren-page-dark) .iboren-section-dark { background: #0e1714; }
+:is(.home-page,.iboren-page-dark,.service-page-dark,.price-page-dark) .iboren-card-glass:not(a,button):hover {
+  transform: none;
+}
+.home-page > section:is(#process,#faq,[aria-labelledby="trust-heading"]) {
+  padding-block: clamp(3rem, 6vw, 5.5rem);
+}
+.home-page :is(#process,#faq) { background: var(--surface); }
+.home-page #process .process-card h3 { line-height: 1.22; }
+.home-page footer .display { text-transform: none; }
+section:is([aria-label="Popular cleaning pages"], [aria-label="Populära städsidor"]) {
+  padding-block: 2.75rem 5rem;
+  background: #0c1512;
+}
+section:is([aria-label="Popular cleaning pages"], [aria-label="Populära städsidor"]) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+  font-size: .875rem;
+  line-height: 1.4;
+  color: #f0eee8;
+}
+
+/* Place the calculator directly after its introduction on narrow screens. */
+.price-layout { display: grid; gap: 1.5rem; align-items: start; }
+.price-layout > * { min-width: 0; }
+.price-layout .price-back-link { margin-bottom: 1.65rem; }
+.price-layout .price-page-lead { margin-top: 1.1rem; line-height: 1.65; color: var(--soft-text); }
+.price-layout :is(#pris-kalkylator,#price-calculator) {
+  padding: clamp(1.05rem,3vw,2rem);
+  border-radius: 1.35rem;
+  background: var(--panel) !important;
+  box-shadow: none !important;
+}
+.price-layout :is(#pris-kalkylator,#price-calculator) h2.display { font-size: clamp(1.65rem, 3vw, 2.25rem); }
+.price-layout :is(input, select) { color-scheme: light; font-size: 1rem; }
+.price-layout :is(#pris-kalkylator,#price-calculator) input::placeholder {
+  color: #646963 !important;
+  -webkit-text-fill-color: #646963;
+}
+@media (min-width: 1024px) {
+  .price-layout {
+    grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(2rem,4vw,4rem);
+  }
+  .price-layout :is(#pris-kalkylator,#price-calculator) { grid-column: 2; grid-row: 1 / 3; }
+}
+.request-page { padding-block: clamp(2rem, 4vw, 4rem); }
+.request-page .request-intro { overflow-wrap: anywhere; }
+.request-language { display: flex; align-items: center; justify-content: space-between; margin-bottom: .85rem; }
+body:has(#iboren-global-nav) .request-language a { display: none; }
+.request-condition { margin-top: .8rem; color: var(--accent); font-weight: 600; }
+.request-page :is(form,aside) {
+  background: var(--panel);
+  border-radius: 1.35rem;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.request-page form :is(input,textarea,select) { font-size: 1rem; border-color: #82948c; }
+.request-page form :is(input,textarea)::placeholder {
+  color: #b6beb9 !important;
+  -webkit-text-fill-color: #b6beb9 !important;
+}
+@media (max-width: 639px) {
+  .price-layout .price-back-link { margin-bottom: .8rem; }
+  .price-layout .price-page-eyebrow { display: none; }
+  .price-layout .price-page-title { margin-top: .35rem; }
+  .price-layout .price-page-lead { margin-top: .75rem; }
+  .price-layout :is(#pris-kalkylator,#price-calculator) > div:first-child > div:last-child { display: none; }
+  .request-page > .luxe-container { gap: 1.25rem; }
+  .request-page form > div:has(h2.display) { flex-wrap: wrap; row-gap: .5rem; }
+  .request-page form > div:has(h2.display) > div:first-child > p { letter-spacing: .12em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.home-page,.iboren-page-dark,.service-page-dark,.price-page-dark,.request-page) :is(a,button,img,summary,.iboren-card-glass) {
+    transition: none !important;
+    transform: none !important;
+  }
+}

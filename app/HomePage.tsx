@@ -3,12 +3,13 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Building2, Calculator, CheckCircle2, Home, MapPin, ShieldCheck, Truck } from "lucide-react";
+import { BadgeCheck, Calculator, MapPin, ShieldCheck } from "lucide-react";
 import { createClient, User } from "@supabase/supabase-js";
 import HomeBookingCta from "./components/home/HomeBookingCta";
 import HomeFaq from "./components/home/HomeFaq";
 import HomeHeader from "./components/home/HomeHeader";
 import HomeHero from "./components/home/HomeHero";
+import HomeServices from "./components/home/HomeServices";
 import WebsiteServiceLink from "./components/WebsiteServiceLink";
 import ReviewShowcase from "./components/reviews/ReviewShowcase";
 // UnifiedBookingFormCore removed from this page to avoid rendering the embedded form on the Swedish homepage
@@ -24,7 +25,6 @@ const frames = [
 
 const services = [
   {
-    icon: Home,
     title: "Hemstädning",
     href: "/tjanster/hemstadning",
     price: "från 255 kr/tim efter RUT",
@@ -33,7 +33,6 @@ const services = [
     details: ["Kök & badrum", "Dammsugning", "Återkommande tider"]
   },
   {
-    icon: Truck,
     title: "Flyttstädning",
     href: "/tjanster/flyttstadning",
     price: "pris efter yta",
@@ -42,7 +41,6 @@ const services = [
     details: ["Tydlig checklista", "Kök & badrum", "Inför överlämning"]
   },
   {
-    icon: Building2,
     title: "Kontorsstädning",
     href: "/tjanster/kontorsstadning",
     price: "skräddarsydd offert",
@@ -51,7 +49,6 @@ const services = [
     details: ["Arbetsytor", "Mötesrum", "Gemensamma ytor"]
   },
   {
-    icon: CheckCircle2,
     title: "Fönsterputs",
     href: "/tjanster/fonsterputs",
     price: "skräddarsydd offert",
@@ -137,10 +134,13 @@ export default function HomePage() {
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-night text-porcelain">
+    <main className="home-page min-h-screen bg-night text-porcelain">
       <HomeHeader user={user} />
 
-      <HomeHero user={user} image={frames[2].image} />
+      <HomeHero image={frames[2].image} />
+      <HomeServices services={services} />
+
+      <section className="luxe-container pb-16"><WebsiteServiceLink /></section>
 
       <section id="cinematic-scroll" className="relative min-h-[34rem] overflow-hidden bg-night sm:min-h-[38rem] lg:min-h-[42rem]">
         <div className="relative min-h-[34rem] overflow-hidden bg-night sm:min-h-[38rem] lg:min-h-[42rem]">
@@ -171,68 +171,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="services" className="bg-night py-24 md:py-32">
-        <div className="luxe-container">
-          <p className="text-[11px] font-bold uppercase tracking-[.38em] text-gold">I / Tjänster</p>
-          <h2 className="display mt-4 max-w-4xl text-5xl font-normal uppercase leading-[.9] text-porcelain md:text-7xl">Städtjänster för hem och företag.</h2>
-          <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {services.map((service, index) => {
-              const Icon = service.icon;
-
-              return (
-                <Link
-                  href={service.href}
-                  key={service.title}
-                  className="iboren-card-glass iboren-card-glass-hover group relative min-h-[27rem] overflow-hidden rounded-[2rem] border border-gold/15"
-                >
-                  <img
-                    src={service.image}
-                    srcSet={`${service.image.replace('.webp', '-480.webp')} 480w, ${service.image.replace('.webp', '-768.webp')} 768w, ${service.image} 900w`}
-                    sizes="(min-width: 1280px) 280px, (min-width: 1212px) 580px, (min-width: 768px) calc(50vw - 26px), calc(100vw - 24px)"
-                    width={900}
-                    height={1125}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 h-full w-full object-cover opacity-45 transition duration-700 group-hover:scale-105 group-hover:opacity-60"
-                  />
-                  <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,5,4,.12)_0%,rgba(2,5,4,.62)_46%,rgba(2,5,4,.96)_100%)]" />
-                  <div className="relative flex h-full flex-col p-7">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="iboren-gold-accent grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold/30 bg-night/45 backdrop-blur-sm">
-                        <Icon size={25} />
-                      </div>
-                      <span className="iboren-gold-accent max-w-[10rem] rounded-full border border-gold/20 bg-night/45 px-3 py-1 text-right text-[10px] font-bold uppercase tracking-[.16em] backdrop-blur-sm">
-                        {service.price}
-                      </span>
-                    </div>
-                    <div className="mt-auto">
-                      <div className="mb-5 flex items-center justify-between gap-4">
-                        <p className="iboren-gold-accent text-[11px] font-bold uppercase tracking-[.28em]">0{index + 1}</p>
-                        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-porcelain/72 transition group-hover:text-gold">
-                          Läs mer <span aria-hidden="true">↗</span>
-                        </span>
-                      </div>
-                      <h3 className="display break-words text-3xl font-normal uppercase text-porcelain xl:text-xl">{service.title === "Kontorsstädning" ? <>Kontors<wbr />städning</> : service.title}</h3>
-                      <p className="iboren-text-muted-dark mt-4 max-w-[28ch] leading-7">{service.body}</p>
-                      <ul className="mt-6 grid gap-2 border-t border-porcelain/15 pt-5 text-xs font-semibold text-porcelain/82">
-                        {service.details.map((detail) => (
-                          <li key={detail} className="flex items-center gap-2">
-                            <CheckCircle2 size={14} strokeWidth={2.5} className="shrink-0 text-gold" />
-                            <span>{detail}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="luxe-container pb-16"><WebsiteServiceLink /></section>
 
       <section aria-labelledby="trust-heading" className="relative overflow-hidden bg-[#111411] py-20 md:py-28">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_8%_20%,rgba(212,165,116,.12),transparent_28%),radial-gradient(circle_at_88%_78%,rgba(212,165,116,.08),transparent_26%)]" />

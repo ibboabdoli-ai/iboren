@@ -29,15 +29,20 @@
   }
 
   main:has(#booking-address) h1.display,
-  main:has(#booking-address) h2.display,
   main:has(#booking-address) h3.display {
     max-width: 100% !important;
-    font-size: clamp(2rem, 9vw, 2.85rem) !important;
-    line-height: 0.96 !important;
+    font-size: clamp(2rem, 8.5vw, 2.65rem) !important;
+    line-height: 1.1 !important;
     letter-spacing: -0.035em !important;
     overflow-wrap: anywhere !important;
     word-break: normal !important;
     hyphens: auto !important;
+  }
+
+  main:has(#booking-address) h2.display {
+    font-size: clamp(1.35rem, 6vw, 1.85rem);
+    line-height: 1.16;
+    overflow-wrap: anywhere;
   }
 
   main:has(#booking-address) input,
@@ -46,7 +51,7 @@
     min-width: 0 !important;
     max-width: 100% !important;
     min-height: 3.25rem !important;
-    border-radius: 1.15rem !important;
+    border-radius: .75rem !important;
     padding: 0.95rem 1rem !important;
     font-size: 16px !important;
     line-height: 1.35 !important;

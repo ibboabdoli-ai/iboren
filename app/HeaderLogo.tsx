@@ -91,7 +91,6 @@ function getNavItems(isEnglish: boolean) {
     ? [
         ["Services", "/en#services"],
         ["Prices", "/en/prices"],
-        ["Request", "/en/boka-utan-konto"],
         ["Work with us", "/en/jobs"],
         ["About", "/en/about"],
         ["Contact", "mailto:hej@iboren.se"]
@@ -99,7 +98,6 @@ function getNavItems(isEnglish: boolean) {
     : [
         ["Tjänster", "/#services"],
         ["Priser", "/priser"],
-        ["Förfrågan", "/boka-utan-konto"],
         ["Jobba hos oss", "/jobba-hos-oss"],
         ["Om oss", "/om-oss"],
         ["Kontakt", "mailto:hej@iboren.se"]
@@ -109,14 +107,7 @@ function getNavItems(isEnglish: boolean) {
 function logoHtml(isEnglish: boolean) {
   return `
     <span class="sr-only">${isEnglish ? "Iboren homepage" : "Iboren startsida"}</span>
-    <img
-      src="/ibbologo.svg"
-      alt="Iboren"
-      width="180"
-      height="60"
-      class="iboren-header-logo"
-      decoding="async"
-    />
+    <span aria-hidden="true" class="iboren-wordmark">Iboren</span>
   `;
 }
 
@@ -386,10 +377,11 @@ function createFallbackHeader() {
   header.innerHTML = `
     <nav class="luxe-container flex min-h-20 items-center justify-between gap-6 py-3">
       <a href="${isEnglish ? "/en" : "/"}" class="iboren-header-logo-link shrink-0">${logoHtml(isEnglish)}</a>
-      <div class="hidden items-center gap-6 text-sm font-bold text-porcelain/72 xl:flex">
+      <div class="hidden items-center gap-6 text-sm font-semibold text-porcelain/72 xl:flex">
         ${navItems.map(([label, href]) => `<a href="${href}" class="hover:text-gold">${label}</a>`).join("")}
       </div>
-      <div class="iboren-fallback-actions flex items-center gap-3 text-sm font-black uppercase tracking-[.12em]">
+      <div class="iboren-fallback-actions flex items-center gap-3 text-sm font-semibold">
+        <span data-chat-slot></span>
         <a href="${svHref}" class="rounded-full px-3 py-2 ${!isEnglish ? "bg-gold text-night" : "text-porcelain/72 hover:text-gold"}">SV</a>
         <a href="${enHref}" class="rounded-full px-3 py-2 ${isEnglish ? "bg-gold text-night" : "text-porcelain/72 hover:text-gold"}">EN</a>
         <a href="${loginHref}" class="hidden rounded-full border border-gold/30 px-4 py-2 text-porcelain/80 hover:text-gold sm:inline-flex">${isEnglish ? "Log in" : "Logga in"}</a>
@@ -425,7 +417,10 @@ export default function HeaderLogo() {
     if (!pathname || isAdminPath(pathname) || isOnboardingPage(pathname)) return;
 
     function closeMenuOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") closeGlobalMenu();
+      if (event.key !== "Escape") return;
+      const button = document.querySelector<HTMLButtonElement>('#iboren-global-nav button[aria-expanded="true"]');
+      closeGlobalMenu();
+      button?.focus();
     }
 
     applyGlobalNavigationFixes();

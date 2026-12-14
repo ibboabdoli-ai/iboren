@@ -16,14 +16,21 @@ export default function HomeHeader({ user }: Props) {
   const mobileLinkClass = "rounded-2xl px-4 py-3 font-semibold transition hover:bg-gold/10 hover:text-gold";
 
   return (
-    <header data-iboren-sticky-nav="1" className="sticky top-[env(safe-area-inset-top,0px)] z-[90] w-full border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
+    <header
+      data-iboren-sticky-nav="1"
+      onKeyDown={(event) => {
+        if (menuOpen && event.key === "Escape") {
+          setMenuOpen(false);
+          event.currentTarget.querySelector<HTMLButtonElement>("nav button[aria-expanded]")?.focus();
+        }
+      }}
+      className="sticky top-[env(safe-area-inset-top,0px)] z-[90] w-full border-b border-gold/10 bg-night/80 backdrop-blur-2xl">
       <nav className="luxe-container flex h-20 items-center justify-between">
         <Link href="/" className="iboren-header-logo-link group flex items-center" onClick={() => setMenuOpen(false)} aria-label="Iboren startsida">
-          <span className="sr-only">Iboren</span>
-          <img src="/ibbologo.svg" alt="Iboren" width={180} height={60} className="iboren-header-logo" decoding="async" />
+          <span className="iboren-wordmark">Iboren</span>
         </Link>
 
-        <div className="hidden items-center gap-2 text-sm font-semibold text-porcelain/68 xl:flex">
+        <div className="ml-auto hidden items-center gap-2 text-sm font-semibold text-porcelain/68 xl:flex">
           <a href="#services" className={desktopLinkClass}>Tjänster</a>
           <Link href="/priser" className={desktopLinkClass}>Priser</Link>
           <Link href="/boka-utan-konto" data-site-analytics-event="booking_cta_click" className={desktopLinkClass}>Förfrågan</Link>
@@ -38,6 +45,7 @@ export default function HomeHeader({ user }: Props) {
           </Link>
         </div>
 
+        <span data-chat-slot="" />
         <HomeMobileLanguageButton language="sv" />
         <button
           type="button"

@@ -38,8 +38,8 @@ const tokenPrefix = ["Bear", "er"].join("");
 
 const copy = {
   sv: {
-    title: "Skapa en tydlig bokningsförfrågan.",
-    loggedInTitle: "Skapa en tydlig bokningsförfrågan.",
+    title: "Be om en offert",
+    loggedInTitle: "Be om en offert",
     kicker: "Bokningsförfrågan",
     intro: "Välj tjänst och fyll i uppgifterna för ditt uppdrag, önskat datum och kontaktuppgifter.",
     loggedInIntro: "Din förfrågan sparas även på din profil och skickas till Iboren.",
@@ -48,7 +48,6 @@ const copy = {
     loginLink: "Logga in och använd din profil",
     loggedInAs: "Inloggad som",
     profileLink: "Gå till min profil",
-    review: "Din förfrågan granskas manuellt innan den blir en bokning.",
     langLabel: "EN",
     langHref: "/en/boka-utan-konto",
     section: "Steg 1 / Förfrågan",
@@ -56,7 +55,7 @@ const copy = {
     submitLoggedIn: "Skicka bokningsförfrågan",
     sending: "Skickar...",
     success: "Tack! Din förfrågan har skickats. Vi bekräftar alltid tid och pris innan bokningen blir bindande.",
-    formTitle: "Bokningsdetaljer",
+    formTitle: "Din städning",
     draftBadge: "Utkast",
     objectDetails: "Objekt & detaljer",
     service: "Tjänst",
@@ -111,8 +110,8 @@ const copy = {
     placeholders: { area: "Södertälje", postalCode: "", address: "Gatuadress och nummer", size: "75", rooms: "4", bathrooms: "1", floor: "0", windows: "8", name: "För- och efternamn", email: "namn@email.se", phone: "+46 ...", notes: "Särskilda önskemål..." }
   },
   en: {
-    title: "Create a clear booking request.",
-    loggedInTitle: "Create a clear booking request.",
+    title: "Request a quote",
+    loggedInTitle: "Request a quote",
     kicker: "Booking request",
     intro: "Choose a service and add the details for your job, preferred date and contact information.",
     loggedInIntro: "Your request is also saved to your profile and sent to Iboren.",
@@ -121,7 +120,6 @@ const copy = {
     loginLink: "Log in and use your profile",
     loggedInAs: "Logged in as",
     profileLink: "Go to my profile",
-    review: "Your request is reviewed manually before it becomes a booking.",
     langLabel: "SV",
     langHref: "/boka-utan-konto",
     section: "Step 1 / Request",
@@ -129,7 +127,7 @@ const copy = {
     submitLoggedIn: "Send booking request",
     sending: "Sending...",
     success: "Thank you. Your request has been sent. We always confirm time and price before the booking becomes binding.",
-    formTitle: "Request details",
+    formTitle: "Your cleaning",
     draftBadge: "Draft",
     objectDetails: "Property & details",
     service: "Service",
@@ -629,16 +627,16 @@ export default function UnifiedBookingFormCore({ language, variant = "page" }: U
   if (variant === "embedded") return formAndSummary;
 
   return (
-    <main className="min-h-screen bg-[#1f1f1d] px-5 py-10 text-porcelain md:py-16">
+    <main className="request-page min-h-screen text-porcelain">
       <div className="luxe-container grid gap-8">
-        <section className="rounded-[2rem] border border-white/10 bg-gradient-to-b from-[#2b2a28] to-[#1c1c1a] p-7 shadow-luxe md:p-9">
-          <div className="mb-4 flex items-center justify-between gap-3"><p className="text-xs font-black uppercase tracking-[.32em] text-gold">{t.kicker}</p><Link href={t.langHref} className="rounded-full border border-gold/35 px-4 py-2 text-xs font-black uppercase tracking-[.18em] text-gold">{t.langLabel}</Link></div>
-          <h1 className="display text-4xl font-normal uppercase leading-[.95] text-gold md:text-6xl">{isLoggedIn ? t.loggedInTitle : t.title}</h1>
-          <p className="mt-5 max-w-3xl text-base leading-8 text-porcelain/70">{isLoggedIn ? t.loggedInIntro : t.intro}</p>
-          <p className="mt-5 max-w-3xl rounded-2xl border border-gold/25 bg-gold/10 px-4 py-3 text-sm font-bold text-gold">{t.binding}</p>
-          <div className="mt-5 grid gap-2 text-sm text-porcelain/65">
+        <section className="request-intro">
+          <div className="request-language"><p className="text-xs font-black uppercase tracking-[.32em] text-gold">{t.kicker}</p><Link href={t.langHref} className="rounded-full border border-gold/35 px-4 py-2 text-xs font-black uppercase tracking-[.18em] text-gold">{t.langLabel}</Link></div>
+          <h1 className="display">{isLoggedIn ? t.loggedInTitle : t.title}</h1>
+          <p className="mt-3 max-w-3xl leading-7 text-porcelain/70">{isLoggedIn ? t.loggedInIntro : t.intro}</p>
+          <p className="request-condition">{t.binding}</p>
+          <div className="mt-3 grid gap-2 text-sm text-porcelain/65">
             {isLoggedIn ? <p>{t.loggedInAs} <b className="text-porcelain">{accountEmail}</b>. <Link href={language === "sv" ? "/profile" : "/en/profile"} className="font-bold text-gold underline">{t.profileLink}</Link>.</p> : <p>{t.login} <Link href={language === "sv" ? "/login" : "/en/login"} className="font-bold text-gold underline">{t.loginLink}</Link>.</p>}
-            <p>{t.review}</p>
+
           </div>
         </section>
 

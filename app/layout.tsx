@@ -5,7 +5,7 @@ import BookingFormValidationEnhancer from "./BookingFormValidationEnhancer";
 import BookingAddressStreetNumberGuard from "./BookingAddressStreetNumberGuard";
 import BookingEstimateQueryHydrator from "./BookingEstimateQueryHydrator";
 import BookingAddonDetailsEnhancer from "./BookingAddonDetailsEnhancer";
-import MobileMenuPolish from "./MobileMenuPolish";
+import ProfileLanguageSwitch from "./ProfileLanguageSwitch";
 import PwaManifestSwitcher from "./PwaManifestSwitcher";
 import PublicBookingRequestEnhancer from "./PublicBookingRequestEnhancer";
 import AdminBookingNotesFormatter from "./AdminBookingNotesFormatter";
@@ -25,6 +25,7 @@ import "./profile-dashboard-polish.css";
 import "./price-page-dark-polish.css";
 import "./service-page-dark-polish.css";
 import "./site-visual-polish.css";
+import "./public-theme.css";
 
 const title = "Iboren – Städning i Södertälje och Stockholm";
 const description = "Skicka bokningsförfrågan för hemstädning, flyttstädning, kontorsstädning och fönsterputs med Iboren. Prisindikation, RUT-information och snabb återkoppling i Södertälje och Stockholm.";
@@ -104,7 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <BookingEstimateQueryHydrator />
           <BookingAddonDetailsEnhancer />
           <PwaManifestSwitcher />
-          <MobileMenuPolish />
+          <ProfileLanguageSwitch />
           <BookingMobilePolish />
           <PublicBookingRequestEnhancer />
           <AdminBookingNotesFormatter />
