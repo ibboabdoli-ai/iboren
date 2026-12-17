@@ -12,7 +12,12 @@ Internal route: `/admin/growth`. The working label is مرغی; the business and
 
 ## Measurement
 
-Use the existing property's official export. Google `Queries.csv` header: `Top queries,Clicks,Impressions,CTR,Position`. Bing normalized header: `Query,Clicks,Impressions,CTR,Position`. Only the 15 allowlisted purchase-intent queries are retained; all other query strings are discarded. Blank/missing measurements remain null. No customer data belongs in these files.
+Select the engine that produced the export for iboren.se. Both preview and save validate the five query columns in order before accessing the report. If the header does not match, check the source and file instead of relabelling another engine's data.
+
+- Google Search Console (English export, `Queries.csv`) requires `Top queries,Clicks,Impressions,CTR,Position`.
+- Bing Webmaster (normalized template) requires `Query,Clicks,Impressions,CTR,Position`.
+
+Only the 15 allowlisted purchase-intent queries are retained. All other query strings are discarded. Blank/missing measurements remain null. No customer data belongs in these files.
 
 Optional `Chart.csv`: `Date,Clicks,Impressions,CTR,Position`, with every day of the selected 28-day period. Scope is entered explicitly: engine, start/end, country and device. Use iboren.se only. Verify these filters in the source before import. Current and previous reports compare only if filters match and the periods are adjacent and equally long. Chart totals are kept separate from query rows; average position is weighted by impressions, not averaged across query averages. CTR is calculated from totals. Raw files are not retained by the application.
 

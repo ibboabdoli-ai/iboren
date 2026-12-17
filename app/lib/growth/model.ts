@@ -49,13 +49,22 @@ function isoDate(v: unknown): string {
 export function parseScope(raw: unknown): Scope {
   const s = record(raw); const start = isoDate(s.start), end = isoDate(s.end);
   if ((Date.parse(end) - Date.parse(start)) / 86400000 !== 27 || end >= new Date().toISOString().slice(0, 10)) fail('Välj 28 avslutade kalenderdagar.');
-  if (!['google', 'bing'].includes(String(s.engine)) || !['all', 'swe'].includes(String(s.country)) || !['all', 'desktop', 'mobile', 'tablet'].includes(String(s.device)) || s.searchType !== 'web') fail('Ogiltiga sökfilter.');
-  return { engine: s.engine as Scope['engine'], start, end, country: s.country as Scope['country'], device: s.device as Scope['device'], searchType: 'web' };
+  if ((s.engine !== 'google' && s.engine !== 'bing') || !['all', 'swe'].includes(String(s.country)) || !['all', 'desktop', 'mobile', 'tablet'].includes(String(s.device)) || s.searchType !== 'web') fail('Ogiltiga sökfilter.');
+  return { engine: s.engine, start, end, country: s.country as Scope['country'], device: s.device as Scope['device'], searchType: 'web' };
 }
+export const queryHeaders = {
+  google: ['Top queries', 'Clicks', 'Impressions', 'CTR', 'Position'],
+  bing: ['Query', 'Clicks', 'Impressions', 'CTR', 'Position'],
+} as const;
+
 export function parseSearchImport(raw: unknown): SearchReport {
   const input = record(raw), scope = parseScope(input.scope);
   const csv = parseCsv(input.csv), header = csv.shift()!;
-  if (header.join(',') !== 'Top queries,Clicks,Impressions,CTR,Position' && header.join(',') !== 'Query,Clicks,Impressions,CTR,Position') fail('Använd Queries.csv från Search Console eller Bing-mallen: Query,Clicks,Impressions,CTR,Position.');
+  const expected = queryHeaders[scope.engine];
+  if (header.length !== expected.length || header.some((column, i) => column !== expected[i])) {
+    const source = scope.engine === 'google' ? 'Google Search Console (Queries.csv)' : 'Bing Webmaster (mall)';
+    fail(`Kontrollera vald källa. För ${source} krävs rubriken ${expected.join(',')}.`);
+  }
   const seen = new Set<string>(); const matched = new Map<string, QueryMetric>();
   for (const row of csv) {
     const query = row[0].normalize('NFC').toLowerCase();
@@ -124,6 +133,15 @@ export function panelState(documents: Document[]) {
   return { company: documents.find(d => d.kind === 'company')?.value ?? companyDefaults,
     platforms: platforms.map(p => ({ ...p, state: { ...unknownPlatform, ...documents.find(d => d.kind === 'platform' && d.key === p.id)?.value } })),
     reports: documents.filter(d => d.kind === 'search').map(d => ({ ...d.value, importedAt: d.updated_at } as unknown as SearchReport)), documents };
+}
+export function profileCounts(entries: ReturnType<typeof panelState>['platforms']) {
+  const channels = entries.filter(p => p.route !== 'measurement');
+  const profiles = channels.filter(p => p.state.public === true);
+  return {
+    channels: channels.length,
+    publicProfiles: profiles.length,
+    verified: profiles.filter(p => p.state.status === 'verified').length,
+  };
 }
 export function trackingLink(platform: string, path: string) {
   if (!platforms.some(p => p.id === platform) || !keywordTargets.some(([, p]) => p === path)) fail('Välj en plattform och befintlig sida.');
