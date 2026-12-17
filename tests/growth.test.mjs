@@ -2,13 +2,37 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { parseCsv, parseSearchImport, topTen, comparable, cleanCompany, cleanPlatform, trackingLink, prepareChange } from '../app/lib/growth/model.ts';
+import { parseCsv, parseSearchImport, topTen, comparable, cleanCompany, cleanPlatform, trackingLink, prepareChange, panelState, profileCounts } from '../app/lib/growth/model.ts';
 import { companyDefaults, platforms, keywordTargets } from '../app/lib/growth/catalog.ts';
 import { verifyGrowthAdmin } from '../app/lib/growth/access.ts';
 
 const scope={engine:'google',start:'2026-11-09',end:'2026-12-06',country:'all',device:'all',searchType:'web'};
 // Synthetic test data only. Never imported into the application database.
 const csv='Top queries,Clicks,Impressions,CTR,Position\nhemstädning södertälje,1,20,5%,9.5\nprivate.person@example.invalid,0,1,0%,1\nstorstädning stockholm,0,0,0%,\n';
+test('measurement evidence stays visible without counting as a channel, public profile or verification',()=>{
+  const doc = (key,status='verified',isPublic=true) => ({
+    kind:'platform',key,revision:1,updated_at:'2026-12-01',
+    value:{public:isPublic,status,evidence:'Synthetic evidence for '+key},
+  });
+  const tools = [doc('gsc'),doc('bwm')];
+  const {platforms:entries} = panelState(tools);
+  assert.deepEqual(profileCounts(entries),{channels:21,publicProfiles:0,verified:0});
+  assert.equal(entries.length,23);
+  for (const {key,value} of tools) {
+    const entry=entries.find(p=>p.id===key);
+    assert.equal(entry.state.public,true);
+    assert.equal(entry.state.status,'verified');
+    assert.equal(entry.state.evidence,value.evidence);
+  }
+  const mixed = panelState([...tools,doc('google'),doc('bing','pending'),doc('apple','verified',false)]);
+  assert.deepEqual(profileCounts(mixed.platforms),{channels:21,publicProfiles:2,verified:1});
+});
+test('query imports require the exact column boundaries and a scalar engine',()=>{
+  const merged='"Top queries,Clicks",Impressions,CTR,Position\nhemstädning södertälje,0,1,1';
+  assert.throws(()=>parseSearchImport({scope,csv:merged}),/Google Search Console/);
+  assert.throws(()=>parseSearchImport({scope:{...scope,engine:['google']},csv}),/sökfilter/);
+  assert.equal(parseSearchImport({scope,csv:'\uFEFF'+csv.replace('Top queries','"Top queries"')}).rows[0].clicks,1);
+});
 test('CSV import retains only target queries, preserves unknowns and counts average positions honestly',()=>{
   const report=parseSearchImport({scope,csv});
   assert.equal(report.rows.length,15); assert.equal(report.exportedRows,3);
