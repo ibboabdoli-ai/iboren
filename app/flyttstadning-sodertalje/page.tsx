@@ -9,10 +9,10 @@ import { publicPageMetadata } from "../lib/siteMetadata";
 const city = "Södertälje";
 const service = "Flyttstädning";
 const slug = "flyttstadning-sodertalje";
-const description = "Flyttstädning i Södertälje. Jämför pris för 35, 65 och 95 m² med och utan RUT. Se vad som ingår, välj tillval och be om offert utan konto.";
+const description = "Se prisexempel för flyttstädning i Södertälje med och utan RUT. Ange bostadens storlek och önskat datum och be om offert utan konto.";
 
 export const metadata: Metadata = publicPageMetadata("/flyttstadning-sodertalje", {
-  title: "Flyttstädning i Södertälje – Pris med RUT | Iboren",
+  title: "Flyttstädning i Södertälje – Be om offert | Iboren",
   description,
 });
 
@@ -58,7 +58,8 @@ export default function Page() {
       slug={slug}
       title="Flyttstädning i Södertälje"
       description={description}
-      intro="Ange när bostaden blir ledig och när du ska lämna nycklarna. Beräkna först ett pris eller skicka en förfrågan utan konto, så stämmer vi av vad som behöver städas och vilken tid som passar."
+      intro="Fyll i bostadens storlek och när du vill ha städningen. Skriv gärna när nycklarna ska lämnas och om du vill lägga till fönsterputs. Vi bekräftar vad som ingår, tid och pris innan du bokar."
+      footerRequestLabel="Be om offert utan konto"
       leadPriceExample={leadPriceExample}
       priceText="Räkna på din egen bostad med yta, skick, antal badrum och eventuella tillval. Vi bekräftar vad som ingår och slutpriset innan du tackar ja."
       bullets={["Beräkna pris utifrån bostadens yta och skick", "Ange datum för besiktning eller överlämning", "Skicka förfrågan utan konto"]}
