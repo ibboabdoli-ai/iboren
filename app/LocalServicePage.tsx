@@ -12,6 +12,7 @@ type LocalServicePageProps = {
   slug: string;
   title: string;
   titleSizeClassName?: string;
+  footerRequestLabel?: string;
   description: string;
   intro: string;
   leadPriceExample?: string;
@@ -140,7 +141,7 @@ export default function LocalServicePage(props: LocalServicePageProps) {
             <p className="mt-3 text-porcelain/70">Beräkna pris eller gå direkt till bokningsformuläret.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link href={priceHref} className="inline-flex rounded-full bg-gold px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-ink">Få pris direkt</Link>
-              <Link href={requestHref} className="inline-flex rounded-full border border-gold/40 px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-gold">Skicka förfrågan</Link>
+              <Link href={requestHref} className="inline-flex rounded-full border border-gold/40 px-5 py-3 text-sm font-black uppercase tracking-[.12em] text-gold">{props.footerRequestLabel ?? "Skicka förfrågan"}</Link>
             </div>
           </div>
         </div>
